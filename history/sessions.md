@@ -211,10 +211,11 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
     - Configured passwordless SSH key authentication (`~/.ssh/vps_key`, `ssh hermes`).
     - Deployed automated off-box Telegram database backup dispatcher (`/opt/send-telegram-backup.sh`) hooked to daily 02:00 cron, delivering `.db.gz` snapshots to `@BaoBei09bot`.
     - Created local pull script `scripts/pull-backups.ps1` and downloaded all 63 database snapshots to `C:\Users\mth97\HTP_Backups`.
-  - **Funnel & Growth Verification:**
+  - **Funnel, Website & CI Verification:**
     - Verified automated Zalo catalog delivery live in production (form submit -> `/api/yeu-cau` -> bot sends `catalog-htp.pdf` -> group alert).
     - Aligned website menu price floor to match catalog (Nhôm kính starting at 1.200.000đ/m²).
     - Generated high-resolution door glyph favicon assets (`favicon.ico`, `favicon-32.png`, `favicon-192.png`, `logo-512.png`).
+    - Fixed GitHub Actions CI failure on `HughMai/Website-HTP`: GitHub upgraded default `ubuntu-latest` to Ubuntu 26.04 which lacks Playwright 1.60 prebuilt Chromium binaries. Pinned `.github/workflows/ci.yml` runner to `ubuntu-24.04` (LTS), resolving the build failure and passing all 123 E2E Playwright tests on both `main` and `feat/ads-landing-pages`.
   - **Knowledge & Operating System Index:**
     - Created master system map `SYSTEM-MAP.md` at root.
     - Created `history/sessions.md` logging all 12 operational sessions.
