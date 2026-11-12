@@ -1730,3 +1730,495 @@ Installed a working stopgap instead — `/opt/backup-local.sh` (`product/htp-thu
 **Deploy:** `scp store.py views.py`, `docker compose up -d --build`. Read-only change — no write to the customer book.
 
 **Owner:** agent (diagnosis, build, tests, deploy, verify); Hughie (found it, called the deploy)
+
+---
+
+## 2026-08-01 — Integrate công trình into hungthanhphat.vn as additive Next.js routes
+
+**Decision:** Put the 122-công-trình portfolio into the LIVE marketing site — source at `C:\Users\mth97\Website-HTP` (Next.js App Router, TypeScript, Tailwind, framer-motion; deployed on Vercel) — by **adding** new routes `/cong-trinh` (list) and `/cong-trinh/[slug]` (per-project detail), a standalone data file `lib/cong-trinh-data.ts`, and images under `public/cong-trinh/`. **New files only; existing working components are not modified.** The homepage `#du-an` section (`Gallery.tsx`) gets one additive "Xem tất cả công trình →" link (and optionally a Navbar / footer-sitemap entry) — proposed separately and applied only on Hughie's OK. The standalone static build in `Enki/htp/cong-trinh` (`build_cong_trinh*.py`) stays as the prototype and source of the data + design, not deployed.
+
+**Why:** No source for the marketing site lives in the Enki repo — it's a separate Next app on Vercel. Hughie wants công trình *in* the homepage, not a bolt-on microsite, but with zero risk to what already converts. Adding routes to the same app makes them share the real Navbar/Footer/domain (true integration, good SEO with per-project URLs) while touching nothing that works. Detail pages mirror the Mitadoor `cong-trinh-tieu-bieu` pattern already prototyped (breadcrumb, cover hero, info panel, gallery, related). Higgsfield, if connected, supplies brand/product/ad visuals — **not** fabricated proof photos, since the portfolio's value is that it is real installs at real addresses.
+
+**Alternatives considered:**
+- Rebuild the site fresh — rejected; discards a working, SEO-tuned site; slower; unnecessary.
+- Bolt-on static `/cong-trinh` at a subpath — rejected; separate chrome, not real homepage integration.
+- Inline the portfolio by editing homepage components directly — rejected for now; violates "don't change what's working"; additive routes achieve the same with less risk.
+
+**Owner:** Hughie (decision, Vercel access); agent (build).
+
+---
+
+## 2026-08-07 — Facebook is the automated publishing channel; Zalo stays manual by platform limit
+
+**Decision:** Build a one-command publisher for the HTP Facebook Page (`htp/content-machine/publish.py`) and treat the Zalo half as a **handoff, not a post**. Drop the planned Zalo inbound-lead loop entirely. Clean the Page's 5 years of accumulated content debt.
+
+**Why — Zalo:** Zalo exposes no timeline/story write API. Verified against zca-js's complete 139-method surface (`getListBoard`/`getFriendBoardList` read feeds, `createNote` is a group note, nothing writes Nhật ký) and against the official OA API. This is a platform limit, not a gap to revisit. `publish.py` therefore copies the Zalo caption to the clipboard, stages the exact media in `zalo-ready/<slug>/`, and opens the folder — a ~20-second manual post. **Do not "improve" this into fake automation.**
+
+**Why — inbound loop dropped:** Hughie's call. Most cửa orders arrive by phone, not text, so turning `zalo_webhook` events into CRM leads would automate a channel that isn't carrying demand. ~150 lines not written.
+
+**Why — Page cleanup:** Pulling Page insights showed the Page had been dormant 33 months (last post 2023-10-24), had **no address and no description at all**, carried the secondary phone as primary, and publicly showed **4 different addresses and 7 phone numbers** across 61 posts — a NAP-consistency problem `gbp-seo-audit.md` had already flagged as a ranking drag.
+
+**What shipped:** publisher + first automated post (5-photo album, Ô Môn nhôm kính); trust post published; Page phone/address/description fixed via Graph API; 61 posts → 38 (24 deleted, 7 captions rewritten to strip bad NAP while keeping their work photos, 23 caption-less albums kept as the reusable photo archive).
+
+**Deliberately narrowed:** 4 posts bucketed as "personal" were actually business content and were kept, against the literal instruction to delete all 23 personal posts. Full backup at `htp/fb-page-backup-2026-08-07.json` — Facebook has no undo.
+
+**Known blocker:** the công trình photo archive is Timemark job-verification photography shot *during* installation, not after handover. Two of the three best-looking projects yielded **zero** postable photos. Phase 0 (thợ shoots 3 photos after cleanup) gates all content volume.
+
+**Owner:** Hughie (decisions, approvals); agent (build, cleanup, verification)
+
+---
+
+## 2026-08-08 — Copy quality is gated by a rubric grounded in competitor research, not by writing talent
+
+**Decision:** All public HTP copy passes `htp/copy-rubric.md` before it enters the queue. The rubric **fails closed** — no facts, no draft. Its rules are grounded in measured competitor research (`htp/competitor-copy-teardown.md`), not opinion.
+
+**Why:** The first automated post was fluent, on-voice, obeyed every rule in `social-pack.md` — and was still slop, because it contained no information any competitor couldn't have written. Format compliance is not quality. The cause was input starvation: drafting used photos and an address label, and never opened `.agents/product-marketing.md`, where the business-level facts already lived.
+
+**Research (evidence for every rule):** 24 competitor websites nationwide + 456 Facebook ads across 8 Ad Library sweeps. Corpus saved to `htp/research/ad-library-vn-2026-08.{json,csv}`.
+
+**Findings that changed the strategy:**
+- **`Lắp xong mới thanh toán`: 0/24 websites, absent from paid.** Nobody in Vietnam claims it. It is HTP's strongest and most under-used asset, and the exact antidote to the documented customer fear (material swaps).
+- **`Khảo sát miễn phí` is NOT a differentiator — 10/24 offer it.** `.agents/product-marketing.md` is wrong to list it as the Attraction Offer. The open lane is the *quote turnaround*, not the free survey.
+- **Repair advertising is empty nationwide** — ~26 active ads for `"sửa cửa cuốn"` in all of Vietnam, from essentially one Hà Nội advertiser whose whole copy is "NHANH CHÓNG - UY TÍN - CHẤT LƯỢNG". Repair is the fastest-cash segment; nobody is competing on words.
+- **No door business advertises anywhere in the Mekong Delta** (4 delta mentions in 456 ads; Cần Thơ zero). Uncontested auction when the review gate clears.
+- **19/24 use superlatives; 4% of ads state a warranty vs 20/24 websites.** The category strips trust out of paid copy — so trust is the opening in ads too.
+- **MITADOOR ~3 ads nationally vs Austdoor ~58.** The dealer badge is a trust signal, not a demand signal — don't hook on it.
+- **Austdoor already sells `bảo dưỡng` at 324k**, validating and pricing HTP's still-"planned" bảo trì định kỳ continuity offer.
+
+**Correction recorded:** an earlier claim that "no competitor names a speed (0/24)" held for websites but was contradicted in paid (`Cửa Cuốn Đà Lạt — "LẮP NHANH TRONG NGÀY"`). The surviving claim is narrower: nobody names a survey/quote turnaround.
+
+**Known limits:** both research passes are **supply-side** — they measure what sellers say, not what buyers respond to. Prevalence proves convention, not effectiveness. The Ad Library shows only *active* ads, so failed creatives are invisible. Demand-side correction (competitor Google reviews, Cần Thơ Facebook groups) not yet done.
+
+**Owner:** Hughie (direction, "the copy is generic" call); agent (research, rubric, corpus)
+
+---
+
+## 2026-08-09 — The two watermark numbers are staffed technician lines; ad calls will route to them
+
+**Decision:** `0973695058` and `0913080060` are recorded as **kỹ thuật viên lines** — shop technicians qualified to take calls and book customers — not NAP defects. **Future advertising calls route to them.** Canonical roster lives in `.agents/product-marketing.md` (v6); every doc that called these numbers unexplained has been corrected.
+
+**Why:** Four documents (`fb-follower-sprint.md`, `gbp-seo-audit.md`, `client-acquisition-sprint.md`, `search-domination-plan.md`) independently flagged these as rogue numbers, and `fb-follower-sprint.md` recommended resetting both photo-watermark apps to the hotline before the next job. Hughie corrected it: the technicians are customer-facing capability, and routing ad demand to them is the point — it keeps ad calls from queuing behind Dad. **The watermark recommendation was wrong and has been reversed** — a job photo carrying the number of the technician who did the work is the correct outcome.
+
+**What this does not change:** NAP citation consistency. GBP, website, Facebook and directories carry **0945 042 345 only** — a local-SEO constraint that is independent of who is competent to answer. Photo watermarks are not citations, so technician numbers there are harmless. The `fb-page-cleanup.md` work stripping stray numbers from post *captions* was correct and stands.
+
+**Findings narrowed:** the `hungthanhphatdoor.com` lead leak is smaller than documented. The unmonitored contact form is still a real leak, but the phone on that page reaches a working technician — callers get through. The 301s are still worth shipping (brand-query dilution, CRM bypass), just not at the severity originally written.
+
+**Opened — decide before the first ad runs:** if ad calls land on technician mobiles, they never touch the CRM, so **first-response time and quote→order conversion stop being measurable** — the two headline metrics on the Goals scoreboard. How a technician-booked job gets logged needs an answer before spend starts, not after.
+
+**Still unknown:** which technician holds which number, their names, and whether the three legacy numbers (`0963021639`, `0967680161`, `093574077`) are staff or dead.
+
+**Owner:** Hughie (correction, ad-routing decision); agent (roster, doc corrections)
+
+---
+
+## 2026-08-10 — Claude quota window rolls from the VPS, not the PC; the work digest is dropped
+
+**Decision:** The Claude 5-hour quota window is kept rolling by a **systemd timer on the Hostinger VPS** (`/opt/claude-roll/`, `OnUnitActiveSec=5h`), so quota is always fresh whether or not the Windows PC is on. The Windows scheduled task `Enki Session Digest` has been **unregistered**. Cost is ~185 tokens per roll on Haiku.
+
+**Why:** The goal was to start work at any time without waiting on a stale window. A PC-based task cannot deliver that — it fires only when the machine is awake, and nothing wakes a powered-off machine. The VPS is already always-on and already runs cron for the daily backup.
+
+**What was given up, deliberately:** **work digests to Telegram no longer happen.** Summarising a session requires `~/.claude/projects/*.jsonl`, which exist only on the PC. What arrives now is the quota roll, not "what you worked on". Restoring digests would mean syncing transcripts to the box — not done, scoped separately.
+
+**Superseded:** the earlier PC design (5-minute polling that inferred the window from transcript timestamps). That inference was measurably **75 minutes wrong** — it read 12:15 when `/usage` said 11:00 — because local `.jsonl` files cannot see quota spent from claude.ai, the desktop app, or nested subagent transcripts. The clock is authoritative; the transcripts are not.
+
+**Auth:** long-lived token from `claude setup-token`, stored in `Enki/.env` → `claude_Auth_token` (gitignored), installed at `/root/.claude-roll.env` (chmod 600), verified identical by sha256. Stated valid ~1 year — **renew by 2027-08-10**. Expiry is opaque inside the token and cannot be checked; the failure mode is `ROLL FAILED` in `/opt/claude-roll/roll.log` with quota quietly going stale.
+
+**Retired:** `agents/hermes/.env` → `Claude_OAuth Token` **cleared 2026-08-10**. It belonged to an account whose organisation disables Claude Code subscription access, and returned "Your organization has disabled Claude subscription access for Claude Code" — which initially read as a hard platform blocker rather than a wrong-account error.
+
+**Cost note:** the roll uses `--system-prompt` and `--tools ""` to strip Claude Code's default preamble and tool definitions. Without them the same call costs ~22k tokens instead of ~200, because a fresh session with `--no-session-persistence` pays to *write* a prompt cache it can never *read*. Do **not** substitute `--bare`: it forces `ANTHROPIC_API_KEY` auth, which bills the API instead of the subscription and would not roll the window at all.
+
+**Owner:** Hughie (direction: VPS-only, drop the PC task); agent (build, verification, docs)
+
+**Update 2026-11-04 — roll was silently dead Aug 12 → Nov 4 (402 failed runs).** The VPS token started returning 403 "Your organization has disabled Claude subscription access for Claude Code" — the same wrong-org error as the retired Hermes token. The `Enki/.env` copy (a different token) failed the same way. Fixed with a fresh `claude setup-token` from the Pro account (hiddenservices1983), saved in `Enki/.env` → `claude_Auth_token` and `/root/.claude-roll.env` (old file kept as `.claude-roll.env.bak-20261104`), sha256 checked identical; first roll 2026-11-04 00:53 UTC, 179 tokens. **Renew by ~2027-11-04.** A PC backup task, `Claude 5h Window Ping`, also runs (`~/.claude/scripts/claude-5h-ping.ps1`, every 5h, wakes the PC when it's plugged in, 4 retries, logs real failures). **Lesson:** nothing alerted on `ROLL FAILED` for 12 weeks. A Telegram alert on failure would have caught it.
+
+---
+
+## 2026-08-11 — Retail margin is 20,6%, not 26,7%; C2 new-door search is deferred
+
+**Decision:** HTP's margin structure is now **measured**, not assumed: **retail GM 20,6% · dealer GM 12,6%**, giving **1.645.317₫ gross profit per 8tr₫ retail door.** All acquisition budgeting uses these numbers. **Google Ads C2 (new-door search) is dropped from wave 1.**
+
+**How it was measured:** `htp/bang-gia/` holds both published price tables. Pairing every line item across them gives **50 comparable price points on 36 products** and a **median dealer discount of 9,1%** (mean 9,5%, p25–p75 7,0%–11,4%). Same product, same factory, so unit cost is identical across tiers — which closes the system against the known 15% blended margin and 70/30 revenue mix. Full working in `htp/acquisition-proof.md` §2.1.
+
+**What this corrected:** an earlier draft of that document assumed a 10% dealer margin and derived retail at 26,7% / 2.133.333₫. **That was 30% too optimistic.** The core finding survives — retail GP is still **+37% above the 1.200.000₫ that every other plan in `htp/` budgets against**, and retail remains where the margin lives (30% of revenue, ~41% of gross profit). But the headroom is smaller than claimed.
+
+**Why C2 is deferred, on two independent grounds:** at the measured margin it lands at **2,78× LTGP:CAC** at base case — below the 3× bar (it cleared at 3,60× on the wrong margin). And at 50.000₫/day it needs **~24tr₫ / ~480 days** to reach a decision-grade sample of 30 conversions, so it cannot produce an answer even if run. Dropping it takes monthly paid risk from 6,9tr₫ to **5.400.000₫ (4,5% of gross profit)** and lifts blended return to **6,5×**.
+
+**Second correction, same day:** the Meta base case was also too optimistic. My derived CPL of 42.000₫ sits below the observed Vietnamese benchmark of **$2–$5 (52.000–130.000₫)**. Recomputed on the observed range, Meta spans **1,73×–8,65×** with a central case of **4,32×** — not the 8,03× I derived. Still clears the bar; far less headroom. **Operational output: kill the channel if CPL stays above ~112.442₫ (~$4).**
+
+**Open — the one input that could move this again:** whether the published ĐL bảng giá reflects what dealers are *actually* charged. Negotiated per-dealer terms would change the discount and therefore both margins. **Ask Dad.**
+
+**Owner:** Hughie (business); agent (measurement, corrections)
+
+---
+
+## 2026-08-11 — No ad spend until conversion tracking is live in production
+
+**Decision:** **Gate rule — nothing is spent on any paid channel until tracking tags are verifiably rendering on `hungthanhphat.vn`.** Measured today, production carries **zero** matches for `gtag`, `googletagmanager`, `G-`, `AW-`, `fbq` or `dataLayer`.
+
+**Why:** everything marked "✅ shipped 08-09" in `paid-acquisition-plan.md` §2 is shipped **in the repository only**. Also confirmed not deployed: schema `sameAs` still points at the personal Facebook profile (`profile.php?id=100041851129169`), `/llms.txt` returns **404**, `hungthanhphatdoor.com` still serves **200** with `robots: index,follow` twelve days after being flagged, and the repair page still carries the two underpriced lines flagged as "free money, this week."
+
+Spending without tracking buys clicks and produces **no attribution** — which is the exact position HTP has been in for 21 years, and the entire thing this programme exists to fix. The evidence is the asset; the tags generate the evidence.
+
+**Cost to clear the gate:** paste three IDs into Vercel and redeploy (~20 min), deploy branch `seo/llms-txt-and-fb-link` (~10 min), meta-refresh redirect on the leak domain (~10 min).
+
+**Related standard, pre-committed so results can't be argued afterwards:** a channel verdict needs **30 conversions (±18%)**. Do not kill a channel on 5 conversions; do not scale one on 5 either.
+
+**Owner:** Hughie
+
+---
+
+## 2026-08-11 — Referral rewards priced; the program is a yes/no away from launching
+
+**Decision:** Referral reward amounts are set — **KH referral = one free bảo trì visit** (cost 250k, perceived 400k); **trades finder fee = flat tier**: job <10tr → 500k, 10–25tr → 1.000k, >25tr → 1.500k. Referred customer gets priority same-day khảo sát plus one extra remote. `htp/referral-program.md` moves **DRAFT → READY**; the ⚠️ pricing blocker open since 2026-07-18 is closed.
+
+**Why these numbers are safe:** against measured retail LTGP of 2.221.178₫, the bảo trì reward runs at **8,9× LTGP:cost** and the finder fee at **4,4×** on a typical 8tr₫ job (leaving 70% of gross profit with HTP). Program 1 breaks even if **1 in 9** rewards produces a job; Program 2 if **1 in 4**. Both pay **only on installed-and-paid** work, so the true failure rate is **zero by construction** — HTP never pays for a referral that didn't close.
+
+**Flat tier, not a percentage:** a tradesperson needs a number they can repeat on a job site. A percentage is unmemorable and invites per-case negotiation, which destroys repeatability — and repeatability is the whole asset.
+
+**Why this matters more than any ad decision:** referrals are the **only** HTP channel with 21 years of evidence behind them — 800M₫/month with zero ad spend, corroborated by 12/12 CRM records tagged `gioi_thieu` and 120 catalogued công trình. It is the one channel where "it works" is proven rather than forecast, and it has been sitting unlaunched for three weeks over a pricing decision that is now made.
+
+**Remaining:** Dad's yes/no. Then the ask goes on the install checklist and the scoreboard gets a reward-tracking column.
+
+**Owner:** Dad (approval); Hughie (launch); agent (pricing)
+
+---
+
+## 2026-10-21 — HTP content = trust-building proof, not chasing views
+
+**Decision:** HTP's social content exists to **build trust, not to go viral**. Its job is to convert people who have already heard of HTP (referrals, repeat buyers, local Google searches), not to collect views. Film every install (before / during / after, real Cần Thơ jobs) and run it through the existing content machine (`htp/content-machine/`, draft-only). Post to the Facebook Page, TikTok and GBP; Zalo stays manual (platform limit). **Success = calls, Zalo inquiries and Google reviews. Never views or followers.**
+
+**Why:**
+- HTP is local (Cần Thơ + ĐBSCL). Viral reach lands mostly outside the service area and is worth nothing. *$100M Leads*, Puddles, Ponds, Lakes, Oceans: "If you have a small local business, you probably shouldn't make general business content… you can become king of that puddle."
+- Doors are a rare, high-trust purchase, bought through referral and proof. CRM audit 2026-10-21: 15 repeat buyers (22%) = 48% of revenue.
+- Margins are thin (retail GM 20.6%, dealer 12.6%; 2026-08-11), so there is no budget for untargeted reach. Where reach is bought, it's paid ads geo-targeted to the service area ("If you're marketing to Florida residents about a local business in Iowa, it's probably not gonna work." *$100M Leads*), and only after lead-source tracking works. Today the CRM records every lead as the intake default.
+- For a local business, the viral growth that works is referrals: "We do what they did. We ask for it." (*$100M Leads*, referrals). `htp/referral-program.md` is READY and waiting on Dad.
+
+**What it changes:** the HTP agency plans content as proof (`htp-agency/memory.md` §4), with `htp/copy-rubric.md` as the gate. No view or follower targets in any plan.
+
+**Owner:** Hughie (direction) · crew/family (film each install) · agency + content machine (drafts)
+
+---
+
+## 2026-11-03 — Cracked CLO 7.3 removed; genuine CLO 2026.1 connected to Claude via clo3d-mcp
+
+**Decision:** Run CLO only as the genuine build (now **CLO Standalone OnlineAuth 2026.1.336**, exe signed by CLO Virtual Fashion Inc.) and drive it from Claude through the open-source **clo3d-mcp** server. The cracked CLO 7.3 install (from a moduncomputer.vn guide) and its downloads are deleted. No more cracked software on this machine.
+
+**Why:**
+- The crack's replacement exe (`CLO_Standalone_OnlineAuth_x64.exe`, SHA256 `04872B49…B2A22A`) was unsigned, VMProtect-packed and **flagged by 7/70 engines on VirusTotal** (`trojan.vmprotect/virtool`). Its firewall rules also allowed it inbound connections from the internet. This machine holds Gmail, client data and the HTP CRM, so the risk wasn't worth it.
+- A crack can't use CLO's cloud AI features, and 7.3's Python API is about three years old. The genuine 2026.1 build bundles Python 3.11, and clo3d-mcp worked on the first try (ping, project info, patterns, fabrics, avatars and colorways all returned).
+
+**How it's wired:**
+- Repo cloned to `C:\Users\mth97\tools\clo3d-mcp`, pinned at commit `7c627a4` (code reviewed: no network calls, and `run_script`/arbitrary exec only works in DEV mode).
+- The server runs from that folder's `.venv`, registered as `clo3d` at Claude Code **user** scope.
+- Each CLO session: drag `start_in_clo.py` onto CLO. It sets `CLO3D_MCP_TIMER=1`, because upstream turned the Windows timer off by default after crashes in CLO 2024.1, and it works on 2026.1. It also pins `CLO3D_MCP_DIR` to `%TEMP%\clo3d_mcp`.
+- **What would change this:** if CLO crashes with the timer on, remove the `CLO3D_MCP_TIMER` line and find another way to run the listener.
+
+**Cleanup done:** both CLO firewall Allow rules removed, 7.3 uninstalled, `CLO3D 7.3/`, `CLO3D 7.3.rar` and a second `2025.0.148` download (broken signature) deleted, CLO log folder removed. Full Defender scan (112 min) found and removed `Trojan:Win32/Enigmaprotector` (severe) in two old `.rar` files in E:'s Recycle Bin. Defender reports it never ran, and it wasn't part of the CLO crack.
+
+**Alternatives considered:** keep the crack and connect clo3d-mcp to it (rejected: malware risk and licence breach); use 7.3 with the genuine SDK v4.3.1 (rejected: old API, and the crack was still in place).
+
+**Open:** three older Defender exclusions are still in place (`E:\Games\League skin mods`, `RevoltG.exe`, a stale DBeaver path from user `OS`). Review them.
+
+**Owner:** Hughie
+
+## 2026-11-06 — Argon routing note: code + screenshot audit of the HTP price pages
+
+Sent Argon (gemini-4-argon-high, read-only, ~10 min) the three rebuilt bảng giá pages plus screenshots. It caught a real high-severity bug Claude's own inspector pass missed: the "Chọn theo nhu cầu" filter never hid cards (Tailwind `grid`/`block` beat the `hidden` attribute). It also found 7 smaller real issues. But several quoted code snippets and line numbers did not match the files, and one claim was false (that the 800k small-door fee applies to DNC Series). **Routing:** keep using Argon as a second reviewer of Claude's UI code. Verify every quote against the file before acting, and click-test any interactive claim in a browser.
+
+## 2026-11-06 — HTP website: GA4 switched on, linked to Search Console
+
+**Decision:** Turned on GA4 for hungthanhphat.vn before spending anything on Google Ads (the paid-acquisition-plan rule: spend nothing until tracking is green). Hormozi, *$100M Leads* (leaky bucket): measure and fix conversion before buying volume.
+
+**Root cause of the 3-month gap:** the tracking code from 08-09 (`d2965d2`) and the Facebook-link/`llms.txt` fix (`30f0828`) were committed on `seo/llms-txt-and-fb-link` but never merged to `main`, which is the branch Vercel deploys. Setting the IDs alone would have done nothing.
+
+**What shipped:**
+- GA4 property "Hưng Thành Phát" (account `415196451`, property `562912877`), web stream `hungthanhphat.vn`, Measurement ID `G-J9V6E0XGS3`.
+- Vercel `NEXT_PUBLIC_GA_MEASUREMENT_ID` set for **Production only**, so preview deploys don't send test traffic into GA4. Value verified by pulling it back.
+- `main` fast-forwarded `58f700d → d2965d2`, and the production deploy is Ready. Both commits shipped. Uncommitted bảng giá work in `Website-HTP` left untouched.
+- Verified on the live site: the gtag loads with the ID on `/`, `/sua-chua-cua-cuon-can-tho` and `/cua-nhom-kinh-can-tho`. The FB link now points at Page `104890471381054`, not the personal profile. `/llms.txt` returns 200. GA4 Realtime showed 2 active users.
+- `form_submit`, `call_click` and `zalo_click` were fired once each from the live site with `debug_source: ga4-setup`, and GA4 Realtime received all three. These are the only synthetic events. Ignore them in today's numbers.
+- GA4 linked to Search Console (`sc-domain:hungthanhphat.vn`).
+- Pre-checks: a clean-worktree `next build` passed with 0 errors. The CRM's `POST /api/yeu-cau` reads JSON with `payload.get`, so the new `utm_*` fields can't break lead capture.
+
+**Open:**
+1. **Mark `form_submit`, `call_click`, `zalo_click` as key events** (Admin → Data display → Events → Recent events → star). Blocked until GA4's event list catches up, which takes up to 24h. This GA4 version can't create a key event by name in advance.
+2. `NEXT_PUBLIC_GOOGLE_ADS_ID` / `NEXT_PUBLIC_META_PIXEL_ID` are still unset. They wait on the ad accounts (paid-acquisition-plan §2.6).
+3. `next@14.2.15` is flagged by npm for a security vulnerability (Next.js security update, Dec 2025). Upgrade as its own change.
+4. The real lead-form path (website → CRM with utm) hasn't been exercised live. The first real web lead, or a self-test with Hughie's own number, will confirm it.
+
+**Alternatives considered:** set the IDs without merging (rejected: inert, the code wasn't on `main`); cherry-pick only the tracking commit (rejected: the FB-link fix was also waiting to deploy, and the branch was a clean fast-forward); also send the GA var to Preview (rejected: it would pollute the data).
+
+**Owner:** Hughie
+
+---
+
+## 2026-11-07 — Argon routing note: fact-checking a research report
+
+Sent Argon (gemini-4-argon-high, read-only, with web search) the 26 claims the Google Ads setup depends on, from `reports/Effective Google Ads for HTP.md`. It quoted primary sources for each: 22 confirmed, 3 partly, 1 unverified, 0 contradicted. It caught real gaps the research missed: household businesses are fined at the individual rate, Smart campaigns are blocked only through the API, a 15 km radius crosses the Hậu River, and taps shouldn't be the primary goal under Smart Bidding. Its weak spots: it treated a stale August file as current ("gtag not live"; GA4 has been live since 6 Nov), and it proposed competitor-brand negatives that would block HTP's own repair buyers and the Mitadoor line it sells. **Routing:** use Argon for claim-by-claim fact-checks with web search. Re-open the source for any claim that changes a setting, and check its "current state" claims against the live system, not the repo docs.
+
+---
+
+## 2026-11-07 — HTP Google Ads: launch installs at 5tr₫/month, Dad answers
+
+**Decided (Hughie + Dad):**
+- **Budget:** 5tr₫/month, read as including VAT. That's C2 at 135.000₫/day plus C4 brand at 10.000₫/day, a maximum of ≈4,41tr₫ of ad spend + VAT.
+- **Launch with installs** (C2: cửa cuốn + cửa kéo), not repairs, because installs make more money. C1 repairs are parked until C2 has a firm verdict and there's budget on top.
+- **Dad answers** 0913 574 077 for phone and Zalo. That number is the call asset on C2 and C4.
+
+**Why:** one install job (~3,46tr₫ gross profit) covers most of a month's spend, and install leads come by form or Zalo, which Google can count. Repair leads mostly tap the call button, which Google can't count in Vietnam.
+
+**Open:**
+- Who answers 0945 042 345? It's on the GBP and every site button.
+- Does HTP take a deposit on installs? This affects the "lắp xong mới thanh toán" claim.
+- The cửa kéo price is stated 2 ways on the site.
+
+Details are in `htp/ads/SETUP-RUNBOOK.md` (§0 G1/G2/G7, §3, §9).
+
+**Update, same day:**
+- Mom answers 0945 042 345, the secondary number. Dad's 0913 is primary for the ads.
+- The website now shows Google Ads visitors 0913 first, and organic visitors keep 0945. That keeps NAP consistent with the GBP and makes Dad's call log a rough count of ad calls.
+- Installs: cọc when the đơn hàng is confirmed, the balance on the delivery or installation day. The ads and the site now say "trả đủ vào ngày lắp đặt".
+- Price per m² is the standard, and the cửa kéo FAQ is fixed to match.
+
+---
+
+## 2026-11-07 — HTP AEO: AI answers copy canthoreview.vn; site branch staged, not deployed
+
+**Goal (Hughie):** be the first business AI names for ordering cửa cuốn / cửa kéo / nhôm kính / sửa cửa / báo giá in Cần Thơ and miền Tây.
+
+**Measured:** in Google AI Mode, HTP is recommended in **0 of 8** non-brand questions and named once in passing (the báo giá answer, where the prices came from Adoor). The shortlists match canthoreview.vn's five door lists almost name for name, and HTP is on none of them. The brand answer cites `hungthanhphatdoor.com` as HTP's official site, with the "Công ty Nhôm Kính" name and 0973 695 058. That domain expires **24/11/2026** (RDAP; registrar P.A. Việt Nam). Baseline: `htp/research/ai-mode-2026-11-07.txt`.
+
+**Decision:** treat third-party presence as the main lever (canthoreview inclusion, the old-domain 301, GBP service areas, reviews that name places), with on-site changes as support. The on-site work was built in a separate worktree off the deployed `d2965d2`, so the uncommitted bảng giá WIP stays untouched.
+
+**Staged (uncommitted, not pushed):** `C:\Users\mth97\Website-HTP-aeo`, branch `seo/aeo-mien-tay`: new `/cua-cuon-mien-tay` page; "đặt ở đâu" and "có làm ở tỉnh không" FAQ on 4 money pages; rewritten `llms.txt`; 5 provinces in the org `areaServed`; `provider @id` pointed at `/#organization` on 15 pages (it was `siteUrl`, a second entity). Lint clean, build passes, 85/85 e2e.
+
+**Why:** *$100M Leads* §IV, Get Lead Getters. In AI search the listicle site is the affiliate whose list gets read out, and the site was already "better", so the gap is a **new** placement plus **more** proof.
+
+**Decided (Hughie, same day):** `hungthanhphatdoor.com` is retired when it expires on 24/11/2026, and hungthanhphat.vn is the only site. The staged `llms.txt` now says hungthanhphat.vn is the only official site and HTP no longer uses the old domain. Recommended for its last 17 days: forward it with the 301s already live in `next.config.mjs` (`c7e7774`); that needs only the domain added in Vercel and the nameservers at P.A. Việt Nam moved off Nasani. **Accepted risk:** once released (roughly late Dec 2026 to Feb 2027) anyone can register it under HTP's name. Check who holds it in Feb 2027.
+
+**Open:** Hughie confirms the provinces and the travel-fee line on the page, then deploys. Turn off auto-renew on the old domain and delete the 2 old Facebook posts that link to it. Call TopAZ on 0795 567 268. The two bảng giá pages still carry the old `@id` (WIP owns those files). Plan and drafts: `htp/aeo-plan-2026-11-07.md`. Re-measure monthly: `bash htp/research/ai-mode-snapshot.sh`.
+
+**Owner:** Hughie
+
+## 2026-11-08 — HTP website: data collection made ads-ready (all lead taps tracked, GA4 configured)
+
+**Decision:** Before any Google Ads money goes out, make every lead a website visitor can produce visible to GA4, and through GA4 to Google Ads. Hormozi, *$100M Leads* (leaky bucket): an ad click that converts through an untracked button looks to Smart Bidding like a wasted click, and it learns to buy the wrong traffic.
+
+**Website (`Website-HTP` `0087a2f`, deployed to production, verified live):**
+- **Gap found:** only the mobile sticky bar fired `call_click`/`zalo_click`. The other ~68 `tel:` links (hero, price tables, CTA bands, footer, the desktop `FloatingContact` rail) and the inline Zalo links fired nothing. Desktop ad traffic could never register a call.
+- **Fix:** `components/LeadClickTracker.tsx`, a single capture-phase document listener. Any `tel:` link sends `call_click`, any `zalo.me` link sends `zalo_click`. `source` comes from a `data-track` container (`sticky_bar`, `floating_rail`) or the landmark around the link (`header`/`footer`/`inline`). New pages are covered automatically. The sticky bar's own onClick handlers were removed to avoid double counting.
+- **Verified** on a local production build with GA requests blocked: 7 contact links produced exactly 7 events with the correct source, and ordinary links produced 0. `tsc`, `next lint` and `next build` were clean.
+
+**GA4 (property `562912877`, stream `16283432968`):**
+- **Enhanced measurement → Form interactions turned OFF.** It auto-fires a GA4 event named `form_submit` on every submit attempt (failed, bot, or validation error), the same name as the site's own `form_submit`, which fires only on a confirmed HTTP 200. Leaving it on would inflate the lead count Ads optimises on. Page views, scrolls, outbound clicks, site search, video and file downloads stay on.
+- **Event data retention 2 → 14 months** (user data was already 14). Without it, month-on-month campaign comparisons in Explorations break after 60 days.
+- **Key events:** `call_click`, `form_submit`, `zalo_click` starred, each with **counting method = once per session**, so repeat taps by one customer count as one lead. GA4's default key events (`purchase`, `qualify_lead`, `close_convert_lead`) were left untouched.
+- Time zone Vietnam GMT+7 and currency VND confirmed. Search Console was linked on 11-06. **Google Ads account `214-275-7239` is linked** (done by Hughie on 11-08, personalised ads enabled).
+
+**Open (Hughie's call):**
+1. **Google Ads is mid-way through "Create your first campaign"** (budget step; the draft carries phone `0913 574 077`, while the site and GBP lead with `0945 042 345`). Conversions → Import → GA4 (`call_click`, `form_submit`, `zalo_click`) can only be done once that setup is finished or skipped. Not touched, to avoid overwriting the draft. Without the import, Ads can't see a single lead.
+2. Check the draft against `paid-acquisition-plan.md` §3: Search only, Cần Thơ + 15 km on *Presence*, Phrase/Exact, start with ad group C1 Sửa chữa, and a location asset linked to the GBP for the Maps pin.
+3. `Website-HTP` checkout `seo/llms-txt-and-fb-link` (uncommitted bảng giá work, untouched) is now 1 commit behind `main`. Rebase onto `main` before merging it.
+4. Still open from 11-06: `next@14.2.15` security upgrade; one live test of the website lead → CRM path with utm data.
+
+**Alternatives considered:** add an onClick to each of the ~70 links (rejected: misses the next page someone adds); keep GA4 form interactions and rename the site's event (rejected: GA4's version can't tell a successful submit from a failed one, so it's the wrong signal to optimise on); count once per event (rejected: inflates leads from repeat taps).
+
+**Owner:** Hughie
+
+---
+
+## 2026-11-09 — HTP Google Ads: launch with repairs, not installs
+
+**Decided (Hughie):** optimise the launch for **sửa cửa (repairs, C1)** first. The goal is "see the ad, call Dad right away", and repair searchers call because a broken door is urgent, while install buyers compare prices first. One campaign, one ad group per repair problem. Installs (C2) and nhôm kính (C3) come later.
+
+**Changed:** the launch pack in `htp/ads/launch/` was rebuilt for C1 + C4. "Không Tính Phí Đi Lại" became "Miễn Phí Đi Lại Nội Thành", "không câu kéo giá" became "báo giá rõ trước khi sửa", and `[sửa cửa cuốn gần đây]` was added.
+
+**Open for Dad:**
+- Can same-day visits and "30–60 phút" be honoured?
+- Do repairs take no deposit?
+- What are the average repair ticket and margin?
+
+---
+
+## 2026-11-10 — HTP Google Ads: separate ad groups for cửa cuốn, cửa kéo, nhôm kính
+
+**Decided (Hughie):** remove the broad keywords, then give cửa cuốn, cửa kéo and nhôm kính their own ads. Repairs keep theirs.
+
+**Why:** in the first 2 days (Nov 7–9) one ad group with 54 keywords, mostly broad, spent ~89% of ₫165,978 on aluminium and cửa kéo searches. Every one of those searchers saw the repair ad. Only `[sửa cửa cuốn cần thơ]` (₫4,084/click) and `sửa chữa cửa` hit repair intent.
+
+**Done in the account (Claude, 2026-11-10):**
+- **Campaign `Werich`, now 4 ad groups:**
+  - Sua chua: 6 keywords.
+  - Cua cuon: 12 keywords.
+  - Cua keo: 8 keywords.
+  - Nhom kinh: 10 keywords.
+- Each ad group has its own ad, landing page (`Sua chua` Final URL updated from `/` to `/sua-chua-cua-cuon-can-tho?utm_source=google&utm_medium=cpc&utm_campaign=sua-chua`), and 4 dedicated ad-group sitelinks (16 total; 404 `/bang-gia-phu-kien-can-tho` sitelink and campaign-level sitelink associations removed). All keywords are exact or phrase.
+- 48 keywords paused (35 broad, 13 duplicates).
+- Campaign negatives: added competitors and "cũ" (used) searches; unblocked `cửa kính lùa`.
+- Details are in the runbook banner, 2026-11-10.
+
+**Trade-off accepted:** one ₫150,000/day budget is now shared by 4 services. Watch spend per ad group weekly. If nhôm kính (~14% of revenue) takes most of it, give nhôm kính its own campaign and cap.
+
+**Owner:** Hughie
+
+---
+
+## 2026-11-11 — HTP website form: lock out the 3am fake leads
+
+**Decided (Hughie):** harden the hungthanhphat.vn quote form and switch on Cloudflare Turnstile. The CRM was left as it was.
+
+**Why:** fake quote requests kept arriving around 2–3am with valid-looking Vietnamese numbers, often a stranger's. The family then called people who never asked, and every fake counted as a Google Ads conversion just as Ads launched. Root cause: both bot checks trusted the browser. A script could send `{name, phone}` straight to `/api/contact` and skip the timing check (`renderedAt` was optional). Every rejected bot still got a 200, so a bot running a real browser also fired the Ads conversion.
+
+**Shipped (Claude, commit `1642459` on `HughMai/Website-HTP` main, deployed to production):**
+- **Turnstile (Cloudflare bot check) is on.** Keys are in Vercel for Production only. A failed check shows the hotline and Zalo, never a fake "thank you".
+- **A missing `renderedAt` is now dropped silently.** That closes the direct-POST route.
+- **Best-effort caps, kept in memory** (they reset whenever Vercel starts a fresh server):
+  - 3 delivered leads per IP per hour.
+  - An exact re-send (same phone and same message) within 24h is dropped. A follow-up note still gets through.
+- **The Ads conversion fires only when the server reports `delivered > 0`.**
+- **Telegram and email flag suspicious leads** but still deliver them: "🌙 sent 00:00–04:59, message on Zalo to verify before calling" and "🌍 sent from abroad". Telegram also shows IP and country.
+- **Every accept and reject is logged** with IP, country and user agent.
+
+**Verified:** all 90 Playwright tests pass. Cloudflare's test keys passed and failed as expected. On the live site, a direct POST without a token gets 403 and all 4 forms load the widget. A real phone submission has not been tested yet; Hughie will do it.
+
+**Trade-off accepted:** a real customer whose browser fails Turnstile, or blocks it, can't use the form. They get the hotline and Zalo instead.
+
+**Follow-ups:**
+- Delete the all-permissions Cloudflare API token `blue-thunder-c2c8` if it was created.
+- Merging `seo/llms-txt-and-fb-link` will conflict in `route.ts` and `useLeadSubmit.tsx` (its `lead_id`/`gbraid` changes).
+- Telegram rejects an alert when the name or message contains `<` or `&`, because that text isn't escaped. Not fixed.
+
+**Owner:** Hughie
+
+
+---
+
+## 2026-11-11 — HTP Google Ads: "34 clicks, no calls" was a routing and measurement gap, not the landing page
+
+**Trigger:** Hughie read 34 clicks / ₫340k / no calls as a landing-page problem.
+
+**Measured (Nov 7–10):**
+- Google Ads: 34 clicks, 253 impressions, ₫324,642. `Sua chua` took 20 clicks / ₫227,144, which includes the pre-11-10 broad clicks.
+- GA4 Paid Search: 44 sessions, 16 engaged, 19s average. **2 lead taps: 1 `call_click`, 1 `zalo_click`.** 0 `form_submit`. That is about 4.5% of sessions.
+- Landing pages (all channels): `/` 32 sessions, `/cua-keo-can-tho` 14 (1 key event), `/sua-chua-cua-cuon-can-tho` **6** (10s, 0 key events), `/cong-trinh` 2 (1 key event).
+- Search terms: one click on a real repair search (`sửa cửa cuốn cần thơ`, 3 impressions in 4 days).
+
+**Found:**
+1. The live site sends the main call button, the sticky bar and every Zalo button to 0945 042 345 (Mom). The "ad visitors see 0913 first" swap logged on 11-07 was never committed or deployed; it sat in the `Website-HTP` WIP. Both ad leads most likely reached Mom, not Dad.
+2. Google Ads has **no conversion goals**. The GA4 key-event import (open item 1 from 11-08) was never done, so Ads shows 0 conversions whatever happens.
+3. The repair page has had 6 visits. It is not the leak, and repair search volume is thin.
+
+**Number fix, already decided elsewhere:** another session (10/11) made 0913 574 077 the main number for every visitor in the `Website-HTP` WIP (`lib/site-data.ts`, `ZALO_URL`) and removed the ad-only swap. It is **not deployed**: live and `origin/main` still put 0945 first. Shipping that WIP change is the fix for the wrong-phone problem; the ad-only swap was dropped from this branch so the two don't fight.
+
+**Built, not deployed** (`C:/Users/mth97/Website-HTP-ads-landing`, branch `fix/ads-landing-repair`, off `origin/main` `1642459`, uncommitted; lint, typecheck and 92/92 e2e pass):
+- Repair page: H1 "Sửa Cửa Cuốn Cần Thơ — Thợ Đến Trong Ngày", one call button and one Zalo button on the first phone screen, a 3-photo proof strip, the price table moved above the problem cards.
+- `CtaBand` takes `paymentLine` and `guaranteeLine`; the repair page no longer shows "Lắp xong mới thanh toán" or "Bồi thường 200%". Other pages render as before.
+
+**Why:** Hormozi, *$100M Leads* (leaky bucket): find which hole leaks before buying more water. Here the page converted at a normal rate; the leads went to the wrong phone and the ad account couldn't see them.
+
+- New e2e `e2e/ads-repair-landing.spec.ts`: call and Zalo on the first 360×740 screen; no install-only promises on the repair page.
+
+**Merge note:** the WIP also edits `app/sua-chua-cua-cuon-can-tho/page.tsx` (0913 in metadata/FAQ, a `paymentLine` on `CtaBand`) and `CtaBand.tsx` (a different `paymentLine` default). Whichever lands second must reconcile both files.
+
+**Open (Hughie):**
+- Deploy the 0913-primary change from the WIP (the actual wrong-phone fix).
+- Go-ahead to commit, push and deploy the repair-page branch.
+- Go-ahead to import `call_click`, `zalo_click`, `form_submit` from GA4 into Google Ads.
+- Ask Mom about an unknown caller and a Zalo message since Nov 7.
+- Repairs can't carry "see the ad, call Dad" on ~1 repair click in 4 days. Re-judge after a full week; 2 repair keywords are still under policy review.
+
+**Owner:** Hughie
+
+---
+
+## 2026-11-11 — Update Cửa Nhôm Kính prices (KH only) & unify guarantee: 30% deposit, 100% contract penalty for wrong materials
+
+**Decision:**
+1. **Pricing (Cửa Nhôm Kính - Retail KH only):**
+   - Nhôm Việt: Cửa đi 1.2ly = 2.100.000, 1.4ly = 2.200.000, 2.0ly = 2.300.000; Cửa sổ 1.2ly = 2.000.000, 1.4ly = 2.100.000; Vách kính 1.2ly = 1.200.000, 1.4ly = 1.300.000.
+   - Nhôm Nhập: Cửa đi 1.4ly = 2.400.000, 2.0ly = 2.500.000; Cửa sổ 1.4ly = 2.300.000; Vách kính 1.4ly = 1.700.000.
+   - Cửa kính bản lề sàn: 10 ly = 1.250.000, 12 ly = 1.350.000.
+   - Wholesale/Dealer (`_PRICES_DL`) remains untouched at original prices per Hughie's explicit instruction ("update on price on KH only").
+2. **Unified Guarantee & Payment Policy across all touchpoints (Catalog, Bảng giá, Website, CRM, Flyers, Marketing Copy):**
+   - **Payment term:** *"Đặt cọc 30%, lắp đặt xong mới thanh toán."* (Replaces previous scattered variants like "Lắp xong mới thanh toán" or "Trả đủ vào ngày lắp đặt").
+   - **Material guarantee & risk reversal:** *"Sai vật tư đã cam kết, HTP bồi thường 100% giá trị hợp đồng."* (Replaces previous "bồi thường 200%").
+
+**Why:**
+- Hughie specified exact retail pricing adjustments for aluminum doors and tempered glass storefronts.
+- Clear, sustainable guarantee: 100% contract value penalty is legally enforceable, credible to customers, and eliminates ambiguity without overpromising 200%.
+- 30% deposit protects cash flow and custom material ordering while maintaining strong buyer confidence ("lắp đặt xong mới thanh toán phần còn lại").
+
+**Synchronized Assets:**
+- CRM & Single Source of Truth: `product/htp-crm/pricing.py`, `product/htp-crm/BAOGIA-PRICING-LOGIC.md`, `product/htp-crm/baogia.py`.
+- Print & PDF generators: `htp/catalog/` (`catalog-htp.pdf`, `trang/`), `htp/bang-gia/` (`bang-gia-khach-le.pdf`, `bang-gia-dai-ly.pdf`), `htp/flyers/` (`to-roi-khach-le.html`).
+- Marketing docs: `htp/gbp-copy.md`, `htp/fb-copy.md`, `htp/dealer-kit.md`.
+- Website (`Website-HTP`): `lib/bang-gia-data.ts`, `Hero.tsx`, `About.tsx`, `Process.tsx`, `CtaBand.tsx`, `ClosingBand.tsx`, and 10 regional/product landing pages.
+
+**Verification:**
+- CRM smoke test suites: 34/34 passed (100% green).
+- Website-HTP: Next.js production build (`npm run build`) succeeded with exit code 0 (155/155 static pages generated).
+
+**Owner:** Hughie
+
+
+---
+
+## 2026-11-11 — HTP: 0963 021 639 is the main number, 0913 574 077 the second
+
+**Decided (Hughie):** main hotline **0963 021 639**, second **0913 574 077**. 0945 042 345 comes off the website. Supersedes the 10/11 order (0913 main, 0945 second).
+
+**Website (`Website-HTP` `2e16cf7`, pushed to `main`):**
+- `SITE.hotlines` = 0963, 0913. Every call button, sticky bar, rail, lead-form state and JSON-LD `telephone` follows it.
+- 45 hardcoded strings (page metadata and FAQ, root layout, share image) and 122 portfolio descriptions now say 0963.
+- `llms.txt` and the repo's `CLAUDE.md` list 0963 first.
+- **Zalo stays on 0913** (button, `sameAs`, `llms.txt`): it is the number known to have Zalo. Open: does 0963 have Zalo?
+- Footer roles follow the slots: 0963 "Báo giá & tư vấn", 0913 "Kỹ thuật & bảo hành".
+- Verified before push: lint, typecheck, build, 97/97 e2e; a local build had no 0945 left and the share image showed 0963.
+
+**Generator:** `htp/cong-trinh/build_cong_trinh.py` `phone_main`/`phone_alt` set to 0963/0913, so `export_to_site.py` keeps the new number. Note: the static pages it builds point Zalo at `phone_main`, so a rebuild of those sends Zalo to 0963.
+
+**Still on old numbers (not the website, not changed):**
+- Google Business Profile: should list 0963 as primary to match the site (NAP).
+- Google Ads call asset: still 0913.
+- CRM public pages `/yeu-cau` and `/yeu-cau/cam-on` (`views.py` lines 279, 290: "Gọi/Zalo 0945 042 345"); báo giá default `COMPANY_PHONE` = "0945 042 345 | 0913 574 077" in `app.py` unless the VPS env overrides it.
+- Drafts and copy in `htp/` (gbp-copy, fb-copy, campaign drafts) and the static `htp/cong-trinh` pages.
+
+**Owner:** Hughie
+
+---
+
+## 2026-11-11 — HTP Google Ads: the GA4 import is half done; funds run out tomorrow
+
+**Checked in the account (afternoon, after Hughie's GA4 import):**
+- Conversion actions (enabled): `zalo_click` (GA4, goal "Contact", Active, Count = Every), Clicks to call, AI-qualified call leads (goal "Phone call lead"), Business profile - Tracked call, Local actions - Directions. **`call_click` and `form_submit` are not imported.**
+- Campaign `Werich` uses campaign-specific goals = **Phone call lead only** (1 of 1 campaigns). "Contact" is account-default but used by 0 of 1 campaigns, so even `zalo_click` doesn't count for the campaign.
+- Auto-tagging on; call reporting on.
+- **Funds ₫140,317** (Nov net cost ₫459,683 of ₫600,000 paid), auto-reload off: under one day at ₫150,000/day.
+
+**Fix (Hughie's go-ahead needed for the account changes; the top-up is his card):**
+1. Import `call_click` (→ Phone call lead) and `form_submit` (→ Submit lead form) from GA4.
+2. Count = One on all three GA4 actions (one lead per click, not per tap).
+3. Campaign settings → Goals → account-default goals; account-default = Phone call lead + Contact + Submit lead form; leave Get directions out.
+4. Add funds or turn on auto-reload.
+
+**Why:** Hormozi, *$100M Leads* (leaky bucket): until Ads can see the leads it can't tell a good click from a bad one, and the runbook's switch to Maximize Conversions (at ≥15 real leads in 30 days) can never trigger.
+
+**Owner:** Hughie
+
+
+---
+
+## 2026-11-11 — HTP Google Ads: conversion tracking finished (all three website leads count)
+
+**Done in the account (Claude, at Hughie's request "set up what is missed"):**
+- Imported from GA4: `call_click` → goal **Phone call lead**; `form_submit` → goal **Request quote** (the GA4 import doesn't offer "Submit lead form"; the site form is a quote request). Both Primary, Count = One, 90-day click window.
+- `zalo_click` (goal Contact): Count changed Every → **One**.
+- Goal **Phone call lead** made account-default (Contact and Request quote already were). Get directions left off.
+- Campaign `Werich` conversion goals: Phone call lead → **Phone call lead + Contact + Request quote** (including the new Website source under Phone call lead). Saved and re-read: each lead goal shows "1 of 1 campaigns".
+- Left as is: the data-source checkboxes (phone calls stayed on, since an existing action uses them); no Google tag install (GA4 measures these events); values unchanged; bidding stays Maximize clicks, so the goals are used for reporting only for now.
+
+**Limits found:** "Clicks to call" (Google hosted) tracks the Call button on location-based ads, is locked, and isn't included in account goals. Taps on the Search ad's own call button can't become conversions in Vietnam (needs forwarding numbers); read them as clicks with click type "Phone calls".
+
+**Not done (needs Hughie):** add funds. ₫140,317 left with auto-reload off, under one day at ₫150,000/day.
+
+**Owner:** Hughie

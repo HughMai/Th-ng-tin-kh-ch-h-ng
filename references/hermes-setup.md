@@ -1,6 +1,8 @@
 # Hermes Agent Setup Reference
 
-Last working setup: **2026-06-17** (NVIDIA DeepSeek V4 Flash, free, + Telegram, working end-to-end)
+Last working setup: **2026-06-19** (OpenRouter GLM-4.7-flash + Telegram, working end-to-end)
+
+> ⚠️ **The live bot is the Hermes *product* on the VPS — NOT `agents/hermes/hermes.py` in the repo.** That repo file is an unrelated/abandoned custom FastAPI script; editing it changes nothing live. All real config lives in `config.yaml` on the VPS (paths below). If Telegram shows retry/"trying fallback" text, that's the *product's* built-in handling.
 
 ---
 
@@ -12,16 +14,18 @@ Last working setup: **2026-06-17** (NVIDIA DeepSeek V4 Flash, free, + Telegram, 
 | **Install path** | `/opt/hermes/` (binary, in-container) |
 | **Config path** | `/opt/data/config.yaml` (in-container) = **`/docker/hermes-agent-5c1k/data/config.yaml` on host** |
 | **Secrets path** | `/opt/data/.env` (in-container) = **`/docker/hermes-agent-5c1k/data/.env` on host** |
-| **Provider** | **`nvidia`** (Hermes native provider plugin) |
-| **Model** | **`deepseek-ai/deepseek-v4-flash`** (free endpoint) |
-| **Base URL** | `https://integrate.api.nvidia.com/v1` (set by the `nvidia` provider, not by `model.base_url`) |
-| **API key** | `NVIDIA_API_KEY` in `.env` (the `nvidia` provider reads this) |
+| **Provider** | **`openrouter`** (Hermes native provider plugin) |
+| **Model** | **`z-ai/glm-4.7-flash`** ($0.06/$0.40 per Mtok — cheap execution tier) |
+| **Base URL** | `https://openrouter.ai/api/v1` (set by the `openrouter` provider, not by `model.base_url`) |
+| **API key** | `OPENROUTER_API_KEY` in `.env` (the `openrouter` provider reads this) |
 | **API mode** | `chat_completions` (OpenAI-compatible) |
 | **Messaging** | Telegram — bot `@BaoBei09bot` (display name: Hermes101) |
 | **Telegram user ID** | 8720641622 |
-| **Cost** | **$0** for inference (free tier, rate-limited ~40 req/min). VPS hosting is the only fixed cost. |
+| **Cost** | Pay-per-token via OpenRouter (cents/day at current volume). VPS hosting is the other fixed cost. Watch usage at [openrouter.ai/activity](https://openrouter.ai/activity). |
 
-> **History:** was OpenRouter + `anthropic/claude-sonnet-4.6` (2026-05-16), then drifted to OpenRouter free `meta-llama/llama-3.3-70b-instruct:free` (429-throttled), now NVIDIA DeepSeek V4 Flash (2026-06-17). For the model-selection rationale see `decisions/log.md` 2026-06-17.
+> **Switch the model:** one line in `config.yaml` → `model.default`. Cheap→strong: `z-ai/glm-4.7-flash` ($0.06/$0.40) → `z-ai/glm-4.6` ($0.43/$1.74) → `z-ai/glm-5.2` ($1.20/$4.10, frontier 1M-context, *priciest* GLM). Then `docker restart hermes-agent-5c1k-hermes-agent-1`.
+
+> **History:** OpenRouter + `anthropic/claude-sonnet-4.6` (2026-05-16) → OpenRouter free `meta-llama/llama-3.3-70b-instruct:free` (429-throttled) → NVIDIA DeepSeek V4 Flash (2026-06-17, free but ~40 req/min 429s) → OpenRouter GLM-4.7-flash (2026-06-19). Rationale: `decisions/log.md` 2026-06-19.
 
 ---
 
@@ -134,8 +138,8 @@ Test by messaging the bot in Telegram.
 
 | Key | Status | Notes |
 |---|---|---|
-| `NVIDIA_API_KEY` | ✓ | **Primary LLM provider** (DeepSeek V4 Flash). Free `nvapi-` key. Rotate — exposed in chat 2026-06-17. |
-| `OPENROUTER_API_KEY` | ✓ | Now unused for inference; kept as paid fallback (`provider: openrouter`) |
+| `OPENROUTER_API_KEY` | ✓ | **Primary LLM provider** (GLM-4.7-flash). `sk-or-` key. |
+| `NVIDIA_API_KEY` | ✓ | Was primary (DeepSeek V4 Flash, free); now free fallback. Rotate — exposed in chat 2026-06-17. |
 | `ANTHROPIC_API_KEY` | ✓ | Set but unused |
 | `FIRECRAWL_API_KEY` | ✓ | Web scraping |
 | `TELEGRAM_BOT_TOKEN` | ✓ | `@BaoBei09bot` |
@@ -167,12 +171,15 @@ tail -30 /opt/data/logs/gateway.log   # First place to look when something break
 
 ## Cost notes
 
-**Current (NVIDIA DeepSeek V4 Flash):**
-- **Inference: $0.** Free endpoint, no per-token charge, no card on file → NVIDIA can't bill you. Over-use **throttles** (HTTP 429) or hits a quota; it never charges.
-- Catch: **rate-limited** (~40 req/min, possible monthly cap). Fine for demo/testing; move to a paid endpoint before a client pushes real lead volume.
-- Get a free `nvapi-...` key at [build.nvidia.com](https://build.nvidia.com/models) → "Get API Key".
-- Only fixed cost is the Hostinger VPS. Other tools with their own metering: Firecrawl (free allowance), Telegram (free).
+**Current (OpenRouter GLM-4.7-flash):**
+- **Pay-per-token:** $0.06 in / $0.40 out per M tokens. At demo/testing volume this is cents/day. No more 429s under normal use (paid tier, not the free throttle).
+- Monitor spend at [openrouter.ai/activity](https://openrouter.ai/activity). Top up credits at [openrouter.ai/credits](https://openrouter.ai/credits).
+- Fixed costs: Hostinger VPS. Other metered tools: Firecrawl (free allowance), Telegram (free).
 
-**Paid upgrade path (if/when reliability matters):**
-- OpenRouter → Anthropic rates: ~$3/$15 per M tokens (Sonnet 4.6), ~$1/$5 (Haiku 4.5). Switch back with `provider: openrouter` + `OPENROUTER_API_KEY` (see gotcha #7). Usage at [openrouter.ai/activity](https://openrouter.ai/activity).
-- Or NVIDIA **partner** (paid) endpoints for higher limits on the same DeepSeek model.
+**Model options on OpenRouter (cheap → strong):**
+- `z-ai/glm-4.7-flash` — $0.06/$0.40 (current, execution tier)
+- `z-ai/glm-4.6` — $0.43/$1.74 (stronger general reasoning)
+- `z-ai/glm-5.2` — $1.20/$4.10 (frontier, 1M context; despite the version number it's the *priciest* GLM, not a budget pick)
+- Claude via OpenRouter still available: `anthropic/claude-haiku-4.5` (~$1/$5), `anthropic/claude-sonnet-4.6` (~$3/$15).
+
+**Free fallback:** revert to NVIDIA DeepSeek V4 Flash ($0, ~40 req/min) by setting `provider: nvidia` + `model.default: deepseek-ai/deepseek-v4-flash` (key `NVIDIA_API_KEY` still on the box).

@@ -5,4 +5,15 @@
 __pycache__/
 node_modules/
 .claude/settings.local.json
+agents/session-digest/state.json
 audits/
+.gstack/
+
+# Local Netlify folder
+.netlify
+
+# Lead scout output (links to private individuals' posts)
+htp-agency/leads/
+htp-agency/.fb-profile/
+htp-agency/.fb-state.json
+htp-agency/fb-posts/

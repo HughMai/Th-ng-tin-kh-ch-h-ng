@@ -1,6 +1,6 @@
 import os
 import logging
-import anthropic
+from openai import OpenAI
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response
@@ -17,10 +17,21 @@ logger = logging.getLogger(__name__)
 
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 WEBHOOK_URL = os.getenv("TELEGRAM_WEBHOOK_URL")
-MODEL = os.getenv("HERMES_MODEL", "claude-sonnet-4-6")
+MODEL = os.getenv("HERMES_MODEL", "z-ai/glm-4.7-flash")
 PORT = int(os.getenv("PORT", 8080))
 
-client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+# All providers below speak the OpenAI protocol. Flip HERMES_PROVIDER in .env.
+PROVIDERS = {
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "nvidia": ("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY"),
+}
+PROVIDER = os.getenv("HERMES_PROVIDER", "openrouter")
+BASE_URL, KEY_VAR = PROVIDERS[PROVIDER]
+client = OpenAI(base_url=BASE_URL, api_key=os.getenv(KEY_VAR))
+
+# GLM/DeepSeek are reasoning models; disable thinking on OpenRouter for a
+# snappier, cheaper execution bot (no thinking tokens eating the answer budget).
+EXTRA_BODY = {"reasoning": {"enabled": False}} if PROVIDER == "openrouter" else {}
 
 ALLOWED_CHAT_IDS = set()
 raw = os.getenv("TELEGRAM_ALLOWED_CHAT_IDS", "")
@@ -62,14 +73,14 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     history = conversation_history.setdefault(chat_id, [])
     history.append({"role": "user", "content": user_text})
 
-    response = client.messages.create(
+    response = client.chat.completions.create(
         model=MODEL,
         max_tokens=1024,
-        system=SYSTEM_PROMPT,
-        messages=history,
+        messages=[{"role": "system", "content": SYSTEM_PROMPT}, *history],
+        extra_body=EXTRA_BODY,
     )
 
-    reply = response.content[0].text
+    reply = response.choices[0].message.content
     history.append({"role": "assistant", "content": reply})
     await update.message.reply_text(reply)
 
