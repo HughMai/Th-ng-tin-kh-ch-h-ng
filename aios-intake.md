@@ -11,7 +11,7 @@ This is the source-of-truth file for your AIOS. Fill it in by typing, voice-past
 Identity, offer, ICP. One paragraph each is fine.
 
 ```
-[Your answer here]
+Hughie (Mai Trung Hiếu) — developer and operations lead. Running technical systems and digital growth for Hưng Thành Phát (HTP Door), a family manufacturing & installation company for roller shutters (cửa cuốn), sliding doors (cửa kéo), and aluminum glass doors (cửa nhôm kính). Serving retail homeowners (KH) and trade dealers (ĐL) across Vietnam. Building custom internal software (HTP CRM & Sổ Thu Chi) to streamline sales, quoting, manufacturing handoffs, and bookkeeping.
 ```
 
 ---
@@ -21,11 +21,9 @@ Identity, offer, ICP. One paragraph each is fine.
 An email, a LinkedIn post, a DM, a doc — anything that sounds like you when you're not trying. **Paste verbatim.** Do not type these mid-conversation with Claude — chat-shaped samples are worse than no samples (voice contamination).
 
 ```
-[Sample 1 — paste raw]
-```
-
-```
-[Sample 2 — paste raw]
+[Decisions log & commit style]
+feat(htp-crm): báo giá carries Mai Trung Hiếu's signature; QR caption on fixed lines.
+Customer block hugs the left edge, document refs hug the right edge (the same edge as the table and the QR), so the block under BẢNG BÁO GIÁ mirrors.
 ```
 
 ---
@@ -35,9 +33,9 @@ An email, a LinkedIn post, a DM, a doc — anything that sounds like you when yo
 Quarterly priorities. Not yearly aspirations. Things that, if not done by July, would make you say "I wasted Q2."
 
 ```
-1. [Priority 1]
-2. [Priority 2]
-3. [Priority 3]
+1. Rock-solid stability for HTP CRM (quoting, order tracking, and Zalo work bot sidecar).
+2. Sổ Thu Chi financial reconciliation running smoothly with daily Thu sync from CRM.
+3. Automated off-box backups (daily SQLite snapshots synced to Google Drive).
 ```
 
 ---
@@ -47,7 +45,7 @@ Quarterly priorities. Not yearly aspirations. Things that, if not done by July, 
 Multiple answers OK. Stripe? Skool? GoHighLevel? QuickBooks? A spreadsheet?
 
 ```
-[Your answer here]
+Customer payments via bank transfer / QR code into business accounts. Tracked in HTP CRM (orders / deposits) and automatically fed into HTP Sổ Thu Chi (product/htp-thuchi) on the day received.
 ```
 
 ---
@@ -57,7 +55,7 @@ Multiple answers OK. Stripe? Skool? GoHighLevel? QuickBooks? A spreadsheet?
 Email (which one — Gmail / Outlook)? Slack? Teams? DMs (Skool / Discord / iMessage)? Phone?
 
 ```
-[Your answer here]
+Zalo (customer communications, dealer negotiations, and factory workshop bot groups via zalo-bot sidecar), phone calls, and Jotform web lead submissions.
 ```
 
 ---
@@ -67,7 +65,7 @@ Email (which one — Gmail / Outlook)? Slack? Teams? DMs (Skool / Discord / iMes
 Granola? Otter? Fireflies? Google Drive? Notion? Dropbox? A folder on your desktop you keep meaning to organize?
 
 ```
-[Your answer here]
+Hostinger VPS (/opt/htp-crm, /opt/htp-thuchi, SQLite databases, Caddy logs), Google Drive, and this Git repository (decisions/log.md, context/, references/).
 ```
 
 ---
@@ -77,7 +75,7 @@ Granola? Otter? Fireflies? Google Drive? Notion? Dropbox? A folder on your deskt
 The single biggest time-suck or recurring drudgery. Plus where tasks/projects live (ClickUp / Asana / Linear / Notion / a notebook).
 
 ```
-[Your answer here]
+Quoting and reconciling door pricing specifications across custom accessories, dimensions, and customer tiers; tracking workshop manufacturing progress against customer delivery promises. Tracked directly inside HTP CRM and Sổ Thu Chi.
 ```
 
 ---

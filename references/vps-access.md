@@ -16,29 +16,21 @@ Last verified live: **2026-06-26**.
 | **Host / IP** | `187.77.133.39` |
 | **User** | `root` |
 | **Hostname** | `Hermes` |
-| **Auth** | password (in `agents/hermes/.env` → `VPS_root_password`) |
-| **Command** | `ssh root@187.77.133.39` |
+| **Auth** | SSH Key (`~/.ssh/vps_key`, auto-loaded via `~/.ssh/config`) |
+| **Command** | `ssh root@187.77.133.39` or `ssh hermes` |
 
-### How to connect non-interactively from this Windows box
-No `sshpass`, `plink`, or `setsid` available. Use OpenSSH's `SSH_ASKPASS_REQUIRE=force`
-(works without a TTY). Run via the Bash tool:
+### How to connect
+SSH key authentication is configured via `~/.ssh/config`. Simply run:
 
 ```bash
-cat > /tmp/askpass.sh <<'EOF'
-#!/bin/sh
-printf '%s\n' "$SSH_PW"
-EOF
-chmod +x /tmp/askpass.sh
-export SSH_PW='<paste VPS_root_password from agents/hermes/.env>'
-export SSH_ASKPASS=/tmp/askpass.sh
-export SSH_ASKPASS_REQUIRE=force
-ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 \
-    -o PreferredAuthentications=password -o PubkeyAuthentication=no \
-    root@187.77.133.39 '<command>'
+ssh root@187.77.133.39 '<command>'
+# or use the alias
+ssh hermes '<command>'
 ```
 
-> TODO (better): add an SSH key to the box (`~/.ssh/authorized_keys`) so future
-> logins are keyed, not password-based. Then rotate the root password.
+Key lives locally at `~/.ssh/vps_key`.
+
+*(Fallback only: if connecting from a new machine without the key, root password lives in `agents/hermes/.env` → `VPS_root_password` or in the main repo `C:\Users\mth97\Enki\agents\hermes\.env`)*
 
 ---
 

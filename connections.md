@@ -17,6 +17,7 @@ Registry of every system your AIOS can reach. Expanded over time as you wire new
 | 11 | Messaging | Telegram (@BaoBei09bot) | via Hermes gateway | bot token | 2026-05-16 |
 | 12 | LLM Routing | NVIDIA NIM (DeepSeek V4 Flash, free) | provider `nvidia` in Hermes config | `NVIDIA_API_KEY` | 2026-06-17 |
 | 13 | Google Workspace (Hermes) | Gmail + Calendar + Drive + Sheets + Docs + Contacts | `google-workspace` skill on the VPS | OAuth (Google), token in `/opt/data/google_token.json` | 2026-06-17 |
+| 14 | Infrastructure & Hosting | Hostinger VPS (Hermes) | SSH key via `~/.ssh/config` | SSH key (`~/.ssh/vps_key`) | 2026-11-12 (Verified live: keyed root auth active on 187.77.133.39) |
 
 **Mechanism options:** `mcp` (MCP server), `script` (Python/Bash hitting an API, in `scripts/`), `export` (CSV/JSON dump pipeline), `key+ref` (`.env` key + `references/{tool}-api.md` guide), `not yet connected`.
 
