@@ -45,7 +45,7 @@ assert store.get_customer(cid)["email"] == "moi@gmail.com", "email lost on edit"
 print(f"1. email round-trip OK (khach #{cid})")
 
 # ---- 2. multi-item quote + accessories -> won -> order_items snapshot -----------
-qid = store.create_quote_header(cid, accessories="Bình Tích Điện x1")
+qid = store.create_quote_header(cid, accessories="Bình Tích Điện x1", apply_vat=True)
 store.add_quote_item(qid, "cua_cuon", "Cửa cuốn công nghệ Đức", "KV thường",
                      4000, 3000, 12_000_000, True, "ghi sần")
 store.add_quote_item(qid, "cua_keo", "Có lá", "6zem", 3000, 2500, 8_000_000, True)
@@ -66,7 +66,7 @@ print(f"2. won-snapshot OK (don #{oid}: {len(items)} items, {order_value} VND)")
 
 # ---- 3. quick quote (lump value, no items) -> chốt -> one generic order line ----
 # Orders only ever come from a báo giá đã chốt (no manual "+ Đơn hàng" route).
-qid_lump = store.create_quote(cid, "khac", "Sửa cửa lẻ", 5_000_000)
+qid_lump = store.create_quote(cid, "khac", "Sửa cửa lẻ", 5_000_000, apply_vat=True)
 r = client.post(f"/bao-gia/{qid_lump}/trang-thai", data={"trang_thai": "won"},
                 follow_redirects=False)
 assert r.status_code == 303, f"chốt lump quote -> {r.status_code} {r.text}"
@@ -80,7 +80,7 @@ print(f"3. quick-order generic line OK (don #{oid2})")
 # ---- 4. printable hóa đơn -------------------------------------------------------
 r = client.get(f"/don-hang/{oid}/hoa-don")
 assert r.status_code == 200, f"GET hoa-don -> {r.status_code}"
-assert "Tổng tiền" in r.text and "Anh Email" in r.text, "invoice missing totals/customer"
+assert "TỔNG CỘNG" in r.text and "ANH EMAIL" in r.text, "invoice missing totals/customer"
 assert "Bình Tích Điện" in r.text, "invoice missing accessory line"
 print("4. invoice page OK")
 

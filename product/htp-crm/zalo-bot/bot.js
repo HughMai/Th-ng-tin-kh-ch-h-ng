@@ -19,10 +19,21 @@ const DATA_DIR = process.env.DATA_DIR || "/app/data";
 const CREDS_PATH = path.join(DATA_DIR, "creds.json");
 const QR_PATH = path.join(DATA_DIR, "qr.png");
 const DIGEST_PATH = path.join(DATA_DIR, "last-digest.txt");
+// Retail catalog sent by /send-catalog (htp/catalog/catalog-htp.pdf, KH prices
+// only — never the đại lý list). Lives on the data volume so a new catalog is a
+// file copy, not an image rebuild.
+const CATALOG_PATH = process.env.CATALOG_PATH || path.join(DATA_DIR, "catalog-htp.pdf");
 const PORT = Number(process.env.PORT || 8100);
 const CRM_URL = process.env.CRM_URL || "http://htp-crm-app:8000";
 const BOT_TOKEN = process.env.BOT_TOKEN || "";
 const GROUP_THREAD_ID = process.env.GROUP_THREAD_ID || "";
+// Two groups (Hughie, 12/11/2026). GROUP_THREAD_ID = "Hưng Thành Phát", production
+// only: đơn hàng sản xuất, the chờ-sản-xuất list, viec/xong. WEB_GROUP_THREAD_ID =
+// "Khách hàng qua web", everything customer-facing: website leads, catalog status,
+// customer replies to this account, chăm sóc khách, nhac. Unset → falls back to the
+// main group so nothing is ever dropped.
+const WEB_GROUP_THREAD_ID = process.env.WEB_GROUP_THREAD_ID || "";
+const groupId = (group) => (group === "web" && WEB_GROUP_THREAD_ID ? WEB_GROUP_THREAD_ID : GROUP_THREAD_ID);
 const DIGEST_HOUR = Number(process.env.DIGEST_HOUR || 7);
 const DIGEST_MINUTE = Number(process.env.DIGEST_MINUTE || 30);
 const RECONNECT_MS = 60_000;
@@ -127,7 +138,31 @@ async function crmGet(pathName) {
     return res.json();
 }
 
+// A customer who got the catalog replies to this account, which no one reads.
+// Forward the gist to the Khách hàng qua web group so a person answers from the
+// shop's own Zalo. No VND in group messages (locked decision): amounts are masked.
+async function onDirectMessage(message) {
+    if (message.isSelf || !GROUP_THREAD_ID || !api) return;
+    const content = message.data.content;
+    const text = typeof content === "string" ? content : "[ảnh, tệp hoặc sticker]";
+    const masked = text
+        .replace(/\d[\d.,]*\s*(?:triệu|tr|nghìn|ngàn|k|vnđ|vnd|đ|₫)(?!\p{L})/giu, "[số tiền]")
+        .slice(0, 300);
+    const who = message.data.dName || "Khách";
+    state.lastEventAt = new Date().toISOString();
+    try {
+        await api.sendMessage(
+            { msg: `💬 Khách nhắn vào Zalo của bot: ${who}\n"${masked}"\n→ Trả lời khách bằng Zalo của cửa hàng hoặc gọi lại.` },
+            groupId("web"),
+            ThreadType.Group
+        );
+    } catch (e) {
+        log("forward DM failed:", e.message);
+    }
+}
+
 async function onMessage(message) {
+    if (message.type === ThreadType.User) return onDirectMessage(message);
     if (message.type !== ThreadType.Group) return;
     if (message.isSelf) return;
     if (typeof message.data.content !== "string") return;
@@ -138,13 +173,19 @@ async function onMessage(message) {
         log("discovery: group message threadId=", message.threadId, "uid=", message.data.uidFrom);
         return;
     }
-    if (message.threadId !== GROUP_THREAD_ID) return;
+    // Commands from either group; the CRM answers per group and the reply goes
+    // back to the group it came from.
+    let group;
+    if (message.threadId === GROUP_THREAD_ID) group = "main";
+    else if (WEB_GROUP_THREAD_ID && message.threadId === WEB_GROUP_THREAD_ID) group = "web";
+    else return;
 
     try {
         const result = await crmPost("/bot/inbound", {
             uid: message.data.uidFrom,
             name: message.data.dName || "",
             text: message.data.content,
+            group,
         });
         // "nhac" answers with replies[] — each draft goes out as its own
         // message so the family can long-press → forward one straight to a
@@ -152,7 +193,7 @@ async function onMessage(message) {
         const replies = result ? result.replies || (result.reply ? [result.reply] : []) : [];
         for (let i = 0; i < replies.length; i++) {
             if (i > 0) await new Promise((resolve) => setTimeout(resolve, 400));
-            await api.sendMessage({ msg: replies[i] }, GROUP_THREAD_ID, ThreadType.Group);
+            await api.sendMessage({ msg: replies[i] }, message.threadId, ThreadType.Group);
         }
     } catch (e) {
         log("inbound forward failed:", e.message);
@@ -172,11 +213,17 @@ async function digestTick() {
         // One message per job (texts[]) so each one can be pinned and replied
         // to on its own; `text` is the older single-message shape, kept as a
         // fallback for a CRM deployed before this bot.
+        // texts = chờ-sản-xuất list → main group; web_texts = chăm sóc khách → web group.
         const data = await crmGet("/bot/digest");
-        const msgs = data.texts || (data.text ? [data.text] : []);
-        for (let i = 0; i < msgs.length; i++) {
-            if (i > 0) await new Promise((resolve) => setTimeout(resolve, 400));
-            await api.sendMessage({ msg: msgs[i] }, GROUP_THREAD_ID, ThreadType.Group);
+        const batches = [
+            [data.texts || (data.text ? [data.text] : []), groupId("main")],
+            [data.web_texts || [], groupId("web")],
+        ];
+        for (const [msgs, thread] of batches) {
+            for (let i = 0; i < msgs.length; i++) {
+                if (i > 0) await new Promise((resolve) => setTimeout(resolve, 400));
+                await api.sendMessage({ msg: msgs[i] }, thread, ThreadType.Group);
+            }
         }
         lastDigestDate = todayStr;
         saveLastDigestDate(todayStr);
@@ -302,6 +349,7 @@ const server = http.createServer((req, res) => {
                     name: g.name,
                     members: g.totalMember,
                     current: g.groupId === GROUP_THREAD_ID,
+                    web: g.groupId === WEB_GROUP_THREAD_ID,
                 }));
                 res.writeHead(200, { "Content-Type": "application/json" });
                 res.end(JSON.stringify(groups));
@@ -329,13 +377,13 @@ const server = http.createServer((req, res) => {
         req.on("data", (chunk) => (body += chunk));
         req.on("end", async () => {
             try {
-                const { text } = JSON.parse(body || "{}");
+                const { text, group } = JSON.parse(body || "{}");
                 if (!text) {
                     res.writeHead(400);
                     res.end();
                     return;
                 }
-                await api.sendMessage({ msg: text }, GROUP_THREAD_ID, ThreadType.Group);
+                await api.sendMessage({ msg: text }, groupId(group), ThreadType.Group);
                 res.writeHead(200, { "Content-Type": "application/json" });
                 res.end(JSON.stringify({ status: "ok" }));
             } catch (e) {
@@ -382,6 +430,63 @@ const server = http.createServer((req, res) => {
                 await api.sendMessage({ msg: text }, uid, ThreadType.User);
                 res.writeHead(200, { "Content-Type": "application/json" });
                 res.end(JSON.stringify({ status: "ok" }));
+            } catch (e) {
+                res.writeHead(500);
+                res.end(JSON.stringify({ error: e.message }));
+            }
+        });
+        return;
+    }
+
+    // Website "Ghi số Zalo để nhận báo giá ngay" form → the CRM's _deliver_catalog.
+    // Unlike /send-dm the customer is a STRANGER: findUser works only if they let
+    // strangers find them by phone, and the message lands only if they accept
+    // messages from strangers — which is what the website's notice tells them.
+    // 404 = not findable, 502 = Zalo refused the message; the CRM retries once,
+    // then tells the family to call.
+    if (url.pathname === "/send-catalog" && req.method === "POST") {
+        const token = req.headers["x-bot-token"] || "";
+        if (!BOT_TOKEN || token !== BOT_TOKEN) {
+            res.writeHead(403);
+            res.end();
+            return;
+        }
+        if (!state.loggedIn) {
+            res.writeHead(503);
+            res.end(JSON.stringify({ error: "bot chưa đăng nhập" }));
+            return;
+        }
+        if (!fs.existsSync(CATALOG_PATH)) {
+            res.writeHead(500);
+            res.end(JSON.stringify({ error: "chưa có file catalog trên máy chủ bot" }));
+            return;
+        }
+        let body = "";
+        req.on("data", (chunk) => (body += chunk));
+        req.on("end", async () => {
+            try {
+                const { phone, text } = JSON.parse(body || "{}");
+                if (!phone || !text) {
+                    res.writeHead(400);
+                    res.end(JSON.stringify({ error: "thiếu phone hoặc text" }));
+                    return;
+                }
+                const found = await api.findUser(String(phone)).catch(() => null);
+                const uid = found && (found.uid || found.userId);
+                if (!uid) {
+                    res.writeHead(404);
+                    res.end(JSON.stringify({ error: "không tìm thấy Zalo của số này (khách tắt tìm kiếm qua số điện thoại?)" }));
+                    return;
+                }
+                try {
+                    await api.sendMessage({ msg: text, attachments: [CATALOG_PATH] }, uid, ThreadType.User);
+                } catch (e) {
+                    res.writeHead(502);
+                    res.end(JSON.stringify({ error: `Zalo không nhận tin (khách chặn tin nhắn người lạ?): ${e.message}` }));
+                    return;
+                }
+                res.writeHead(200, { "Content-Type": "application/json" });
+                res.end(JSON.stringify({ status: "ok", name: found.display_name || found.zalo_name || "" }));
             } catch (e) {
                 res.writeHead(500);
                 res.end(JSON.stringify({ error: e.message }));

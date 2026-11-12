@@ -1,5 +1,9 @@
 .env
 data/
+data-bot/
+backups/
+zalo-bot/
+*.bak-*
 .venv/
 __pycache__/
 *.pyc

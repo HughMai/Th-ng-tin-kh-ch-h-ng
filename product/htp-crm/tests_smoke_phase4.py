@@ -45,7 +45,7 @@ assert so in r.headers.get("content-disposition", ""), "số báo giá not in ex
 print(f"1. bao gia number OK ({so})")
 
 # ---- 2. deposit carries onto the order as a 'coc' payment on chốt --------------
-qid2 = store.create_quote_header(cid, accessories="", deposit_vnd=2_000_000)
+qid2 = store.create_quote_header(cid, accessories="", deposit_vnd=2_000_000, apply_vat=True)
 store.add_quote_item(qid2, "cua_keo", "Có lá", "6zem", 3000, 2500, 8_000_000, True)
 def vat_incl(v):  # an order's value_vnd is VAT-inclusive (subtotal + 10%)
     return v + round(v * 0.1)
@@ -71,7 +71,8 @@ print("3. partial payment recompute OK")
 
 # ---- 4. "Khách lẻ còn nợ": KH order installed long ago, unpaid -> surfaces ------
 kh = store.create_customer("Chị Nợ — Nguyễn Trãi", "0902223344", "KH")
-oid_kh = store.create_order(kh, "cua_cuon", "Cửa cuốn 3m", 10_000_000, "2020-01-01")
+oid_kh = store.create_order(kh, "cua_cuon", "Cửa cuốn 3m", 10_000_000, "2020-01-01",
+                            apply_vat=True)
 dl = store.create_customer("Đại lý Nợ", "0903334455", "DL")
 oid_dl = store.create_order(dl, "cua_cuon", "Đơn đại lý", 10_000_000, "2020-01-01")
 

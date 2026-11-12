@@ -33,7 +33,7 @@ assert r.status_code == 303, f"login failed: {r.status_code} {r.text}"
 # No install_date at all -> orders_debt_due (age-gated) skips it, but customer_debts
 # must still queue it so it can be marked paid from the Nợ tab.
 kh = store.create_customer("Chị KH — Nguyễn Trãi", "0902223344", "KH")
-oid_kh = store.create_order(kh, "cua_cuon", "Cửa cuốn 3m", 10_000_000)  # no install_date
+oid_kh = store.create_order(kh, "cua_cuon", "Cửa cuốn 3m", 10_000_000, apply_vat=True)  # no install_date
 assert oid_kh not in [o["id"] for o in store.orders_debt_due()], "un-installed order shouldn't be age-due"
 assert oid_kh in [o["id"] for o in store.customer_debts()], "KH unpaid order missing from customer_debts"
 print(f"1. customer_debts queues unpaid KH order regardless of install age OK (đơn #{oid_kh})")

@@ -20,6 +20,10 @@ the business owner (line_total(1450, 3000, 2200) == 9_570_000).
 """
 import re
 
+# Most số lượng a single hạng mục may carry (đại lý batch orders). Shared so the
+# server validator (app._parse_qty) and the client steppers (views) can't drift.
+MAX_SO_LUONG = 99
+
 DOOR_CONFIG = {
     "cua_cuon": {
         "label": "Cửa Cuốn",
@@ -87,16 +91,16 @@ _PRICES_KH = {
     "Cửa cuốn công nghệ Đài Loan|1ly": 780,
     "Cửa cuốn công nghệ Úc|Tole màu 5.2 zem": 700, "Cửa cuốn công nghệ Úc|Tole màu 5.2 zem blusc": 900,
     # Nhôm Việt
-    "Nhôm Việt|Cửa đi 1.2ly": 2200, "Nhôm Việt|Cửa đi 1.4ly": 2400, "Nhôm Việt|Cửa đi 2.0ly": 2600,
-    "Nhôm Việt|Cửa sổ 1.2ly": 2100, "Nhôm Việt|Cửa sổ 1.4ly": 2300,
-    "Nhôm Việt|Vách kính 1.2ly": 1400, "Nhôm Việt|Vách kính 1.4ly": 1500,
+    "Nhôm Việt|Cửa đi 1.2ly": 2100, "Nhôm Việt|Cửa đi 1.4ly": 2200, "Nhôm Việt|Cửa đi 2.0ly": 2300,
+    "Nhôm Việt|Cửa sổ 1.2ly": 2000, "Nhôm Việt|Cửa sổ 1.4ly": 2100,
+    "Nhôm Việt|Vách kính 1.2ly": 1200, "Nhôm Việt|Vách kính 1.4ly": 1300,
     # Nhôm Nhập
-    "Nhôm Nhập|Cửa đi 1.4ly": 2600, "Nhôm Nhập|Cửa đi 2.0ly": 2800,
-    "Nhôm Nhập|Cửa sổ 1.4ly": 2500, "Nhôm Nhập|Vách kính 1.4ly": 1700,
+    "Nhôm Nhập|Cửa đi 1.4ly": 2400, "Nhôm Nhập|Cửa đi 2.0ly": 2500,
+    "Nhôm Nhập|Cửa sổ 1.4ly": 2300, "Nhôm Nhập|Vách kính 1.4ly": 1700,
     # Nhôm Maxpro
     "Nhôm Maxpro|Hệ 55": 4000, "Nhôm Maxpro|Hệ 65": 4600, "Nhôm Maxpro|Hệ 83": 5800,
     # Cửa kính bản lề sàn
-    "Cửa kính bản lề sàn|10 ly": 1500, "Cửa kính bản lề sàn|12 ly": 1650,
+    "Cửa kính bản lề sàn|10 ly": 1250, "Cửa kính bản lề sàn|12 ly": 1350,
     # Lan can cầu thang
     "Lan can cầu thang|Tay gỗ": 1950, "Lan can cầu thang|Tay nhôm 3D 2*2": 2050,
     "Lan can cầu thang|Tay nhôm 3D 3*3": 2300, "Lan can cầu thang|Tay nhôm 3D 4*4": 2600,
@@ -278,12 +282,13 @@ def calc_phukien(accessories_str: str, items: list, customer_type: str) -> int:
         if it["product"] != "cua_cuon":
             continue
         area = area_m2(it["ngang_mm"], it["cao_mm"])
+        so_luong = max(1, it.get("so_luong") or 1)  # one line can be N identical cửa
         for name, qty, price in parts:
             if price is not None:  # free-form extra — not a motor
                 continue
             label = resolve_motor_label(name, area)
             if label:
-                motor_total += motor_cost(label, customer_type) * qty
+                motor_total += motor_cost(label, customer_type) * qty * so_luong
     accessory_total = 0
     for name, qty, price in parts:
         if price is not None:  # free-form 'chi phí khác' — explicit full-VND price
@@ -297,14 +302,16 @@ def calc_phukien(accessories_str: str, items: list, customer_type: str) -> int:
 
 def phukien_line_items(accessories_str: str, items: list, customer_type: str) -> list[dict]:
     """Phụ kiện rendered as báo-giá line items: motors grouped by resolved tier
-    (each Cửa Cuốn bộ needs its own), accessories listed once. Each dict is
-    {name, qty, unit_cost, total}. Mirrors the Apps Script ``buildPhukienLineItems_``."""
+    (each Cửa Cuốn bộ needs its own — including every door on a ×N line),
+    accessories listed once. Each dict is {name, qty, unit_cost, total}.
+    Mirrors the Apps Script ``buildPhukienLineItems_``."""
     parts = _parse_phukien(accessories_str)
     tiers: dict[str, list[int]] = {}  # label -> [qty, unit_cost]
     for it in items:
         if it["product"] != "cua_cuon":
             continue
         area = area_m2(it["ngang_mm"], it["cao_mm"])
+        so_luong = max(1, it.get("so_luong") or 1)
         for name, qty, price in parts:
             if price is not None:  # free-form extra — not a motor
                 continue
@@ -313,7 +320,7 @@ def phukien_line_items(accessories_str: str, items: list, customer_type: str) ->
                 continue
             if label not in tiers:
                 tiers[label] = [0, motor_cost(label, customer_type)]
-            tiers[label][0] += qty
+            tiers[label][0] += qty * so_luong
     out = [{"name": lbl, "qty": qty, "unit_cost": uc, "total": uc * qty}
            for lbl, (qty, uc) in tiers.items()]
     for name, qty, price in parts:

@@ -63,6 +63,32 @@ def bao_gia_so(quote_id: int, date: str = "") -> str:
     return f"BG-{year}-{int(quote_id):04d}"
 
 
+def next_hop_dong_so(nam: str) -> int:
+    """The số hợp đồng to suggest for ``nam`` — last used + 1, starting at 1.
+    Unlike bao_gia_so this is a real counter, because a contract number is
+    referenced in a signed document and two contracts must never share one."""
+    with _connect() as db:
+        row = db.execute("SELECT last_so FROM hop_dong_seq WHERE nam = ?", (nam,)).fetchone()
+    return (row["last_so"] if row else 0) + 1
+
+
+def bump_hop_dong_so(nam: str, so) -> None:
+    """Record that ``so`` has been used, so the next export suggests the one
+    after it. Never moves the counter backwards — re-exporting contract 3 after
+    5 exists must not hand out 4 again. A non-numeric số (e.g. '12A') is a
+    deliberate out-of-band number and leaves the sequence alone."""
+    try:
+        n = int(str(so).strip())
+    except (TypeError, ValueError):
+        return
+    with _connect() as db:
+        db.execute(
+            "INSERT INTO hop_dong_seq (nam, last_so) VALUES (?, ?) "
+            "ON CONFLICT(nam) DO UPDATE SET last_so = MAX(last_so, excluded.last_so)",
+            (nam, n),
+        )
+
+
 def configure(db_path: str) -> None:
     """Set the database file location and create the schema if it's missing."""
     global _db_path
@@ -134,6 +160,7 @@ def configure(db_path: str) -> None:
                 cao_mm          INTEGER NOT NULL,
                 mau_sac         TEXT,
                 ghi_chu         TEXT,
+                so_luong        INTEGER NOT NULL DEFAULT 1,
                 thanh_tien      INTEGER NOT NULL,
                 is_manual_price INTEGER NOT NULL DEFAULT 0,
                 sort_order      INTEGER NOT NULL DEFAULT 0
@@ -272,6 +299,18 @@ def configure(db_path: str) -> None:
             """
         )
         db.execute("CREATE INDEX IF NOT EXISTS idx_zalo_events_user ON zalo_events(zalo_user_id)")
+        # Số hợp đồng, one sequence per year ("Số 5 /2026"). Only a suggestion —
+        # the export form lets the number be overridden, and bump_hop_dong_so
+        # never moves the counter backwards, so a one-off out-of-band number
+        # can't reset the series.
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS hop_dong_seq (
+                nam     TEXT PRIMARY KEY,
+                last_so INTEGER NOT NULL
+            )
+            """
+        )
         # Care/interaction log ("chăm sóc") — append-only, never edited. Proves
         # follow-up volume happened (Hormozi: "volume negates luck") instead of
         # letting quotes.last_contact_date silently overwrite the history.
@@ -392,6 +431,7 @@ def _migrate_customers_columns(db: sqlite3.Connection) -> None:
         ("address_search", "TEXT"),      # folded address so search matches "tran phu" -> "Trần Phú"
         ("stage", "TEXT NOT NULL DEFAULT 'lead'"),  # lead (xin báo giá) -> customer (khách chính, on chốt)
         ("email", "TEXT"),               # completes the contact profile (name/phone/email/address)
+        ("source_detail", "TEXT"),       # machine attribution for web leads (utm) — see attribution_from_utm
     ):
         if col not in existing:
             db.execute(f"ALTER TABLE customers ADD COLUMN {col} {coltype}")
@@ -439,12 +479,17 @@ def _migrate_orders_columns(db: sqlite3.Connection) -> None:
 def _migrate_quote_items_columns(db: sqlite3.Connection) -> None:
     """Additive: mau_sac (door colour) — captured by the intake wizard. Distinct
     from the overloaded ``mau`` column, which holds the priced model, not colour.
-    ghi_chu (free-text note per door) — carried onto order_items on chốt."""
+    ghi_chu (free-text note per door) — carried onto order_items on chốt.
+    so_luong (số lượng cửa giống hệt nhau) — a đại lý ordering 5 identical doors
+    files them as ONE line ×5 instead of five re-typed lines. Existing rows are
+    single doors, hence DEFAULT 1."""
     existing = {row["name"] for row in db.execute("PRAGMA table_info(quote_items)")}
     if "mau_sac" not in existing:
         db.execute("ALTER TABLE quote_items ADD COLUMN mau_sac TEXT")
     if "ghi_chu" not in existing:
         db.execute("ALTER TABLE quote_items ADD COLUMN ghi_chu TEXT")
+    if "so_luong" not in existing:
+        db.execute("ALTER TABLE quote_items ADD COLUMN so_luong INTEGER NOT NULL DEFAULT 1")
 
 
 def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
@@ -471,6 +516,7 @@ def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
             cao_mm          INTEGER NOT NULL,
             mau_sac         TEXT,
             ghi_chu         TEXT,
+            so_luong        INTEGER NOT NULL DEFAULT 1,
             thanh_tien      INTEGER NOT NULL,
             is_manual_price INTEGER NOT NULL DEFAULT 0,
             sort_order      INTEGER NOT NULL DEFAULT 0
@@ -479,9 +525,9 @@ def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
     )
     db.execute(
         "INSERT INTO quote_items (id, quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-        "mau_sac, ghi_chu, thanh_tien, is_manual_price, sort_order) "
+        "mau_sac, ghi_chu, so_luong, thanh_tien, is_manual_price, sort_order) "
         "SELECT id, quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-        "mau_sac, ghi_chu, thanh_tien, is_manual_price, sort_order FROM quote_items_old"
+        "mau_sac, ghi_chu, so_luong, thanh_tien, is_manual_price, sort_order FROM quote_items_old"
     )
     db.execute("DROP TABLE quote_items_old")
     db.execute("CREATE INDEX IF NOT EXISTS idx_quote_items_quote ON quote_items(quote_id)")
@@ -524,7 +570,8 @@ def _connect() -> Iterator[sqlite3.Connection]:
 
 def create_customer(name: str, phone: str, type_: str = "KH", source: str = "khac",
                     address: str = "", note: str = "", zalo_phone: str = "",
-                    stage: str = "customer", email: str = "") -> int:
+                    stage: str = "customer", email: str = "",
+                    source_detail: str = "") -> int:
     """stage defaults to 'customer': anyone the family types in by hand (Thêm
     khách, or the tiếp-nhận wizard) is someone they're already dealing with, and
     /khach lists khách chính by default — defaulting to 'lead' filed every manual
@@ -533,11 +580,12 @@ def create_customer(name: str, phone: str, type_: str = "KH", source: str = "kha
     with _connect() as db:
         cur = db.execute(
             "INSERT INTO customers (name, name_search, phone, zalo_phone, type, source, address, "
-            "address_search, note, stage, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "address_search, note, stage, email, source_detail) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (name.strip(), strip_diacritics(name), normalize_phone(phone),
              normalize_phone(zalo_phone) or None, type_, source,
              address.strip() or None, strip_diacritics(address), note.strip() or None, stage,
-             email.strip() or None),
+             email.strip() or None, source_detail.strip() or None),
         )
         return cur.lastrowid
 
@@ -759,13 +807,16 @@ def list_touches(customer_id: int, limit: int = 20) -> list:
 # ---------------------------------------------------------------- quotes
 
 def create_quote(customer_id: int, product: str, description: str = "",
-                 value_vnd: Optional[int] = None, sent_date: str = "") -> int:
+                 value_vnd: Optional[int] = None, sent_date: str = "",
+                 apply_vat: bool = False) -> int:
+    # apply_vat is written explicitly: the column's DEFAULT 1 exists only so
+    # rows from before the opt-out keep their VAT — new báo giá start không VAT.
     with _connect() as db:
         cur = db.execute(
-            "INSERT INTO quotes (customer_id, product, description, value_vnd, sent_date) "
-            "VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO quotes (customer_id, product, description, value_vnd, sent_date, apply_vat) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
             (customer_id, product, description.strip() or None, value_vnd,
-             sent_date or today_vn()),
+             sent_date or today_vn(), 1 if apply_vat else 0),
         )
         return cur.lastrowid
 
@@ -842,7 +893,7 @@ def quotes_for_customer(customer_id: int) -> list:
 # ---------------------------------------------------------------- multi-item quotes
 
 def create_quote_header(customer_id: int, accessories: str = "", deposit_vnd: Optional[int] = None,
-                        install_date: str = "", note: str = "", apply_vat: bool = True) -> int:
+                        install_date: str = "", note: str = "", apply_vat: bool = False) -> int:
     """Starts a multi-item báo giá: inserted immediately as status='sent',
     product='khac'. No draft state — items are added afterward via
     add_quote_item(), which keeps value_vnd/product/description in sync.
@@ -867,7 +918,10 @@ def create_quote_header(customer_id: int, accessories: str = "", deposit_vnd: Op
 
 def add_quote_item(quote_id: int, product: str, cong_nghe: str, mau: str,
                    ngang_mm: int, cao_mm: int, thanh_tien: int, is_manual_price: bool,
-                   mau_sac: str = "", ghi_chu: str = "") -> int:
+                   mau_sac: str = "", ghi_chu: str = "", so_luong: int = 1) -> int:
+    """``thanh_tien`` is the LINE total (đơn giá một cửa × so_luong) — callers
+    price one door and multiply, so every SUM(thanh_tien) total stays right
+    without knowing about quantities."""
     with _connect() as db:
         next_sort = db.execute(
             "SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM quote_items WHERE quote_id = ?",
@@ -875,9 +929,10 @@ def add_quote_item(quote_id: int, product: str, cong_nghe: str, mau: str,
         ).fetchone()["n"]
         cur = db.execute(
             "INSERT INTO quote_items (quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-            "mau_sac, ghi_chu, thanh_tien, is_manual_price, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "mau_sac, ghi_chu, so_luong, thanh_tien, is_manual_price, sort_order) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (quote_id, product, cong_nghe or None, mau or None, ngang_mm, cao_mm,
-             (mau_sac or None), (ghi_chu or "").strip() or None, thanh_tien,
+             (mau_sac or None), (ghi_chu or "").strip() or None, max(1, so_luong), thanh_tien,
              1 if is_manual_price else 0, next_sort),
         )
         item_id = cur.lastrowid
@@ -893,10 +948,10 @@ def get_quote_item(item_id: int) -> Optional[dict]:
 
 def update_quote_item(item_id: int, product: str, cong_nghe: str, mau: str,
                       ngang_mm: int, cao_mm: int, thanh_tien: int, is_manual_price: bool,
-                      ghi_chu: str = "") -> None:
-    """Edit an already-added bộ cửa (wrong kích thước, đổi màu…). Leaves
-    mau_sac untouched — this form doesn't collect it, same as add_quote_item's
-    caller in quote_item_new."""
+                      ghi_chu: str = "", so_luong: int = 1) -> None:
+    """Edit an already-added bộ cửa (wrong kích thước, đổi màu, đổi số lượng…).
+    Leaves mau_sac untouched — this form doesn't collect it, same as
+    add_quote_item's caller in quote_item_new."""
     with _connect() as db:
         r = db.execute("SELECT quote_id FROM quote_items WHERE id = ?", (item_id,)).fetchone()
         if not r:
@@ -904,9 +959,9 @@ def update_quote_item(item_id: int, product: str, cong_nghe: str, mau: str,
         quote_id = r["quote_id"]
         db.execute(
             "UPDATE quote_items SET product=?, cong_nghe=?, mau=?, ngang_mm=?, cao_mm=?, "
-            "thanh_tien=?, is_manual_price=?, ghi_chu=? WHERE id=?",
-            (product, cong_nghe or None, mau or None, ngang_mm, cao_mm, thanh_tien,
-             1 if is_manual_price else 0, (ghi_chu or "").strip() or None, item_id),
+            "so_luong=?, thanh_tien=?, is_manual_price=?, ghi_chu=? WHERE id=?",
+            (product, cong_nghe or None, mau or None, ngang_mm, cao_mm, max(1, so_luong),
+             thanh_tien, 1 if is_manual_price else 0, (ghi_chu or "").strip() or None, item_id),
         )
     recompute_quote_derived_fields(quote_id)
 
@@ -1092,17 +1147,25 @@ def quotes_to_chase(today: str = "") -> list:
 def create_order(customer_id: int, product: str, description: str = "",
                  value_vnd: Optional[int] = None, install_date: str = "",
                  warranty_months: int = 24, quote_id: Optional[int] = None,
-                 note: str = "", apply_vat: bool = True) -> int:
+                 note: str = "", apply_vat: bool = False,
+                 stage: str = "cho_san_xuat") -> int:
     # apply_vat is set on the INSERT, not patched afterwards: the generic invoice
     # line below recomputes value_vnd immediately, and so does the chốt path's
     # snapshot — both read orders.apply_vat, so it has to be right from row one.
+    # stage is on the INSERT for the same reason: a finished job typed in from
+    # the sổ cũ must never land on the Tiến độ board as work waiting to be made.
+    # set_order_stage() after the fact would also log a phantom "đổi trạng thái"
+    # touch on every imported row.
+    if stage not in _ORDER_STAGES:
+        raise ValueError(f"unknown stage: {stage}")
     with _connect() as db:
         cur = db.execute(
             "INSERT INTO orders (customer_id, quote_id, product, description, value_vnd, "
-            "install_date, warranty_months, note, apply_vat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "install_date, warranty_months, note, apply_vat, stage) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (customer_id, quote_id, product, description.strip() or None, value_vnd,
              install_date or None, warranty_months, (note or "").strip() or None,
-             1 if apply_vat else 0),
+             1 if apply_vat else 0, stage),
         )
         order_id = cur.lastrowid
     if value_vnd:
@@ -1113,6 +1176,16 @@ def create_order(customer_id: int, product: str, description: str = "",
                        thanh_tien=value_vnd)
     promote_customer(customer_id)  # an order ⇒ khách chính (covers seed + chốt paths)
     return order_id
+
+
+def count_past_orders() -> int:
+    """How many sổ-cũ jobs have been typed in so far — the running total on
+    /khach-cu. A history row is the only kind with no money and no báo giá
+    behind it, so that pair identifies them without needing a marker column."""
+    with _connect() as db:
+        return db.execute(
+            "SELECT COUNT(*) AS n FROM orders WHERE value_vnd IS NULL AND quote_id IS NULL"
+        ).fetchone()["n"]
 
 
 def create_order_from_quote(quote_id: int) -> Optional[int]:
@@ -1192,13 +1265,15 @@ def get_order_item(item_id: int) -> Optional[dict]:
 
 def update_order_item_door(item_id: int, product: str, cong_nghe: str, mau: str,
                            ngang_mm: int, cao_mm: int, thanh_tien: int,
-                           is_manual_price: bool, ghi_chu: str = "") -> bool:
+                           is_manual_price: bool, ghi_chu: str = "", so_luong: int = 1) -> bool:
     """Re-spec a door line on an đơn hàng with the full calculator (loại cửa,
-    mẫu, kích thước → giá), mirroring update_quote_item for order_items. Door
-    lines are one unit each, so so_luong=1 and don_gia=thành tiền (keeps the
-    hóa đơn's per-unit column right). Reprices the order via recompute_order_value.
-    Leaves description NULL so the door spec (not a free-text label) drives the
-    row — matches how chốt snapshots door lines."""
+    mẫu, kích thước → giá), mirroring update_quote_item for order_items. A line
+    can be several identical doors (a đại lý ordering 5 of the same), so don_gia
+    holds the per-door price and thanh_tien the line total — exactly the pair
+    the hóa đơn's Đơn giá/Thành tiền columns print. Reprices the order via
+    recompute_order_value. Leaves description NULL so the door spec (not a
+    free-text label) drives the row — matches how chốt snapshots door lines."""
+    so_luong = max(1, so_luong)
     with _connect() as db:
         r = db.execute("SELECT order_id FROM order_items WHERE id = ?", (item_id,)).fetchone()
         if not r:
@@ -1206,10 +1281,10 @@ def update_order_item_door(item_id: int, product: str, cong_nghe: str, mau: str,
         order_id = r["order_id"]
         db.execute(
             "UPDATE order_items SET product=?, cong_nghe=?, mau=?, ngang_mm=?, cao_mm=?, "
-            "ghi_chu=?, description=NULL, so_luong=1, don_gia=?, thanh_tien=?, is_manual_price=? "
+            "ghi_chu=?, description=NULL, so_luong=?, don_gia=?, thanh_tien=?, is_manual_price=? "
             "WHERE id=?",
             (product, cong_nghe or None, mau or None, ngang_mm, cao_mm,
-             (ghi_chu or "").strip() or None, thanh_tien, thanh_tien,
+             (ghi_chu or "").strip() or None, so_luong, thanh_tien // so_luong, thanh_tien,
              1 if is_manual_price else 0, item_id),
         )
     recompute_order_value(order_id)
@@ -1288,13 +1363,16 @@ def snapshot_order_items_from_quote(order_id: int, quote_id: int) -> None:
         db.execute("DELETE FROM order_items WHERE order_id = ?", (order_id,))
         sort = 0
         for it in items:
+            # so_luong rides across so a "5 cửa giống nhau" quote line stays one
+            # ×5 invoice line; don_gia is the per-door price the hóa đơn prints.
+            sl = max(1, it.get("so_luong") or 1)
             db.execute(
                 "INSERT INTO order_items (order_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
                 "mau_sac, ghi_chu, so_luong, don_gia, thanh_tien, is_manual_price, sort_order) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (order_id, it["product"], it["cong_nghe"], it["mau"], it["ngang_mm"],
-                 it["cao_mm"], it["mau_sac"], it["ghi_chu"], it["thanh_tien"], it["thanh_tien"],
-                 it["is_manual_price"], sort),
+                 it["cao_mm"], it["mau_sac"], it["ghi_chu"], sl,
+                 it["thanh_tien"] // sl, it["thanh_tien"], it["is_manual_price"], sort),
             )
             sort += 1
         for p in phukien:
@@ -1814,22 +1892,82 @@ def create_reminder(customer_id: int, due_date: str, note: str) -> int:
         return cur.lastrowid
 
 
+_PAID_MEDIUMS = {"cpc", "ppc", "paid", "paidsearch", "paid_social", "paid-social"}
+
+
+def attribution_from_utm(utm_source: str = "", utm_medium: str = "",
+                         utm_campaign: str = "") -> tuple[str, str]:
+    """Map a web lead's utm tags to (source, source_detail).
+
+    ``source`` stays the coarse channel the staff dropdown already uses, so the
+    existing CHECK constraint and SOURCE_LABELS keep working untouched.
+    ``source_detail`` is the precise machine attribution — it is the only thing
+    that can tell a Google Ads click apart from an organic Google search, which
+    is the whole question paid spend has to answer.
+
+    Staff-entered customers never call this: a walk-in genuinely cannot say
+    whether they saw the ad or the map pin, so asking them to guess would only
+    manufacture false data. Web leads are the one path where the answer is known.
+    """
+    src = (utm_source or "").strip().lower()
+    medium = (utm_medium or "").strip().lower()
+    campaign = (utm_campaign or "").strip()[:60]
+    paid = medium in _PAID_MEDIUMS
+
+    if "google" in src:
+        channel, detail = "google", "google_ads" if paid else "google_organic"
+    elif src in {"facebook", "fb", "meta", "instagram", "ig"}:
+        channel, detail = "facebook", "facebook_ads" if paid else "facebook_organic"
+    elif "zalo" in src:
+        channel, detail = "khac", "zalo"
+    elif src:
+        channel, detail = "khac", f"{src}_ads" if paid else src
+    else:
+        # No tags at all: the form was reached without a tagged link. We know it
+        # came through the website and nothing more — don't invent a channel.
+        channel, detail = "khac", "website"
+
+    if campaign:
+        detail = f"{detail}:{campaign}"
+    return channel, detail
+
+
 def add_web_lead(name: str, phone: str, area: str, need_label: str,
-                 size: str = "", note: str = "") -> int:
+                 size: str = "", note: str = "", source: str = "khac",
+                 source_detail: str = "website") -> int:
     """Public /yeu-cau form submission → lead customer + a due-today reminder,
     so the request surfaces in Hôm nay's Nhắc việc with no new UI. Reuses the
     existing customer when the phone is already known (a past customer asking
-    again is exactly who we want to recognise, not duplicate)."""
+    again is exactly who we want to recognise, not duplicate).
+
+    source/source_detail come from attribution_from_utm. On a repeat phone the
+    original attribution is kept — first touch wins, and overwriting it would
+    let a remarketing click steal credit from the campaign that found them."""
     existing = find_customer_by_phone(phone)
     if existing:
         cid = existing["id"]
     else:
-        cid = create_customer(name, phone, type_="KH", source="khac",
+        cid = create_customer(name, phone, type_="KH", source=source,
                               address=area, note="Từ form yêu cầu báo giá web",
-                              stage="lead")
+                              stage="lead", source_detail=source_detail)
     detail = " · ".join(x for x in (need_label, size.strip(), note.strip()) if x)
     create_reminder(cid, today_vn(), f"📥 Form web: {detail}")
     return cid
+
+
+def rename_if_placeholder(customer_id: int, placeholder: str, new_name: str) -> bool:
+    """The website's one-field "Ghi số Zalo" form sends no name, so the lead is
+    created as `placeholder`. Once the Zalo bot finds the number, swap in the
+    customer's Zalo display name — but never overwrite a name a person typed."""
+    new_name = (new_name or "").strip()[:80]
+    if not new_name:
+        return False
+    with _connect() as db:
+        cur = db.execute(
+            "UPDATE customers SET name = ? WHERE id = ? AND name = ?",
+            (new_name, customer_id, placeholder),
+        )
+        return cur.rowcount > 0
 
 
 def mark_reminder_done(reminder_id: int) -> bool:

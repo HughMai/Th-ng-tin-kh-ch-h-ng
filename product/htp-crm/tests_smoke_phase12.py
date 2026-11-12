@@ -44,8 +44,9 @@ def days_ago(n: int) -> str:
     return (date.fromisoformat(TODAY) - timedelta(days=n)).isoformat()
 
 
-def nhac(text: str = "nhac") -> dict:
-    r = client.post("/bot/inbound", json={"uid": "1", "name": "Mẹ", "text": text}, headers=HDR)
+def nhac(text: str = "nhac", group: str = "web") -> dict:
+    # Chăm sóc khách lives in the "Khách hàng qua web" group since 12/11/2026.
+    r = client.post("/bot/inbound", json={"uid": "1", "name": "Mẹ", "text": text, "group": group}, headers=HDR)
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -54,6 +55,13 @@ def nhac(text: str = "nhac") -> dict:
 data = nhac()
 assert "Không có khách nào cần nhắc" in data["reply"], data
 print("1. empty state OK")
+
+# ---- 1b. group routing: nhac in the production group points to the web group,
+#          viec/xong in the web group point back to the production group ---------
+assert "Khách hàng qua web" in nhac(group="main")["reply"]
+assert "Hưng Thành Phát" in nhac("viec", group="web")["reply"]
+assert "Hưng Thành Phát" in nhac("xong 1", group="web")["reply"]
+print("1b. per-group command routing OK")
 
 # ---- 2. stale quote + fresh KH install -> summary + one pure draft per khách ---
 cid = store.create_customer("Anh Tuấn", "0905111222", "KH")
@@ -82,10 +90,13 @@ print("3. nhac/nhắc equivalence OK")
 # ---- 4. /bot/digest gains the care section (+ hint), still VND-free ------------
 r = client.get("/bot/digest", headers=HDR)
 assert r.status_code == 200, r.text
-digest = r.json()["text"]
+body = r.json()
+digest = "\n".join(body["web_texts"])
 assert "CHĂM SÓC KHÁCH" in digest and "gõ: nhac" in digest, digest
 assert "₫" not in digest, "digest must not contain VND"
-print("4. digest care section OK")
+# The production group's part never carries chăm sóc khách.
+assert "CHĂM SÓC" not in body["text"] and all("CHĂM SÓC" not in t for t in body["texts"]), body
+print("4. digest care section (web group only) OK")
 
 # ---- 5. ĐL / old installs excluded; >= 5 days sent -> lần-2 template -----------
 cid3 = store.create_customer("Đại lý Minh", "0905999888", "DL")
@@ -112,7 +123,7 @@ store.set_order_flag(oid, "review_requested_at")
 data = nhac()
 assert "Không có khách nào cần nhắc" in data["reply"], data
 r = client.get("/bot/digest", headers=HDR)
-assert "CHĂM SÓC" not in r.json()["text"], "care section should disappear once handled"
+assert r.json()["web_texts"] == [], "care section should disappear once handled"
 print("6. đã nhắn / đã xin clears the list OK")
 
 # ---- 7. one-tap "Gửi Zalo": bot send succeeds -> loop closes -------------------

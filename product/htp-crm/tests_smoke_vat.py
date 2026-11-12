@@ -10,6 +10,7 @@ SESSION_SECRET at import time and calls store.configure(DB_PATH) eagerly).
 Run with: .venv/Scripts/python.exe tests_smoke_vat.py
 """
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -119,8 +120,8 @@ print(f"7. ĐL sổ nợ self-corrects via offsetting entries OK ({dl_sub:,}đ �
 # 8. hóa đơn drops the tax row when the order is không VAT ----------------------
 inv_off = client.get(f"/don-hang/{oid_off}/hoa-don").text
 inv_on = client.get(f"/don-hang/{oid_on}/hoa-don").text
-assert "VAT 10%" in inv_on, "VAT order's hóa đơn must show the tax row"
-assert "VAT 10%" not in inv_off, "no-VAT order's hóa đơn must omit the tax row"
+assert "Thuế VAT (10%)" in inv_on, "VAT order's hóa đơn must show the tax row"
+assert "Thuế VAT" not in inv_off, "no-VAT order's hóa đơn must omit the tax row"
 print("8. hóa đơn omits the tax row for a không-VAT đơn hàng OK")
 
 # 8b. toggling VAT on the đơn hàng syncs the báo giá — its xlsx re-export follows
@@ -151,14 +152,21 @@ for qid, expect_vat in ((q_on, True), (q_off, False)):
     assert data and fname.endswith(".xlsx"), f"xlsx build failed for quote {qid}"
 print("9. Xuất Báo Giá (Excel) builds for both VAT and không-VAT quotes OK")
 
-# 10. legacy rows default to VAT on ---------------------------------------------
-legacy_cid = store.create_customer("Legacy", "0999888777", "KH")
-legacy_qid = store.create_quote(legacy_cid, "cua_cuon", "cũ", 10_000_000)
-assert store.get_quote(legacy_qid)["apply_vat"] == 1, "existing quotes keep VAT by default"
-legacy_oid = store.create_order(legacy_cid, "cua_cuon", "cũ", 10_000_000)
-assert store.get_order(legacy_oid)["value_vnd"] == 11_000_000, \
-    "a plain đơn hàng still bills VAT by default"
-print("10. legacy/default rows keep VAT on OK")
+# 10. new báo giá / đơn hàng default to không VAT --------------------------------
+# Most jobs are billed without VAT; a công ty that asks for it gets the box ticked.
+plain_cid = store.create_customer("Plain", "0999888777", "KH")
+plain_qid = store.create_quote(plain_cid, "cua_cuon", "lẻ", 10_000_000)
+assert store.get_quote(plain_qid)["apply_vat"] == 0, "a quick báo giá starts không VAT"
+plain_oid = store.create_order_from_quote(plain_qid)
+assert store.get_order(plain_oid)["value_vnd"] == 10_000_000, \
+    "chốt of a default báo giá must not add VAT"
+plain_oid2 = store.create_order(plain_cid, "cua_cuon", "lẻ", 10_000_000)
+assert store.get_order(plain_oid2)["value_vnd"] == 10_000_000, \
+    "a plain đơn hàng bills no VAT by default"
+for url in ("/khach/tiep-nhan", f"/bao-gia/nhieu-hang-muc?khach={plain_cid}"):
+    tag = re.search(r'<input type="checkbox" name="apply_vat"[^>]*>', client.get(url).text)
+    assert tag and "checked" not in tag.group(0), f"{url}: VAT box must start unticked"
+print("10. new báo giá / đơn hàng default to không VAT OK")
 
 # 11. the "Thông tin chung" form actually reaches its route ----------------------
 form_cid = store.create_customer("Form Test", "0911222333", "KH")

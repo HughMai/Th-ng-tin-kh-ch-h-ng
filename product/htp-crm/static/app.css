@@ -193,6 +193,15 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
  justify-content:space-between;align-items:center;font-size:var(--fs-sm)}
 .unit-block .ux{background:none;border:0;color:var(--danger-text);font-weight:600;
  font-size:18px;cursor:pointer;padding:0 4px}
+/* Số lượng stepper: −/+ either side of the number, thumb-sized for the phones
+   the parents actually use. The box still accepts a typed value. */
+.qty-step{display:flex;align-items:center;gap:var(--sp-2)}
+.qty-step button{flex:0 0 48px;min-height:48px;background:var(--surface);
+ border:1px solid var(--line-strong);border-radius:var(--r-sm);color:var(--brand);
+ font-family:var(--font);font-size:var(--fs-lg);font-weight:600;cursor:pointer;
+ line-height:1;padding:0}
+.qty-step button:active{background:var(--paper)}
+.qty-step input{flex:1;min-width:0;text-align:center;font-variant-numeric:tabular-nums}
 .unit-price{font-size:var(--fs-sm);font-weight:600;color:var(--brand);margin-top:6px;
  font-variant-numeric:tabular-nums}
 .unit-price.manual{color:var(--warn-text)}
@@ -258,6 +267,7 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 
 /* card lists flow as a grid on desktop, stack on mobile (grid undefined <900px) */
 .cards-grid>a,.cards-grid>.card{display:block}
+.cards-grid>.card[hidden]{display:none}
 
 /* ---- stats (visible on ALL viewports) ---- */
 .stat-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
@@ -281,18 +291,65 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
  letter-spacing:-.01em;margin-bottom:2px}
 .login-sub{color:var(--ink-muted);font-size:var(--fs-sm);margin-bottom:14px}
 
-/* ---- invoice (hóa đơn) ---- */
-.inv table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
-.inv th,.inv td{border:1px solid var(--line-strong);padding:6px 8px;text-align:left;font-size:var(--fs-sm)}
-.inv th{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.05em;
- color:var(--ink-muted);font-weight:600;background:var(--paper)}
-.inv td.num,.inv th.num{text-align:right;white-space:nowrap}
-.inv .totals td{border:none;padding:3px 8px}
+/* ---- invoice (hóa đơn) — mirrors the báo giá xlsx layout ---- */
+.wrap.doc{max-width:860px}
+.inv-sheet{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
+ padding:var(--sp-4);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.inv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--sp-3);
+ padding-bottom:var(--sp-2);border-bottom:1px solid var(--brand);color:var(--ink-muted);
+ font-size:var(--fs-xs);line-height:1.5}
+.inv-co-name{font-size:var(--fs-xl);font-weight:700;color:var(--brand);line-height:1.2;margin-bottom:2px}
+.inv-qr{margin:0;flex:0 0 auto;text-align:center;width:112px}
+.inv-qr img{display:block;width:112px;height:112px}
+.inv-qr figcaption{font-size:11px;font-weight:700;color:var(--brand);line-height:1.25;margin-top:2px}
+.inv-title{text-align:center;font-size:var(--fs-2xl);font-weight:700;color:var(--brand);
+ letter-spacing:.04em;margin:var(--sp-3) 0}
+.inv-meta{display:grid;grid-template-columns:1fr;gap:2px var(--sp-4);line-height:1.6}
+.inv-sec{font-size:var(--fs-base);font-weight:700;color:var(--brand);margin:var(--sp-4) 0 var(--sp-2)}
+.inv-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.inv-tbl{width:100%;border-collapse:collapse}
+.inv-tbl.wide{min-width:540px}
+.inv-tbl th{background:var(--brand);color:var(--surface);font-weight:600;font-size:var(--fs-xs);
+ padding:7px 6px;border:1px solid var(--brand);text-align:center;line-height:1.25}
+.inv-tbl td{border:1px solid var(--line-strong);padding:7px 6px;vertical-align:middle}
+.inv-tbl td.c{text-align:center;white-space:nowrap}
+.inv-tbl td.num{text-align:right;white-space:nowrap}
+.inv-note{color:var(--ink-muted);font-size:var(--fs-xs);margin-top:2px}
+.inv-sum{margin:var(--sp-3) 0 0 auto;border-collapse:collapse}
+.inv-sum th,.inv-sum td{border:1px solid var(--line-strong);padding:6px 10px;text-align:right;white-space:nowrap}
+.inv-sum th{font-weight:700}
+.inv-sum td{font-weight:700;min-width:130px}
+.inv-sum .inv-total th,.inv-sum .inv-total td{color:var(--danger-text);font-size:var(--fs-base)}
+.inv-sum .inv-due th,.inv-sum .inv-due td{color:var(--brand)}
+.inv-words{text-align:right;font-style:italic;font-size:var(--fs-xs);margin-top:var(--sp-2)}
+.inv-foot{display:flex;flex-wrap:wrap;gap:var(--sp-4);justify-content:space-between;margin-top:var(--sp-5)}
+.inv-bank{flex:1 1 260px;font-size:var(--fs-xs);line-height:1.65}
+.inv-bank-h{font-weight:700;color:var(--brand);font-size:var(--fs-sm);margin-bottom:2px}
+.inv-paid{font-weight:700;color:var(--ok-text)}
+.inv-sign{flex:0 1 220px;margin-left:auto;text-align:center}
+.inv-sign-hint{font-size:var(--fs-xs);font-style:italic;color:var(--ink-faint)}
+.inv-sign-name{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-weight:700}
+.inv-sign-img{display:block;max-width:100%;height:auto;margin-bottom:4px}
+@media (min-width: 600px){
+  .inv-sheet{padding:var(--sp-6)}
+  .inv-meta{grid-template-columns:3fr 2fr}
+  /* Số hóa đơn / Ngày flush to the right edge, mirroring the customer block.
+     Only once the two blocks sit side by side — stacked on a phone, a
+     right-aligned block under a left-aligned one reads as a mistake. */
+  .inv-meta>div+div{text-align:right}
+}
 @media print{
-  .top,.nav,.no-print{display:none !important}
-  .wrap{max-width:none}
-  body{background:#fff;padding-bottom:0}
+  @page{size:A4;margin:10mm}
+  .top,.nav,.no-print,.sidebar{display:none !important}
+  .wrap{max-width:none;padding:0;margin:0}
+  body{background:var(--surface);padding-bottom:0;margin-left:0 !important}
   .card{border:none;padding:0}
+  .inv-sheet{border:none;border-radius:0;padding:0}
+  .inv-meta{grid-template-columns:3fr 2fr}
+  .inv-meta>div+div{text-align:right}
+  .inv-tbl.wide{min-width:0}
+  .inv-tbl tr,.inv-sum,.inv-foot{break-inside:avoid}
 }
 
 /* ---- utilities (absorb inline styles) ---- */

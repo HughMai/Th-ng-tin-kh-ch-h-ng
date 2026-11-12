@@ -523,10 +523,10 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
     # ── IV. CAM KẾT & ĐIỀU KHOẢN ─────────────────────────────────────────
     section(row, "IV. CAM KẾT & ĐIỀU KHOẢN"); row += 1
     for line in (
-        "- Chất lượng: Đúng vật liệu cam kết — bồi thường 200% nếu sai vật liệu. Có CO/CQ rõ ràng.",
-        "- Thanh toán: Tạm ứng 30% khi chốt đơn hàng, 70% còn lại thanh toán sau khi lắp đặt và nghiệm thu.",
+        "- Chất lượng: Sai vật tư đã cam kết, HTP bồi thường 100% giá trị hợp đồng. Có CO/CQ rõ ràng.",
+        "- Thanh toán: Đặt cọc 30%, lắp đặt xong mới thanh toán.",
         "- Bảo hành: Sản phẩm được bảo hành chính hãng [XX] tháng kể từ ngày bàn giao.",
-        "- Lắp đặt: Có mặt khảo sát trong ngày. Lắp xong, chạy thử, nghiệm thu hài lòng mới thanh toán.",
+        "- Lắp đặt: Có mặt khảo sát trong ngày. Lắp đặt xong, chạy thử, nghiệm thu hài lòng mới thanh toán.",
     ):
         # The longest term runs 98 chars — one line at 12pt across the 136-unit
         # band; the height still follows the estimate in case terms grow.

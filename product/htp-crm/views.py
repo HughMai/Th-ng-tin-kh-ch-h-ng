@@ -2,6 +2,7 @@
 strings, no template engine). 100% Vietnamese, phone-first: single column,
 17px base, >=48px touch targets, fixed bottom nav, one-tap Zalo/gọi actions.
 """
+import base64
 import hashlib
 import html
 import json
@@ -19,6 +20,7 @@ from templates_vi import (
     render,
     zalo_link,
 )
+import baogia
 import pricing
 from pricing import DOOR_CONFIG, PHUKIEN_CATALOG, _PRICES_DL, _PRICES_KH
 from store import bao_gia_so
@@ -229,10 +231,20 @@ def _public_page(title: str, body: str) -> str:
 <body><div class="wrap">{body}</div></body></html>"""
 
 
-def baogia_public_page(company: dict, vals: dict | None = None, error: str = "") -> str:
+def baogia_public_page(company: dict, vals: dict | None = None, error: str = "",
+                       utm: dict | None = None) -> str:
     """Public quote-request form (/yeu-cau) — the link handed out on
-    Zalo/Facebook/Chợ Tốt. Unauthenticated; keep it phone-first and short."""
+    Zalo/Facebook/Chợ Tốt. Unauthenticated; keep it phone-first and short.
+
+    utm carries the ad tags off the landing URL through the POST as hidden
+    fields, so a paid click stays attributable after the redirect. They survive
+    a validation re-render too — otherwise every corrected phone number would
+    lose its attribution."""
     v = vals or {}
+    utm_fields = "".join(
+        f'<input type="hidden" name="{k}" value="{esc((utm or {}).get(k, ""))}">'
+        for k in ("utm_source", "utm_medium", "utm_campaign")
+    )
     err = f'<div class="callout callout-danger">{esc(error)}</div>' if error else ""
     opts = "".join(
         f'<option value="{val}"{" selected" if v.get("nhu_cau") == val else ""}>{label}</option>'
@@ -261,6 +273,7 @@ def baogia_public_page(company: dict, vals: dict | None = None, error: str = "")
     <textarea name="ghi_chu" rows="2">{esc(v.get("ghi_chu", ""))}</textarea>
     <input name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true"
            style="position:absolute;left:-9999px;height:0;width:0;border:0;padding:0">
+    {utm_fields}
     <button class="btn big mt-4">Gửi yêu cầu báo giá</button>
   </form>
   <p class="mt-4">Cần gấp? Gọi/Zalo <a href="tel:0945042345"><b>0945 042 345</b></a></p>
@@ -637,8 +650,11 @@ def customers_page(rows: list, q: str = "", loai: str = "") -> str:
     """One list, everyone on it. The lead/khách-chính split only ever hid rows
     the family had typed in themselves — they think in "khách", not pipeline
     stages, so the page no longer filters by stage at all."""
+    # data-n/-p/-a carry the same folded name / phone / folded address the
+    # server's list_customers() matches on, so typing filters the cards in place
+    # with exactly the results "Tìm" would give — no round trip per keystroke.
     items = "".join(f"""
-<div class="card">
+<div class="card" data-n="{esc(c.get("name_search") or "")}" data-p="{esc(c["phone"] or "")}" data-a="{esc(c.get("address_search") or "")}">
   <div class="row between mt-0" style="align-items:flex-start">
     <a href="/khach/{c["id"]}" class="grow" style="min-width:0">
       <div class="name">{esc(c["name"])} {type_chip(c["type"])}</div>
@@ -660,11 +676,38 @@ def customers_page(rows: list, q: str = "", loai: str = "") -> str:
     )
     return f"""
 <form class="search" method="get" action="/khach">
-  <input name="q" value="{esc(q)}" placeholder="Tìm tên, SĐT hoặc địa chỉ…">
+  <input id="khach-q" name="q" value="{esc(q)}" placeholder="Tìm tên, SĐT hoặc địa chỉ…" autocomplete="off">
   <input type="hidden" name="loai" value="{esc(loai)}"><button>Tìm</button>
 </form>
 <div class="cards-grid">{items}</div>
+<div class="empty" id="khach-none" hidden>Chưa tìm thấy khách nào.</div>
 <script>
+// Live search: mirrors store.strip_diacritics / normalize_phone over the cards
+// already on the page (the unfiltered list is every khách). With JS on, Enter/
+// "Tìm" just closes the keyboard; with JS off the form still GETs ?q= as before.
+(function () {{
+  var input = document.getElementById('khach-q');
+  var cards = document.querySelectorAll('.cards-grid > .card[data-n]');
+  var none = document.getElementById('khach-none');
+  if (!input) return;
+  input.form.addEventListener('submit', function (e) {{ e.preventDefault(); input.blur(); }});
+  function fold(s) {{
+    return s.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+  }}
+  function filter() {{
+    var raw = input.value.trim(), q = fold(raw), d = raw.replace(/\\D/g, '') || raw;
+    var shown = 0;
+    cards.forEach(function (c) {{
+      var hit = !raw || c.dataset.n.indexOf(q) >= 0 || c.dataset.a.indexOf(q) >= 0
+        || c.dataset.p.indexOf(d) >= 0;
+      c.hidden = !hit;
+      if (hit) shown++;
+    }});
+    none.hidden = shown > 0 || !cards.length;
+  }}
+  input.addEventListener('input', filter);
+  window.addEventListener('pageshow', filter);  // back from a khách keeps the typed text
+}})();
 function toggleCardMenu(ev, btn) {{
   ev.stopPropagation();
   var menu = btn.closest('.card').querySelector('.card-menu');
@@ -684,8 +727,9 @@ def customer_form_page(c: dict = None, next_to: str = "") -> str:
     action = f"/khach/{c['id']}/sua" if is_edit else "/khach/moi"
     nxt = f'<input type="hidden" name="next" value="{esc(next_to)}">' if next_to else ""
     cur_type = c.get("type") or "KH"
-    src_opts = "".join(
-        f'<option value="{v}" {"selected" if c.get("source", "khac") == v else ""}>{label}</option>'
+    cur_src = c.get("source") or ("khac" if is_edit else "")
+    src_opts = ("" if is_edit else '<option value="" selected>— Chọn —</option>') + "".join(
+        f'<option value="{v}" {"selected" if cur_src == v else ""}>{label}</option>'
         for v, label in SOURCE_LABELS.items()
     )
     return f"""
@@ -702,7 +746,7 @@ def customer_form_page(c: dict = None, next_to: str = "") -> str:
     <label><input type="radio" name="type" value="DL" {"checked" if cur_type == "DL" else ""}><span>Đại lý</span></label>
   </div>
   <label>Khách biết mình qua đâu?</label>
-  <select name="source">{src_opts}</select>
+  <select name="source" required>{src_opts}</select>
   <label>Địa chỉ</label>
   <input name="address" value="{esc(c.get("address", ""))}">
   <label>Ghi chú</label>
@@ -829,7 +873,7 @@ function pickCustomer(h){
 function clearCustPick(){
   document.getElementById('customer_id').value='';
   document.getElementById('cust-picked').hidden=true;
-  ['c_name','c_phone','c_email','c_address','c_zalo'].forEach(function(id){
+  ['c_name','c_phone','c_email','c_address','c_zalo','c_source'].forEach(function(id){
     document.getElementById(id).value='';
   });
   hideCustHits();
@@ -863,6 +907,7 @@ function wizNext(){
       showStep(1); alert('Cần nhập Tên khách'); return;
     }
     if(!phoneOk()){ showStep(1); alert('Số điện thoại phải gồm đúng 10 chữ số'); return; }
+    if(!document.getElementById('c_source').value){ showStep(1); alert('Chọn "Khách biết mình qua đâu?"'); return; }
     showStep(2);
   } else if(s===2){
     var bad=firstIncompleteUnit();
@@ -917,11 +962,13 @@ function buildUnit(type){
   div.className='unit-block'; div.dataset.type=type;
   if(type==='khac'){  // free-form item: name + kích thước + đơn giá tay (no catalog)
     div.innerHTML =
-      '<div class="uhead"><span class="lbl">Khác</span><button type="button" class="ux">&times;</button></div>'
+      '<div class="uhead"><span class="lbl">Khác</span>'
+      + '<button type="button" class="ux">&times;</button></div>'
       + '<div class="fld"><label>Tên sản phẩm</label><input data-key="ten" placeholder="VD: Mái tôn, lưới an toàn..."></div>'
       + '<div class="field-grid">'
       +   '<div class="fld"><label>Ngang (mm)</label><input class="u-ngang" inputmode="numeric" placeholder="VD: 3000"></div>'
       +   '<div class="fld"><label>Cao (mm)</label><input class="u-cao" inputmode="numeric" placeholder="VD: 2200"></div>'
+      +   '<div class="fld"><label>Số lượng</label>'+qtyStepper()+'</div>'
       + '</div>'
       + '<div class="unit-price manual">Nhập đơn giá tay (đ/m²)</div>'
       + '<label class="u-manual-toggle" style="display:none"><input type="checkbox" class="u-manual-on" checked> Giá đặc biệt (nhập tay)</label>'
@@ -942,6 +989,7 @@ function buildUnit(type){
     + '<div class="field-grid">'
     +   '<div class="fld"><label>Ngang (mm)</label><input class="u-ngang" inputmode="numeric" placeholder="VD: 3000"></div>'
     +   '<div class="fld"><label>Cao (mm)</label><input class="u-cao" inputmode="numeric" placeholder="VD: 2200"></div>'
+    +   '<div class="fld"><label>Số lượng</label>'+qtyStepper()+'</div>'
     + '</div>'
     + '<div class="unit-price">Chọn đầy đủ để xem giá</div>'
     + '<label class="u-manual-toggle"><input type="checkbox" class="u-manual-on"> Giá đặc biệt (nhập tay)</label>'
@@ -976,51 +1024,84 @@ function onUnitField(b,key){
   }
   priceUnit(b);
 }
+function unitQty(b){ var el=b.querySelector('.u-sl'); return Math.max(1, parseInt(el?el.value:1)||1); }
+function qtyText(unit, sl, label){
+  // ×N line: show the per-door price alongside the line total, so the big
+  // number is never read as the price of one cửa.
+  if(sl>1) return 'Thành tiền: '+(unit*sl).toLocaleString('vi-VN')+'đ ('
+    +sl+' cửa × '+unit.toLocaleString('vi-VN')+'đ, '+label+')';
+  return 'Thành tiền: '+unit.toLocaleString('vi-VN')+'đ ('+label+')';
+}
+// Bảng giá values are stored ÷1000 (1450 = 1.450.000đ/m²) — see pricing.line_total.
+function perM2(price){ return (price*1000).toLocaleString('vi-VN')+'đ/m²'; }
+function tierLabel(t){ return t==='DL' ? 'bảng giá đại lý' : 'bảng giá khách lẻ'; }
 function priceUnit(b){
   var type=b.dataset.type;
   var cnEl=unitField(b,'cong_nghe'); var mEl=unitField(b,'mau');
   var cn=cnEl?cnEl.value:''; var m=mEl?mEl.value:'';
   var ngang=parseInt(b.querySelector('.u-ngang').value)||0;
   var cao=parseInt(b.querySelector('.u-cao').value)||0;
+  var sl=unitQty(b);
   var table=(customerType()==='DL')?PRICES_DL:PRICES_KH;
   var key=(type==='cua_keo')?('Cửa Kéo|'+cn+' - '+m):(cn+'|'+m);
   var price=table[key];
   var priceEl=b.querySelector('.unit-price');
   var manualWrap=b.querySelector('.u-manual-wrap');
   var manualOn=b.querySelector('.u-manual-on').checked;
-  var manualActive=manualOn || (!price && (cn||m));
+  var needMau=!price && mEl && !m && mEl.options.length>1;  // công nghệ picked, mẫu not yet
+  var manualActive=manualOn || (!price && (cn||m) && !needMau);
   if(manualActive){
     manualWrap.style.display='block'; priceEl.classList.add('manual');
     var dg=parseInt(b.querySelector('.u-manual').value.replace(/[^0-9]/g,''))||0;
     var mtotal=(dg && ngang && cao)?Math.floor(dg*ngang*cao/1000000):0;
-    b.dataset.match='0'; b.dataset.manual='1'; b.dataset.total=mtotal;
-    if(mtotal) priceEl.textContent='Thành tiền: '+mtotal.toLocaleString('vi-VN')+'đ (giá đặc biệt)';
+    b.dataset.match='0'; b.dataset.manual='1'; b.dataset.total=mtotal*sl;
+    if(mtotal) priceEl.textContent=qtyText(mtotal, sl, 'giá đặc biệt');
     else if(manualOn) priceEl.textContent='Nhập đơn giá tay (đ/m²)';
     else priceEl.textContent='Không có bảng giá — nhập đơn giá tay (đ/m²)';
   } else if(price && ngang && cao){
     var total=Math.floor(price*ngang*cao/1000);
-    priceEl.textContent='Thành tiền: '+total.toLocaleString('vi-VN')+'đ (theo bảng giá)';
+    priceEl.textContent=qtyText(total, sl, 'bảng giá '+perM2(price));
     priceEl.classList.remove('manual'); manualWrap.style.display='none';
-    b.dataset.match='1'; b.dataset.manual='0'; b.dataset.total=total;
+    b.dataset.match='1'; b.dataset.manual='0'; b.dataset.total=total*sl;
+  } else if(price){
+    // Công nghệ + mẫu picked, sizes not yet — show the đơn giá straight away.
+    b.dataset.match='0'; b.dataset.manual='0'; b.dataset.total=0;
+    priceEl.textContent='Đơn giá: '+perM2(price)+' ('+tierLabel(customerType())+') — nhập ngang × cao để tính thành tiền';
+    priceEl.classList.remove('manual'); manualWrap.style.display='none';
   } else {
     b.dataset.match='0'; b.dataset.manual='0'; b.dataset.total=0;
-    priceEl.textContent='Chọn đầy đủ để xem giá';
+    priceEl.textContent=needMau ? 'Chọn mẫu để xem đơn giá' : 'Chọn đầy đủ để xem giá';
     priceEl.classList.remove('manual'); manualWrap.style.display='none';
   }
   updateTotal();
 }
 function unitTotal(b){ return parseInt(b.dataset.total)||0; }
 function updateTotal(){
-  var sum=0; var blocks=document.querySelectorAll('.unit-block');
-  blocks.forEach(function(b){ sum+=unitTotal(b); });
+  var sum=0, doors=0; var blocks=document.querySelectorAll('.unit-block');
+  // Count actual doors, not blocks — one ×5 block is five cửa.
+  blocks.forEach(function(b){ sum+=unitTotal(b); doors+=unitQty(b); });
   var gt=document.getElementById('grandtotal');
   if(gt){ gt.textContent = blocks.length
-    ? 'Tổng tạm tính: '+sum.toLocaleString('vi-VN')+'đ ('+blocks.length+' cửa)'
+    ? 'Tổng tạm tính: '+sum.toLocaleString('vi-VN')+'đ ('+doors+' cửa)'
     : 'Chưa có cửa nào — bấm nút để thêm'; }
   var hint=document.getElementById('units-empty');
   if(hint) hint.style.display = blocks.length ? 'none' : 'block';
 }
 function removeUnit(b){ b.remove(); renumber(); updateTotal(); }
+function qtyStepper(){
+  // −/+ around the number: the parents set số lượng with a thumb on a phone,
+  // and the box still takes a typed value for the odd "12 cửa" order.
+  return '<div class="qty-step">'
+    + '<button type="button" class="u-sl-minus" aria-label="Bớt một cửa">−</button>'
+    + '<input class="u-sl" inputmode="numeric" value="1" aria-label="Số lượng cửa">'
+    + '<button type="button" class="u-sl-plus" aria-label="Thêm một cửa">+</button>'
+    + '</div>';
+}
+function stepQty(b, d){
+  var el=b.querySelector('.u-sl');
+  el.value=Math.min(MAX_SL, Math.max(1, (parseInt(el.value)||1)+d));
+  priceUnit(b);
+}
 (function(){
   var cont=document.getElementById('units-container');
   cont.addEventListener('change', function(e){
@@ -1030,12 +1111,15 @@ function removeUnit(b){ b.remove(); renumber(); updateTotal(); }
   });
   cont.addEventListener('input', function(e){
     var b=e.target.closest('.unit-block'); if(!b) return;
-    if(e.target.classList.contains('u-ngang') || e.target.classList.contains('u-cao')){
+    if(e.target.classList.contains('u-ngang') || e.target.classList.contains('u-cao')
+       || e.target.classList.contains('u-sl')){
       e.target.value=e.target.value.replace(/[^0-9]/g,''); priceUnit(b);
     } else if(e.target.classList.contains('u-manual')){ fmtMoney(e.target); priceUnit(b); }
   });
   cont.addEventListener('click', function(e){
     if(e.target.classList.contains('ux')){ removeUnit(e.target.closest('.unit-block')); }
+    else if(e.target.classList.contains('u-sl-minus')){ stepQty(e.target.closest('.unit-block'), -1); }
+    else if(e.target.classList.contains('u-sl-plus')){ stepQty(e.target.closest('.unit-block'), 1); }
   });
 })();
 function addExtraAccRow(){
@@ -1085,6 +1169,7 @@ function serializeWizard(){
       ghi_chu:unitField(b,'ghi_chu').value.trim(),
       ngang:parseInt(b.querySelector('.u-ngang').value)||0,
       cao:parseInt(b.querySelector('.u-cao').value)||0,
+      so_luong:unitQty(b),
       manual:b.querySelector('.u-manual-on').checked?'1':'',
       gia_manual:b.querySelector('.u-manual').value.replace(/[^0-9]/g,'')
     });
@@ -1107,6 +1192,9 @@ document.getElementById('wizform').addEventListener('submit', function(e){
   if(!document.getElementById('c_name').value.trim() || !phoneOk()){
     e.preventDefault(); showStep(1); alert('Cần nhập Tên và Số điện thoại (đúng 10 chữ số)'); return;
   }
+  if(!document.getElementById('c_source').value){
+    e.preventDefault(); showStep(1); alert('Chọn "Khách biết mình qua đâu?"'); return;
+  }
   var bad=firstIncompleteUnit();
   if(bad){ e.preventDefault(); showStep(2); bad.scrollIntoView({behavior:'smooth',block:'center'}); alert('Mỗi cửa cần đủ kích thước và giá (theo bảng giá hoặc nhập tay); mục "Khác" cần thêm tên sản phẩm'); return; }
   serializeWizard();
@@ -1119,7 +1207,10 @@ def intake_wizard_page(today: str) -> str:
     reconstructed from the reference prototype. One POST to /khach/tiep-nhan
     creates the customer and, if any door units were added, a multi-item quote
     (server re-prices authoritatively via pricing.get_price)."""
-    src_opts = "".join(f'<option value="{v}">{label}</option>' for v, label in SOURCE_LABELS.items())
+    # Blank first option: a silent default ("Giới thiệu") would file every paid
+    # lead as a referral, so staff must pick. wizNext/submit enforce it.
+    src_opts = '<option value="">— Chọn —</option>' + "".join(
+        f'<option value="{v}">{label}</option>' for v, label in SOURCE_LABELS.items())
     # Sticky add-bar buttons: one per door type (short label, "Cửa " stripped) + Khác.
     add_btns = "".join(
         f'<button type="button" class="addbtn" onclick="quickAdd(\'{key}\')">+ {esc(cfg["label"].replace("Cửa ", ""))}</button>'
@@ -1135,6 +1226,7 @@ def intake_wizard_page(today: str) -> str:
         "const PRICES_KH = " + json.dumps(_PRICES_KH, ensure_ascii=False) + ";\n"
         "const PRICES_DL = " + json.dumps(_PRICES_DL, ensure_ascii=False) + ";\n"
         "const COLORS = " + json.dumps(_WIZARD_COLORS, ensure_ascii=False) + ";\n"
+        f"const MAX_SL = {pricing.MAX_SO_LUONG};\n"
     )
     script = "<script>\n" + consts + _WIZARD_JS + "</script>"
     return f'''
@@ -1331,7 +1423,8 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
 {dup_banner}
 <div class="card">
   <div class="name">{esc(c["name"])} {type_chip(c["type"])}</div>
-  <div class="sub">{esc(c["phone"] or "—")} · {SOURCE_LABELS.get(c["source"], "")}</div>
+  <div class="sub">{esc(c["phone"] or "—")} · {SOURCE_LABELS.get(c["source"], "")}{
+      f' · {esc(c["source_detail"])}' if c.get("source_detail") else ""}</div>
   {f'<div class="sub">Email: {esc(c["email"])}</div>' if c.get("email") else ""}
   {f'<div class="sub">Đ/c: {esc(c["address"])}</div>' if c.get("address") else ""}
   {f'<div class="sub">Ghi chú: {esc(c["note"])}</div>' if c.get("note") else ""}
@@ -1672,10 +1765,12 @@ def _phukien_rows(checked: dict = None) -> str:
 </div>""" for key, label in _ACCESSORIES)
 
 
-def _vat_toggle(checked: bool = True) -> str:
+def _vat_toggle(checked: bool = False) -> str:
     """Có/không xuất VAT — same checkbox idiom as 'Giá đặc biệt (nhập tay)'.
     Shared by the báo giá header form, the báo giá detail card and the đơn hàng
-    card; all three post apply_vat=1 when ticked and omit the field when not."""
+    card; all three post apply_vat=1 when ticked and omit the field when not.
+    Unticked by default: most jobs are billed without VAT — only the occasional
+    công ty asks for it, and they get it by ticking the box."""
     return (f'<label class="u-manual-toggle"><input type="checkbox" name="apply_vat" '
             f'value="1"{" checked" if checked else ""}> Xuất hóa đơn VAT (10%)</label>')
 
@@ -1755,7 +1850,8 @@ def quote_build_page(quote: dict, items: list) -> str:
   </div>"""
     item_cards = "".join(f"""
 <div class="card">
-  <div class="name">{esc(PRODUCT_LABELS.get(i["product"], "").capitalize())}</div>
+  <div class="name">{esc(PRODUCT_LABELS.get(i["product"], "").capitalize())}
+   {f'<span class="chip">×{i["so_luong"]}</span>' if (i.get("so_luong") or 1) > 1 else ""}</div>
   <div class="sub">{esc(i["cong_nghe"] or "")} {esc(i["mau"] or "")} — {i["ngang_mm"]}×{i["cao_mm"]}mm
    {"(nhập tay)" if i["is_manual_price"] else ""}</div>
   {f'<div class="sub" style="opacity:.7">Ghi chú: {esc(i["ghi_chu"])}</div>' if i.get("ghi_chu") else ""}
@@ -1854,7 +1950,9 @@ function toggleQty(cb, qtyId) {{
     <span>Tổng tiền</span><span>{fmt_vnd(tong_tien)}</span></div>
 </div>"""
         export_btn = (f'<a class="btn copy w-full mt-2" '
-                      f'href="/bao-gia/{quote["id"]}/xuat">Xuất Báo Giá (Excel)</a>')
+                      f'href="/bao-gia/{quote["id"]}/xuat">Xuất Báo Giá (Excel)</a>'
+                      f'<a class="btn done w-full mt-2" '
+                      f'href="/bao-gia/{quote["id"]}/hop-dong">Xuất Hợp Đồng (Word)</a>')
         finish = "" if locked else f"""
 <form method="post" action="/bao-gia/{quote["id"]}/hoan-tat">
   <button class="btn big mt-3">Xong, lưu báo giá</button>
@@ -1986,6 +2084,7 @@ function updatePreview() {{
   var m = mEl ? mEl.value : '';
   var ngang = parseInt(document.getElementById('ngang').value) || 0;
   var cao = parseInt(document.getElementById('cao').value) || 0;
+  var sl = parseInt(document.getElementById('so_luong').value) || 1;
   var table = (CUSTOMER_TYPE === 'DL') ? PRICES_DL : PRICES_KH;
   var key = (product === 'cua_keo') ? ('Cửa Kéo|' + cn + ' - ' + m) : (cn + '|' + m);
   var price = table[key];
@@ -1993,21 +2092,44 @@ function updatePreview() {{
   var manualWrap = document.getElementById('manual_price_wrap');
   var manualInput = document.getElementById('gia_thu_cong');
   var manualOn = document.getElementById('manual_on').checked;
-  var manualActive = manualOn || !(price && ngang && cao);
+  // A bảng giá match needs no đơn giá tay, even before ngang × cao are typed;
+  // nor does a công nghệ whose mẫu just hasn't been picked yet.
+  var needMau = !price && mEl && !m && mEl.options.length > 1;
+  var manualActive = manualOn || (!price && !needMau);
+  // Bảng giá values are stored ÷1000 (1450 = 1.450.000đ/m²) — see pricing.line_total.
+  var perM2 = price ? (price * 1000).toLocaleString('vi-VN') + 'đ/m²' : '';
+  // On a ×N line show the per-door price too, so the big number is never
+  // mistaken for the price of one cửa.
+  function estimate(unit, label) {{
+    if (sl > 1) return 'Ước tính: ' + (unit * sl).toLocaleString('vi-VN') + 'đ ('
+      + sl + ' cửa × ' + unit.toLocaleString('vi-VN') + 'đ, ' + label + ')';
+    return 'Ước tính: ' + unit.toLocaleString('vi-VN') + 'đ (' + label + ')';
+  }}
   if (manualActive) {{
     manualWrap.style.display = 'block';
     manualInput.required = true;
     var dg = parseInt(manualInput.value.replace(/[^0-9]/g, '')) || 0;
     var mtotal = (dg && ngang && cao) ? Math.floor(dg * ngang * cao / 1000000) : 0;
-    if (mtotal) preview.textContent = 'Ước tính: ' + mtotal.toLocaleString('vi-VN') + 'đ (giá đặc biệt)';
+    if (mtotal) preview.textContent = estimate(mtotal, 'giá đặc biệt');
     else if (manualOn) preview.textContent = 'Nhập đơn giá tay (đ/m²)';
     else preview.textContent = 'Không có bảng giá cho lựa chọn này — nhập đơn giá tay (đ/m²)';
+  }} else if (needMau) {{
+    preview.textContent = 'Chọn mẫu để xem đơn giá';
+    manualWrap.style.display = 'none';
+    manualInput.required = false;
   }} else {{
-    var total = Math.floor(price * ngang * cao / 1000);
-    preview.textContent = 'Ước tính: ' + total.toLocaleString('vi-VN') + 'đ (theo bảng giá)';
+    preview.textContent = (ngang && cao)
+      ? estimate(Math.floor(price * ngang * cao / 1000), 'bảng giá ' + perM2)
+      : 'Đơn giá: ' + perM2 + ' (' + (CUSTOMER_TYPE === 'DL' ? 'bảng giá đại lý' : 'bảng giá khách lẻ')
+        + ') — nhập ngang × cao để tính thành tiền';
     manualWrap.style.display = 'none';
     manualInput.required = false;
   }}
+}}
+function stepQty(d) {{
+  var el = document.getElementById('so_luong');
+  el.value = Math.min({pricing.MAX_SO_LUONG}, Math.max(1, (parseInt(el.value) || 1) + d));
+  updatePreview();
 }}
 function prefillEdit(product, values) {{
   var radio = document.querySelector('input[name=loai_cua][value="' + product + '"]');
@@ -2030,6 +2152,7 @@ function prefillEdit(product, values) {{
   }}
   document.getElementById('ngang').value = values.ngang || '';
   document.getElementById('cao').value = values.cao || '';
+  document.getElementById('so_luong').value = values.so_luong || 1;
   if (values.is_manual) {{
     document.getElementById('manual_on').checked = true;
     if (values.dongia) document.getElementById('gia_thu_cong').value = values.dongia.toLocaleString('vi-VN');
@@ -2040,14 +2163,19 @@ document.addEventListener('DOMContentLoaded', updatePreview);
 </script>"""
 
     if item:
+        # thanh_tien is the LINE total (đơn giá × số lượng), so the đ/m² has to
+        # come off one door's share — otherwise editing a ×5 line reloads with a
+        # 5× đơn giá and re-multiplies on save.
+        _sl = max(1, item.get("so_luong") or 1)
         _area = (item["ngang_mm"] or 0) * (item["cao_mm"] or 0)
-        _dongia = round(item["thanh_tien"] * 1_000_000 / _area) if (item["is_manual_price"] and _area) else 0
+        _dongia = (round(item["thanh_tien"] / _sl * 1_000_000 / _area)
+                   if (item["is_manual_price"] and _area) else 0)
         prefill = f"""
 <script>document.addEventListener('DOMContentLoaded', function() {{
   prefillEdit({json.dumps(item["product"], ensure_ascii=False)}, {{
     cong_nghe: {json.dumps(item["cong_nghe"] or "", ensure_ascii=False)},
     mau: {json.dumps(item["mau"] or "", ensure_ascii=False)},
-    ngang: {item["ngang_mm"]}, cao: {item["cao_mm"]},
+    ngang: {item["ngang_mm"]}, cao: {item["cao_mm"]}, so_luong: {_sl},
     is_manual: {1 if item["is_manual_price"] else 0}, dongia: {_dongia}
   }});
 }});</script>"""
@@ -2066,13 +2194,22 @@ document.addEventListener('DOMContentLoaded', updatePreview);
   <div class="row">
     <div class="unit-field">
       <label>Ngang (mm)</label>
-      <input id="ngang" name="ngang" inputmode="numeric"
+      <input id="ngang" name="ngang" inputmode="numeric" required
         oninput="this.value=this.value.replace(/\\D/g,'');updatePreview()" placeholder="VD: 3000">
     </div>
     <div class="unit-field">
       <label>Cao (mm)</label>
-      <input id="cao" name="cao" inputmode="numeric"
+      <input id="cao" name="cao" inputmode="numeric" required
         oninput="this.value=this.value.replace(/\\D/g,'');updatePreview()" placeholder="VD: 2200">
+    </div>
+    <div class="unit-field">
+      <label>Số lượng</label>
+      <div class="qty-step">
+        <button type="button" onclick="stepQty(-1)" aria-label="Bớt một cửa">−</button>
+        <input id="so_luong" name="so_luong" inputmode="numeric" value="1" aria-label="Số lượng cửa"
+          oninput="this.value=this.value.replace(/\\D/g,'');updatePreview()">
+        <button type="button" onclick="stepQty(1)" aria-label="Thêm một cửa">+</button>
+      </div>
     </div>
   </div>
   <div class="total" id="price_preview">Chọn đầy đủ để xem giá</div>
@@ -2358,9 +2495,10 @@ def order_detail_page(o: dict, calls: list, today: str,
                 kich = (f' · {i["ngang_mm"]}×{i["cao_mm"]}mm'
                         if i.get("ngang_mm") and i.get("cao_mm") else "")
                 mau_sac = f' · {esc(i["mau_sac"])}' if i.get("mau_sac") else ""
+                qty = f' · ×{i["so_luong"]}' if (i.get("so_luong") or 1) > 1 else ""
                 parts.append(
                     f'<div class="row mt-2" style="align-items:center;gap:8px">'
-                    f'<div class="grow"><b>{esc(_door_desc(i))}</b><span class="sub">{kich}{mau_sac}</span>'
+                    f'<div class="grow"><b>{esc(_door_desc(i))}</b><span class="sub">{kich}{mau_sac}{qty}</span>'
                     f'<br><span class="amt">{fmt_vnd(i["thanh_tien"])}</span></div>'
                     f'<a class="btn done" style="flex:0 0 auto" '
                     f'href="/don-hang/{o["id"]}/hang-muc/{i["id"]}/sua-cua">Sửa cửa</a></div>'
@@ -2391,7 +2529,8 @@ def order_detail_page(o: dict, calls: list, today: str,
   <button class="btn big mt-3">+ Thêm dòng</button>
 </form></details>"""
     hoa_don_btn = (f'<div class="row mt-2">'
-                   f'<a class="btn copy" href="/don-hang/{o["id"]}/hoa-don">Xem hóa đơn</a></div>'
+                   f'<a class="btn copy" href="/don-hang/{o["id"]}/hoa-don">Xem hóa đơn</a>'
+                   f'<a class="btn done" href="/don-hang/{o["id"]}/hop-dong">Hợp đồng</a></div>'
                    if is_order_items else "")
     bo_cua_block = ((f'<div class="card"><div class="sub strong">Hạng mục ({len(items)})</div>'
                      f'{bo_cua_html(items)}{hoa_don_btn}</div>' if items else "")
@@ -2547,59 +2686,227 @@ def order_detail_page(o: dict, calls: list, today: str,
 
 
 def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
-    """Printable hóa đơn for an order: company header, customer block, line-item
-    table, Tổng cộng / VAT 10% / Tổng tiền (same math as the báo giá summary and
-    the báo giá xlsx). Internal document — real VAT e-invoices (hoá đơn đỏ) come
-    from the government e-invoice provider."""
-    rows = []
-    for idx, i in enumerate(items, 1):
-        kich = (f' — {i["ngang_mm"]}×{i["cao_mm"]}mm'
-                if i.get("ngang_mm") and i.get("cao_mm") else "")
-        mau_sac = f' · {esc(i["mau_sac"])}' if i.get("mau_sac") else ""
-        note = (f'<br><span style="opacity:.7;font-size:.9em">Ghi chú: {esc(i["ghi_chu"])}</span>'
-                if i.get("ghi_chu") else "")
-        sl = i.get("so_luong", 1) or 1
-        don_gia = i.get("don_gia") if i.get("don_gia") is not None else i["thanh_tien"] // sl
-        rows.append(
-            f'<tr><td>{idx}</td><td>{esc(_door_desc(i))}{kich}{mau_sac}{note}</td>'
-            f'<td class="num">{sl}</td><td class="num">{fmt_vnd(don_gia)}</td>'
-            f'<td class="num">{fmt_vnd(i["thanh_tien"])}</td></tr>'
-        )
+    """Printable hóa đơn, laid out like the báo giá xlsx (baogia.py): company
+    header with the VietQR top-right → HÓA ĐƠN → customer block → I. HẠNG MỤC
+    CỬA (Kích thước / SL / Diện tích / Đơn giá / Thành tiền) → II. PHỤ KIỆN &
+    KHÁC → Cộng tiền hàng / Thuế VAT (10%) / TỔNG CỘNG → bằng chữ → thông tin
+    chuyển khoản + chữ ký. Internal document — real VAT e-invoices (hoá đơn đỏ)
+    come from the government e-invoice provider."""
+    apply_vat = bool(o.get("apply_vat", 1))
+    doors, others = [], []
+    for i in items:
+        (doors if i.get("ngang_mm") and i.get("cao_mm") else others).append(i)
+
+    def desc_cell(i: dict) -> str:
+        extra = " · ".join(x for x in (i.get("mau_sac"), i.get("ghi_chu")) if x)
+        return esc(_door_desc(i)) + (f'<div class="inv-note">{esc(extra)}</div>' if extra else "")
+
+    door_rows = []
+    for idx, i in enumerate(doors, 1):
+        sl = max(1, i.get("so_luong") or 1)
+        ngang, cao = i["ngang_mm"] / 1000, i["cao_mm"] / 1000
+        area = ngang * cao
+        # Đơn giá is đ/m², as on the báo giá — derived from the stored line total
+        # (the price agreed at chốt), not re-priced from today's price table.
+        door_rows.append(
+            f'<tr><td class="c">{idx}</td><td>{desc_cell(i)}</td>'
+            f'<td class="c">{ngang:g} x {cao:g}</td><td class="num">{sl}</td>'
+            f'<td class="c">{round(area, 2):g}</td>'
+            f'<td class="num">{fmt_vnd(round(i["thanh_tien"] / sl / area))}</td>'
+            f'<td class="num">{fmt_vnd(i["thanh_tien"])}</td></tr>')
+    other_rows = []
+    for idx, i in enumerate(others, 1):
+        sl = max(1, i.get("so_luong") or 1)
+        don_gia = i["don_gia"] if i.get("don_gia") is not None else i["thanh_tien"] // sl
+        other_rows.append(
+            f'<tr><td class="c">{idx}</td><td>{desc_cell(i)}</td><td class="num">{sl}</td>'
+            f'<td class="num">{fmt_vnd(don_gia)}</td>'
+            f'<td class="num">{fmt_vnd(i["thanh_tien"])}</td></tr>')
+
+    def section(title: str, head: str, rows: list, cls: str = "") -> str:
+        return (f'<div class="inv-sec">{title}</div><div class="inv-scroll">'
+                f'<table class="inv-tbl{cls}"><tr>{head}</tr>{"".join(rows)}</table></div>')
+
+    sections = []
+    if door_rows:
+        sections.append(section(
+            "I. HẠNG MỤC CỬA",
+            '<th>STT</th><th>Nội dung</th><th>Kích thước (m)</th><th>SL</th>'
+            '<th>Diện tích (m²)</th><th>Đơn giá</th><th>Thành tiền</th>', door_rows,
+            " wide"))  # 7 columns: scrolls sideways on a phone rather than crushing
+    if other_rows:
+        # Numbering follows whether the cửa table was drawn, as on the báo giá.
+        sections.append(section(
+            "II. PHỤ KIỆN &amp; KHÁC" if door_rows else "I. PHỤ KIỆN &amp; KHÁC",
+            '<th>STT</th><th>Nội dung</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th>',
+            other_rows))
+    if not sections:
+        sections.append('<div class="empty">Chưa có hạng mục nào.</div>')
+
     tong_cong = sum(i["thanh_tien"] for i in items)
-    vat = pricing.vat_amount(tong_cong, bool(o.get("apply_vat", 1)))
+    vat = pricing.vat_amount(tong_cong, apply_vat)
     tong_tien = tong_cong + vat
+    paid = o.get("paid_vnd") or 0
+    con_lai = max(0, tong_tien - paid)
     # Đơn không xuất VAT: drop the tax row entirely rather than printing "0đ" —
     # a 0đ VAT line on a customer-facing hóa đơn invites the wrong question.
-    vat_row = (f'<tr class="totals"><td colspan="3"></td><td class="num">VAT 10%</td>'
-               f'<td class="num">{fmt_vnd(vat)}</td></tr>' if o.get("apply_vat", 1) else "")
-    contact = " · ".join(x for x in (company.get("phone"), company.get("address")) if x)
-    kh_lines = "".join(
-        f'<div class="sub">{label} {esc(val)}</div>'
-        for label, val in (("KH:", o.get("customer_name")), ("SĐT:", o.get("phone")),
-                           ("Email:", o.get("email")), ("Đ/c:", o.get("address")))
-        if val
-    )
+    summary = [("Cộng tiền hàng:", tong_cong, "")]
+    if apply_vat:
+        summary.append(("Thuế VAT (10%):", vat, ""))
+    summary.append(("TỔNG CỘNG:", tong_tien, "inv-total"))
+    if paid:
+        summary += [("Đã thanh toán:", paid, ""), ("CÒN LẠI:", con_lai, "inv-due")]
+    sum_rows = "".join(f'<tr class="{cls}"><th>{lbl}</th><td>{fmt_vnd(v)}</td></tr>'
+                       for lbl, v, cls in summary)
+
+    # ── Company header (+ VietQR for what's still owed) ──────────────────
+    co_lines = [f'Chuyên: {company["tagline"]}' if company.get("tagline") else "",
+                f'Địa chỉ: {company["address"]}' if company.get("address") else "",
+                f'Hotline: {company["phone"]}' if company.get("phone") else "",
+                " | ".join(p for p in (
+                    f'Email: {company["email"]}' if company.get("email") else "",
+                    f'Website: {company["website"]}' if company.get("website") else "") if p)]
+    co_html = "".join(f"<div>{esc(x)}</div>" for x in co_lines if x)
+    digits = "".join(c for c in str(o.get("phone") or "") if c.isdigit())
+    memo = f'HD{o["id"]} {digits}'.strip()  # ASCII only: banks mangle diacritics
+    can_pay = bool(company.get("bank_account")) and con_lai > 0
+    qr = ""
+    if can_pay:
+        png = baogia._qr_png(baogia.vietqr_payload(company.get("bank_bin") or "",
+                                                   company["bank_account"], con_lai, memo))
+        # Explicit break: left to wrap in the 112px caption it split as
+        # "Quét mã thanh toán / — còn lại", a dash opening the second line.
+        cap = "Quét mã thanh toán<br>phần còn lại" if paid else "Quét mã thanh toán"
+        qr = (f'<figure class="inv-qr"><img alt="Mã QR chuyển khoản" width="112" height="112" '
+              f'src="data:image/png;base64,{base64.b64encode(png.getvalue()).decode()}">'
+              f'<figcaption>{cap}</figcaption></figure>')
+
+    # ── Customer block ───────────────────────────────────────────────────
+    year = (o.get("chot_date") or today)[:4]
+    so = f'HĐ-{year}-{int(o["id"]):04d}'
+
+    def field(label, value):
+        return f'<div><b>{label}</b> {esc(value)}</div>' if value else ""
+    left = (field("Kính gửi:", (o.get("customer_name") or "—").upper())
+            + field("Địa chỉ:", o.get("address") or "—")
+            + field("Điện thoại:", o.get("phone") or "—")
+            + field("Email:", o.get("email")))
+    right = (field("Số hóa đơn:", so)
+             + field("Ngày:", fmt_date(o.get("install_date") or today)))
+
+    # ── Thông tin chuyển khoản — the typed twin of the QR, since some viewers
+    # drop images (same reasoning as the báo giá xlsx) ────────────────────
+    bank = ""
+    if company.get("bank_account"):
+        if can_pay:
+            amount_line = field("Còn lại:" if paid else "Số tiền:", fmt_vnd(con_lai))
+        else:
+            amount_line = '<div class="inv-paid">Đã thanh toán đủ</div>'
+        bank = ('<div class="inv-bank"><div class="inv-bank-h">THÔNG TIN CHUYỂN KHOẢN</div>'
+                + field("Ngân hàng:", company.get("bank_name"))
+                + field("Số tài khoản:", company["bank_account"])
+                + field("Chủ tài khoản:", (company.get("bank_holder") or "").upper())
+                + amount_line
+                + (field("Nội dung CK:", memo) if can_pay else "")
+                + "</div>")
+
+    # Same signature as the báo giá xlsx, inlined — it lives in data/ (not
+    # static/), so it is never served at a public URL.
+    sig_html = ""
+    if sig := baogia._signature_png(company.get("signature") or ""):
+        buf, w, h = sig
+        sig_html = (f'<img class="inv-sign-img" alt="Chữ ký" width="{w}" height="{h}" '
+                    f'src="data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}">')
+
     return f"""
 <div class="inv">
-<div class="card">
-  <div style="font-size:20px;font-weight:700;color:var(--brand)">{esc(company.get("name", ""))}</div>
-  <div class="sub">{esc(company.get("tagline", ""))}</div>
-  {f'<div class="sub">{esc(contact)}</div>' if contact else ""}
-  <div class="sub strong mt-2">HÓA ĐƠN #{o["id"]} — ngày {fmt_date(o.get("install_date") or today)}</div>
-  {kh_lines}
-  <table>
-    <tr><th>STT</th><th>Nội dung</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr>
-    {"".join(rows) or '<tr><td colspan="5">Chưa có hạng mục nào.</td></tr>'}
-    <tr class="totals"><td colspan="3"></td><td class="num">Tổng cộng</td><td class="num">{fmt_vnd(tong_cong)}</td></tr>
-    {vat_row}
-    <tr class="totals"><td colspan="3"></td><td class="num"><b>Tổng tiền</b></td><td class="num"><b>{fmt_vnd(tong_tien)}</b></td></tr>
-  </table>
-  <div class="row no-print mt-3">
-    <button type="button" class="btn copy" onclick="window.print()">In hóa đơn</button>
-    <a class="btn done" href="/don-hang/{o["id"]}">← Về đơn hàng</a>
+<div class="inv-sheet">
+  <div class="inv-head">
+    <div class="inv-co">
+      <div class="inv-co-name">{esc((company.get("name") or "").upper())}</div>
+      {co_html}
+    </div>
+    {qr}
+  </div>
+  <div class="inv-title">HÓA ĐƠN</div>
+  <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
+  {"".join(sections)}
+  <table class="inv-sum">{sum_rows}</table>
+  <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(tong_tien))})</div>
+  <div class="inv-foot">
+    {bank}
+    <div class="inv-sign">
+      <b>NGƯỜI LẬP HÓA ĐƠN</b>
+      <div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
+      <div class="inv-sign-name">{sig_html}{esc(company.get("signer") or "")}</div>
+    </div>
   </div>
 </div>
+<div class="row no-print mt-3">
+  <button type="button" class="btn copy" onclick="window.print()">In hóa đơn</button>
+  <a class="btn done" href="/don-hang/{o["id"]}">← Về đơn hàng</a>
+</div>
 </div>"""
+
+
+def hop_dong_form_page(action: str, back_url: str, customer: dict, *, so: str,
+                       ngay: str, so_do: str, tong_cong: int, coc_vnd: int,
+                       rows: int) -> str:
+    """The short form in front of the hợp đồng .docx export. Only fields that
+    actually vary between contracts live here — MST / STK / đại diện bên B
+    aren't stored on the customer because a company contract is a few-times-a-
+    year event, and a blank field prints as a dotted line to fill in by hand.
+    Điều 2/4/6/7/8 are fixed legal terms and are deliberately not editable."""
+    coc_pct = round(coc_vnd * 100 / tong_cong) if tong_cong and coc_vnd else 30
+    return f"""
+<div class="card">
+  <div class="name">{esc(customer["name"])} {type_chip(customer.get("type") or "KH")}</div>
+  <div class="sub">{rows} hạng mục · tổng cộng {fmt_vnd(tong_cong)}</div>
+  <div class="sub">Số tiền, VAT và dòng "bằng chữ" được tính từ hạng mục — không cần gõ tay.</div>
+</div>
+<form method="post" action="{action}">
+  <div class="row">
+    <div class="grow"><label class="mt-0">Số hợp đồng *</label>
+      <input name="so" required inputmode="numeric" value="{esc(so)}"></div>
+    <div class="grow-2"><label class="mt-0">Ngày ký *</label>
+      <input type="date" name="ngay" value="{esc(ngay)}" required></div>
+  </div>
+
+  <div class="sub strong mt-3">Bên B (bên mua)</div>
+  <label class="mt-0">Tên công ty *</label>
+  <input name="b_name" required value="{esc(customer["name"])}">
+  <label>Địa chỉ</label>
+  <input name="b_address" value="{esc(customer.get("address") or "")}">
+  <label>Điện thoại</label>
+  <input name="b_phone" value="{esc(customer.get("phone") or "")}">
+  <label>Mã số thuế</label>
+  <input name="b_mst" inputmode="numeric" placeholder="Bỏ trống → in dấu chấm để điền tay">
+  <label>Số tài khoản</label>
+  <input name="b_stk" placeholder="Bỏ trống → in dấu chấm để điền tay">
+  <div class="row">
+    <div class="grow"><label>Người đại diện</label>
+      <input name="b_dai_dien" placeholder="VD: Vũ Tất Dậu"></div>
+    <div class="grow"><label>Chức vụ</label>
+      <input name="b_chuc_vu" placeholder="VD: Giám đốc"></div>
+  </div>
+
+  <div class="sub strong mt-3">Nội dung &amp; giao hàng</div>
+  <label class="mt-0">Số đo cụ thể (Điều 1)</label>
+  <input name="so_do" value="{esc(so_do)}" placeholder="VD: Cửa kéo, cửa nhôm Việt 2 ly có lam và lắp lại cửa cuốn">
+  <label>Địa chỉ lắp đặt</label>
+  <input name="dia_chi_lap" value="{esc(customer.get("address") or "")}">
+  <label>Tên người nhận hàng</label>
+  <input name="nguoi_nhan" placeholder="Bỏ trống → in dấu chấm để điền tay">
+  <div class="row">
+    <div class="grow"><label>Đặt cọc (%)</label>
+      <input name="coc_pct" inputmode="numeric" value="{coc_pct}"></div>
+    <div class="grow"><label>Lắp xong trong (ngày)</label>
+      <input name="so_ngay" inputmode="numeric" value="07"></div>
+  </div>
+
+  <button class="btn big mt-4">Tải hợp đồng (.docx)</button>
+  <a class="btn done w-full mt-2" href="{back_url}">← Quay lại</a>
+</form>"""
 
 
 # ---------------------------------------------------------------- công nợ

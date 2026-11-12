@@ -5,5 +5,6 @@ python-multipart
 tzdata
 requests
 openpyxl
+python-docx
 qrcode
 pillow

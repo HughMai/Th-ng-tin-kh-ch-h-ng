@@ -155,7 +155,7 @@ assert "Bình Tích Điện" in pings[1], f"phụ kiện dropped from a cửa pi
 
 # ---- 6. legacy quick quote (lump value, nothing itemised) still lumps -------
 cid = store.create_customer("Khách Gộp", "0900333444", "KH")
-qid3 = store.create_quote(cid, "cua_cuon", "Đơn gộp", 5_000_000)
+qid3 = store.create_quote(cid, "cua_cuon", "Đơn gộp", 5_000_000, apply_vat=True)
 r = client.post(f"/bao-gia/{qid3}/trang-thai", data={"trang_thai": "won"},
                 follow_redirects=False)
 assert r.status_code == 303, f"chốt blocked on a legacy lump quote: {r.status_code}"

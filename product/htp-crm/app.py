@@ -14,13 +14,15 @@ import json
 import os
 import re
 import secrets
+import threading
 import time
 from collections import deque
 from pathlib import Path
+from urllib.parse import quote_plus
 
 import requests
 from dotenv import load_dotenv
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
@@ -29,6 +31,7 @@ HERE = Path(__file__).parent
 load_dotenv(HERE / ".env")  # load the app-dir .env regardless of CWD (local + Docker)
 
 import baogia
+import hopdong
 import pricing
 import store
 import views
@@ -53,6 +56,18 @@ BOT_URL = os.environ.get("BOT_URL", "")
 # Shared secret for the hungthanhphat.vn website's form → /api/yeu-cau forward.
 # Blank = the JSON endpoint is disabled (503); the HTML /yeu-cau form is unaffected.
 WEB_LEAD_TOKEN = os.environ.get("WEB_LEAD_TOKEN", "")
+# Website "Ghi số Zalo để nhận báo giá ngay" form → the bot DMs the catalog
+# (_deliver_catalog). The name matches the website's CATALOG_LEAD_NAME; the Zalo
+# display name replaces it once the bot finds the number. One retry after
+# CATALOG_RETRY_S: the website tells the customer to allow messages from
+# strangers, and this is the window to switch it on. CATALOG_DAILY_MAX caps how
+# many strangers the burner account messages per day — a flood of fake leads
+# would otherwise get it banned by Zalo.
+CATALOG_LEAD_NAME = "Khách Zalo (web)"
+CATALOG_RETRY_S = int(os.environ.get("CATALOG_RETRY_S", "90"))
+CATALOG_DAILY_MAX = int(os.environ.get("CATALOG_DAILY_MAX", "30"))
+CATALOG_HOTLINE = os.environ.get("CATALOG_HOTLINE", "0963 021 639")
+CATALOG_ZALO = os.environ.get("CATALOG_ZALO", "0913 574 077")
 # Shared secret for Sổ Thu Chi's read-only money-in pull (/api/thu).
 # Blank = the endpoint is disabled (403), like every other token API here.
 THUCHI_TOKEN = os.environ.get("THUCHI_TOKEN", "")
@@ -78,6 +93,24 @@ COMPANY = {
     "bank_bin": os.environ.get("COMPANY_BANK_BIN", "970436"),
     "bank_account": os.environ.get("COMPANY_BANK_ACCOUNT", "0111000327986"),
     "bank_holder": os.environ.get("COMPANY_BANK_HOLDER", "Phan Thi Hong"),
+}
+# Bên A on the hợp đồng kinh tế. Deliberately separate from COMPANY: the
+# contract names the legal entity (CÔNG TY TNHH-SX-TM-DV HƯNG THÀNH PHÁT at
+# the Nguyễn Văn Linh office) while COMPANY is the retail brand header printed
+# on the báo giá (HƯNG THÀNH PHÁT DOOR, Võ Văn Kiệt). Defaults are transcribed
+# from the family's signed contracts; override any field via env.
+CONTRACT_PARTY_A = {
+    "name": os.environ.get("CONTRACT_A_NAME",
+                           "CÔNG TY TNHH-SX-TM-DV HƯNG THÀNH PHÁT"),
+    "address": os.environ.get("CONTRACT_A_ADDRESS",
+                              "300D Nguyễn Văn Linh, P.An Khánh, Q. Ninh Kiều, TP Cần Thơ"),
+    "phone": os.environ.get("CONTRACT_A_PHONE", "0292.374.0453"),
+    "fax": os.environ.get("CONTRACT_A_FAX", "0292.378.1007"),
+    "stk": os.environ.get("CONTRACT_A_STK",
+                          "1890201001209 tại NHNN&PTNT Cần Thơ II, Q. Ninh Kiều, TPCT"),
+    "mst": os.environ.get("CONTRACT_A_MST", "1800711124"),
+    "dai_dien": os.environ.get("CONTRACT_A_DAI_DIEN", "Ông Mai Văn Trung"),
+    "chuc_vu": os.environ.get("CONTRACT_A_CHUC_VU", "Giám đốc"),
 }
 
 store.configure(DB_PATH)
@@ -208,6 +241,22 @@ def _parse_dim(*vals: str) -> tuple:
     return tuple(out)
 
 
+_MAX_SO_LUONG = pricing.MAX_SO_LUONG
+
+
+def _parse_qty(v: str) -> int:
+    """Số lượng cửa giống hệt nhau on a door line. Blank = 1 (the overwhelming
+    case, and every form that predates the field). Capped so a slipped keypress
+    can't turn a 12tr door into a 12 tỷ đơn hàng."""
+    v = (v or "").strip()
+    if not v:
+        return 1
+    if not v.isdigit() or not 1 <= int(v) <= _MAX_SO_LUONG:
+        raise HTTPException(status_code=400,
+                            detail=f"Số lượng phải từ 1 đến {_MAX_SO_LUONG}")
+    return int(v)
+
+
 def _reject_if_ordered(q: dict) -> None:
     """A báo giá that's been chốt (linked to an đơn hàng) is READ-ONLY. Its line
     items/deposit/value are snapshotted onto the order at chốt, and the đơn hàng
@@ -316,15 +365,17 @@ _NEED_LABELS = dict(views.NEED_OPTIONS)
 
 
 @app.get("/yeu-cau", response_class=HTMLResponse)
-def lead_form_public():
-    return views.baogia_public_page(COMPANY)
+def lead_form_public(utm_source: str = "", utm_medium: str = "", utm_campaign: str = ""):
+    return views.baogia_public_page(COMPANY, utm={
+        "utm_source": utm_source, "utm_medium": utm_medium, "utm_campaign": utm_campaign})
 
 
 @app.post("/yeu-cau")
 def lead_form_submit(request: Request, ten: str = Form(""), sdt: str = Form(""),
                      khu_vuc: str = Form(""), nhu_cau: str = Form("khac"),
                      kich_thuoc: str = Form(""), ghi_chu: str = Form(""),
-                     website: str = Form("")):
+                     website: str = Form(""), utm_source: str = Form(""),
+                     utm_medium: str = Form(""), utm_campaign: str = Form("")):
     if website.strip():  # honeypot — bots fill it, humans never see it
         return RedirectResponse("/yeu-cau/cam-on", status_code=303)
     ip = request.client.host if request.client else "?"
@@ -338,10 +389,13 @@ def lead_form_submit(request: Request, ten: str = Form(""), sdt: str = Form(""),
             COMPANY,
             vals={"ten": ten, "sdt": sdt, "khu_vuc": khu_vuc, "nhu_cau": nhu_cau,
                   "kich_thuoc": kich_thuoc, "ghi_chu": ghi_chu},
-            error="Anh/chị kiểm tra lại họ tên và số điện thoại giúp em nhé."))
+            error="Anh/chị kiểm tra lại họ tên và số điện thoại giúp em nhé.",
+            utm={"utm_source": utm_source, "utm_medium": utm_medium,
+                 "utm_campaign": utm_campaign}))
     _rate_mark(f"lead:{ip}")
+    src, src_detail = store.attribution_from_utm(utm_source, utm_medium, utm_campaign)
     store.add_web_lead(ten, digits, khu_vuc, _NEED_LABELS.get(nhu_cau, "Khác"),
-                       kich_thuoc, ghi_chu)
+                       kich_thuoc, ghi_chu, source=src, source_detail=src_detail)
     _ping_group_new_lead(ten, digits, _NEED_LABELS.get(nhu_cau, "Khác"), kich_thuoc)
     return RedirectResponse("/yeu-cau/cam-on", status_code=303)
 
@@ -360,11 +414,11 @@ def _ping_group_new_lead(name: str, phone: str, need: str, size: str) -> None:
     if detail:
         parts.append(detail)
     parts.append("→ Gọi lại trong 15 phút nha!")
-    _bot_send("\n".join(parts))
+    _bot_send("\n".join(parts), group="web")
 
 
 @app.post("/api/yeu-cau")
-def lead_api_submit(request: Request, payload: dict):
+def lead_api_submit(request: Request, payload: dict, background_tasks: BackgroundTasks):
     """JSON forward from hungthanhphat.vn's contact form (route.ts notifyViaCRM).
     Token-gated so random internet POSTs can't write leads; the public HTML
     form above stays the unauthenticated path with its own honeypot/throttle."""
@@ -379,8 +433,18 @@ def lead_api_submit(request: Request, payload: dict):
     note = str(payload.get("note", "")).strip()[:500]
     if len(name) < 2 or not (9 <= len(digits) <= 12):
         raise HTTPException(status_code=422, detail="ten/sdt")
-    store.add_web_lead(name, digits, "", need or "Từ website", size, note)
-    _ping_group_new_lead(name, digits, need, size)
+    src, src_detail = store.attribution_from_utm(
+        str(payload.get("utm_source", "")), str(payload.get("utm_medium", "")),
+        str(payload.get("utm_campaign", "")))
+    cid = store.add_web_lead(name, digits, "", need or "Từ website", size, note,
+                             source=src, source_detail=src_detail)
+    # "Ghi số Zalo để nhận báo giá ngay" (the website's one-field form): the bot
+    # sends the catalog after this response goes out, then pings the family
+    # group so someone calls. Any other website lead gets no group ping —
+    # hungthanhphat.vn notifies Hughie's Telegram itself, and the lead still
+    # raises its Nhắc việc in Hôm nay.
+    if payload.get("catalog") is True:
+        background_tasks.add_task(_deliver_catalog, cid, digits)
     return {"ok": True}
 
 
@@ -447,6 +511,8 @@ def _customer_for_intake(name: str, phone: str, type_: str, source: str, address
     the KH/ĐL price table server-side and a card on file outranks a radio button
     someone forgot to flip. New contact details are backfilled, never overwritten.
     """
+    if source not in views.SOURCE_LABELS:  # blank "— Chọn —" or a tampered value
+        source = "khac"
     existing = None
     if customer_id.strip().isdigit():
         existing = store.get_customer(int(customer_id))
@@ -521,6 +587,13 @@ def intake_submit(request: Request, name: str = Form(...), phone: str = Form(...
             cong_nghe = (u.get("ten") or "").strip()[:120]
         mau = (u.get("mau") or "").strip()
         manual_on = bool(u.get("manual"))
+        # Số lượng cửa giống hệt nhau on this block. Clamped, not rejected: the
+        # wizard is one big JSON blob, and a junk qty shouldn't 400 the whole
+        # intake and lose everything the family just typed.
+        try:
+            so_luong = min(_MAX_SO_LUONG, max(1, int(u.get("so_luong") or 1)))
+        except (ValueError, TypeError):
+            so_luong = 1
         table_price = pricing.get_price(product, cong_nghe, mau, type)
         if table_price is not None and not manual_on:
             per_sqm, flat = pricing.get_surcharges(product, cong_nghe, pricing.area_m2(ngang, cao))
@@ -531,7 +604,8 @@ def intake_submit(request: Request, name: str = Form(...), phone: str = Form(...
         if not thanh_tien:
             continue  # no table match and no manual price — skip junk
         priced.append((product, cong_nghe, mau, (u.get("mau_sac") or "").strip(),
-                       (u.get("ghi_chu") or "").strip(), ngang, cao, thanh_tien, is_manual))
+                       (u.get("ghi_chu") or "").strip(), ngang, cao,
+                       thanh_tien * so_luong, is_manual, so_luong))
     # Anything the family typed on step 3 is a real báo giá, even with no cửa —
     # a phụ-kiện-only job (khóa, bình tích điện, chi phí khác) is ordinary work.
     # Gating solely on `priced` silently dropped the phụ kiện, đặt cọc, ngày lắp
@@ -542,9 +616,10 @@ def intake_submit(request: Request, name: str = Form(...), phone: str = Form(...
     if priced or has_header_data:
         qid = store.create_quote_header(cid, accessories, deposit_vnd, install_date, quote_note,
                                         apply_vat=apply_vat == "1")
-        for product, cong_nghe, mau, mau_sac, ghi_chu, ngang, cao, thanh_tien, is_manual in priced:
+        for (product, cong_nghe, mau, mau_sac, ghi_chu, ngang, cao,
+             thanh_tien, is_manual, so_luong) in priced:
             store.add_quote_item(qid, product, cong_nghe, mau, ngang, cao,
-                                 thanh_tien, is_manual, mau_sac, ghi_chu)
+                                 thanh_tien, is_manual, mau_sac, ghi_chu, so_luong)
         return RedirectResponse(f"/bao-gia/{qid}", status_code=303)
     return RedirectResponse(f"/khach/{cid}", status_code=303)
 
@@ -699,6 +774,51 @@ def import_submit(request: Request, action: str = Form("preview"), raw: str = Fo
             store.create_customer(p["name"], p["phone"], p["type"], "khac", p["address"])
             n += 1
     return RedirectResponse(f"/khach?q=&loai=", status_code=303)
+
+
+# ---- khách cũ (nhập từ sổ giấy) --------------------------------------------------
+# Information only, no money. A finished job from the sổ goes in as a customer +
+# one order with value_vnd=None, which keeps it out of every money surface:
+# create_order() skips the generic invoice line when there's no value, and
+# daily_report/monthly_report key off order_payments, debt_entries and quotes —
+# none of which this path writes. stage='dang_lap' (đã lắp/đã giao) so a 2015 job
+# never appears on the Tiến độ board as work waiting to be produced.
+@app.get("/khach-cu", response_class=HTMLResponse)
+def past_customer_form(request: Request, ngay: str = "", luu: str = "", id: int = 0):
+    if r := _guard(request):
+        return r
+    body = views.past_customer_page(store.today_vn(), ngay=ngay, saved=luu,
+                                    saved_id=id, total=store.count_past_orders())
+    return views.page("Nhập khách cũ", body, active="/khach", wrap_class="form")
+
+
+@app.post("/khach-cu")
+def past_customer_add(request: Request, name: str = Form(...), phone: str = Form(""),
+                      type: str = Form("KH"), address: str = Form(""),
+                      product: str = Form("khac"), install_date: str = Form(""),
+                      description: str = Form(""), note: str = Form("")):
+    if r := _guard(request):
+        return r
+    name = name.strip()
+    if not name:
+        return RedirectResponse("/khach-cu", status_code=303)
+    if product not in ("nhom_kinh", "cua_cuon", "cua_keo", "khac"):
+        product = "khac"
+    type = "DL" if type == "DL" else "KH"
+    # Same-phone rows are the same person buying again — that repeat signal is
+    # half the reason for typing the books in, so attach the job instead of
+    # creating a second customer. No phone means no reliable key (two "Anh Hùng"
+    # are two people), so those always create a new row.
+    existing = store.find_customer_by_phone(phone)  # normalizes + returns None on blank
+    cid = existing["id"] if existing else 0
+    if not cid:
+        cid = store.create_customer(name, phone, type, "khac", address, note)
+    store.create_order(cid, product, description, value_vnd=None,
+                       install_date=install_date, note=note, apply_vat=False,
+                       stage="dang_lap")
+    return RedirectResponse(
+        f"/khach-cu?ngay={quote_plus(install_date)}&luu={quote_plus(name)}&id={cid}",
+        status_code=303)
 
 
 # ---- báo giá ---------------------------------------------------------------------
@@ -876,20 +996,25 @@ def quote_item_new_form(request: Request, quote_id: int):
 
 
 def _price_quote_item(loai_cua: str, cong_nghe: str, mau: str, ngang_mm: int, cao_mm: int,
-                      customer_type: str, gia_thu_cong: str, manual_override: bool = False) -> tuple:
+                      customer_type: str, gia_thu_cong: str, manual_override: bool = False,
+                      so_luong: int = 1) -> tuple:
     """Table price if one matches, else the submitted manual đơn giá (đ/m² × area).
     Server always owns the price when the table has an authoritative answer — same
     principle as product/qr-menu/app.py's api_order re-pricing. ``manual_override``
     forces the manual đơn giá even when the catalog has a price (giá đặc biệt for
-    old customers). Shared by add and edit so both paths price identically."""
+    old customers). Shared by add and edit so both paths price identically.
+
+    Returns the LINE total: one door's price × so_luong. The ×N multiply lives
+    here so every caller (báo giá, đơn hàng, add and edit) gets it identically,
+    and the "no price at all" 400 still fires on the per-door figure."""
     price = pricing.get_price(loai_cua, cong_nghe, mau, customer_type)
     if price is not None and not manual_override:
         per_sqm, flat = pricing.get_surcharges(loai_cua, cong_nghe, pricing.area_m2(ngang_mm, cao_mm))
-        return pricing.line_total(price, ngang_mm, cao_mm, per_sqm, flat), False
+        return pricing.line_total(price, ngang_mm, cao_mm, per_sqm, flat) * so_luong, False
     thanh_tien = pricing.manual_line_total(_parse_vnd(gia_thu_cong) or 0, ngang_mm, cao_mm)
     if not thanh_tien:
         raise HTTPException(status_code=400, detail="Không có bảng giá cho lựa chọn này — cần nhập giá tay")
-    return thanh_tien, True
+    return thanh_tien * so_luong, True
 
 
 @app.post("/bao-gia/{quote_id}/hang-muc/moi")
@@ -897,7 +1022,7 @@ def quote_item_new(request: Request, quote_id: int, loai_cua: str = Form(...),
                    cong_nghe: str = Form(""), mau: str = Form(""),
                    ngang: str = Form(...), cao: str = Form(...),
                    gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
-                   manual: str = Form("")):
+                   manual: str = Form(""), so_luong: str = Form("1")):
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
@@ -905,10 +1030,11 @@ def quote_item_new(request: Request, quote_id: int, loai_cua: str = Form(...),
         raise HTTPException(status_code=404)
     _reject_if_ordered(q)
     ngang_mm, cao_mm = _parse_dim(ngang, cao)
+    sl = _parse_qty(so_luong)
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
-                                              q["customer_type"], gia_thu_cong, bool(manual))
+                                              q["customer_type"], gia_thu_cong, bool(manual), sl)
     store.add_quote_item(quote_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm, thanh_tien, is_manual,
-                         ghi_chu=ghi_chu)
+                         ghi_chu=ghi_chu, so_luong=sl)
     return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
 
 
@@ -930,7 +1056,7 @@ def quote_item_edit(request: Request, quote_id: int, item_id: int, loai_cua: str
                     cong_nghe: str = Form(""), mau: str = Form(""),
                     ngang: str = Form(...), cao: str = Form(...),
                     gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
-                    manual: str = Form("")):
+                    manual: str = Form(""), so_luong: str = Form("1")):
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
@@ -939,10 +1065,11 @@ def quote_item_edit(request: Request, quote_id: int, item_id: int, loai_cua: str
         raise HTTPException(status_code=404)
     _reject_if_ordered(q)
     ngang_mm, cao_mm = _parse_dim(ngang, cao)
+    sl = _parse_qty(so_luong)
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
-                                              q["customer_type"], gia_thu_cong, bool(manual))
+                                              q["customer_type"], gia_thu_cong, bool(manual), sl)
     store.update_quote_item(item_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm, thanh_tien, is_manual,
-                            ghi_chu=ghi_chu)
+                            ghi_chu=ghi_chu, so_luong=sl)
     return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
 
 
@@ -1273,17 +1400,19 @@ def order_item_door_new(request: Request, order_id: int, loai_cua: str = Form(..
                         cong_nghe: str = Form(""), mau: str = Form(""),
                         ngang: str = Form(...), cao: str = Form(...),
                         gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
-                        manual: str = Form("")):
+                        manual: str = Form(""), so_luong: str = Form("1")):
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
     if not o:
         raise HTTPException(status_code=404)
     ngang_mm, cao_mm = _parse_dim(ngang, cao)
+    sl = _parse_qty(so_luong)
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
-                                              o["customer_type"], gia_thu_cong, bool(manual))
+                                              o["customer_type"], gia_thu_cong, bool(manual), sl)
     store.add_order_item(order_id, product=loai_cua, cong_nghe=cong_nghe, mau=mau,
                          ngang_mm=ngang_mm, cao_mm=cao_mm, thanh_tien=thanh_tien,
+                         so_luong=sl, don_gia=thanh_tien // sl,
                          is_manual_price=is_manual, ghi_chu=ghi_chu)
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
@@ -1304,7 +1433,7 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
                          cong_nghe: str = Form(""), mau: str = Form(""),
                          ngang: str = Form(...), cao: str = Form(...),
                          gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
-                         manual: str = Form("")):
+                         manual: str = Form(""), so_luong: str = Form("1")):
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
@@ -1312,10 +1441,11 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
     if not o or not item or item["order_id"] != order_id:
         raise HTTPException(status_code=404)
     ngang_mm, cao_mm = _parse_dim(ngang, cao)
+    sl = _parse_qty(so_luong)
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
-                                              o["customer_type"], gia_thu_cong, bool(manual))
+                                              o["customer_type"], gia_thu_cong, bool(manual), sl)
     store.update_order_item_door(item_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
-                                 thanh_tien, is_manual, ghi_chu=ghi_chu)
+                                 thanh_tien, is_manual, ghi_chu=ghi_chu, so_luong=sl)
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 
@@ -1328,7 +1458,154 @@ def order_invoice(request: Request, order_id: int):
         raise HTTPException(status_code=404)
     items = store.order_items_for(order_id)
     body = views.invoice_page(o, items, COMPANY, store.today_vn())
-    return views.page(f"Hóa đơn #{order_id}", body, show_nav=False)
+    return views.page(f"Hóa đơn #{order_id}", body, show_nav=False, wrap_class="doc")
+
+
+# ---- hợp đồng kinh tế -------------------------------------------------------
+# A .docx contract for công ty customers — a few a year, previously retyped from
+# the last one. Exportable from either side of chốt: from the báo giá (customer
+# signs to accept) or from the đơn hàng (already won). Both go through the same
+# form → builder; the only difference is where the hạng mục come from.
+
+def _hop_dong_totals(items: list, accessories: str, customer_type: str,
+                     apply_vat: bool) -> tuple:
+    """(rows, tổng, VAT, tổng cộng) for the contract table."""
+    rows = hopdong.contract_rows(items, accessories, customer_type)
+    tong = sum(r["thanh_tien"] for r in rows)
+    vat = pricing.vat_amount(tong, apply_vat)
+    return rows, tong, vat, tong + vat
+
+
+def _hop_dong_form(*, action: str, back: str, customer: dict,
+                   items: list, accessories: str, apply_vat: bool, so_do: str,
+                   coc_vnd: int, title: str):
+    rows, _tong, _vat, tong_cong = _hop_dong_totals(
+        items, accessories, customer.get("type") or "KH", apply_vat)
+    if not rows:
+        raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để xuất hợp đồng")
+    today = store.today_vn()
+    body = views.hop_dong_form_page(
+        action, back, customer, so=str(store.next_hop_dong_so(today[:4])),
+        ngay=today, so_do=so_do, tong_cong=tong_cong, coc_vnd=coc_vnd,
+        rows=len(rows))
+    return views.page(title, body, show_nav=False)
+
+
+def _hop_dong_docx(form, *, customer: dict, items: list, accessories: str,
+                   apply_vat: bool):
+    """Build the .docx from the posted form + the CRM's own hạng mục."""
+    ngay = form.get("ngay") or store.today_vn()
+    if not _valid_day(ngay):
+        raise HTTPException(status_code=400, detail="Ngày ký không hợp lệ")
+    rows, tong, vat, tong_cong = _hop_dong_totals(
+        items, accessories, customer.get("type") or "KH", apply_vat)
+    if not rows:
+        raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để xuất hợp đồng")
+    # Cọc is a percentage of the contract value, rounded to whole đồng — the
+    # remainder is always the exact difference so the two never fail to add up.
+    try:
+        coc_pct = max(0, min(100, int(form.get("coc_pct") or 30)))
+    except ValueError:
+        coc_pct = 30
+    coc_vnd = round(tong_cong * coc_pct / 100)
+    ctx = {
+        "so": (form.get("so") or "").strip() or "1",
+        "nam": ngay[:4],
+        "ngay": ngay,
+        "ben_a": CONTRACT_PARTY_A,
+        "ben_b": {
+            "name": (form.get("b_name") or customer["name"]).strip(),
+            "address": (form.get("b_address") or "").strip(),
+            "phone": (form.get("b_phone") or "").strip(),
+            "stk": (form.get("b_stk") or "").strip(),
+            "mst": (form.get("b_mst") or "").strip(),
+            "dai_dien": (form.get("b_dai_dien") or "").strip(),
+            "chuc_vu": (form.get("b_chuc_vu") or "").strip(),
+        },
+        "rows": rows, "tong": tong, "vat": vat, "tong_cong": tong_cong,
+        "apply_vat": apply_vat,
+        "noi_dung": hopdong.noi_dung_cong_viec(items),
+        "so_do": (form.get("so_do") or "").strip(),
+        "dia_chi_lap": (form.get("dia_chi_lap") or "").strip(),
+        "nguoi_nhan": (form.get("nguoi_nhan") or "").strip(),
+        "coc_vnd": coc_vnd, "con_lai": tong_cong - coc_vnd, "coc_pct": coc_pct,
+        "so_ngay": (form.get("so_ngay") or "").strip() or "07",
+    }
+    data, filename = hopdong.build_hop_dong_docx(ctx)
+    store.bump_hop_dong_so(ctx["nam"], ctx["so"])
+    return Response(
+        content=data,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+def _order_hop_dong_source(order_id: int) -> tuple:
+    o = store.get_order(order_id)
+    if not o:
+        raise HTTPException(status_code=404)
+    # order_items already carry the snapshotted phụ kiện as 'khac' rows
+    # (snapshot_order_items_from_quote), so accessories must stay empty here or
+    # they would be billed twice.
+    items = store.order_items_for(order_id)
+    customer = store.get_customer(o["customer_id"])
+    return o, items, customer
+
+
+@app.get("/don-hang/{order_id}/hop-dong", response_class=HTMLResponse)
+def order_hop_dong_form(request: Request, order_id: int):
+    if r := _guard(request):
+        return r
+    o, items, customer = _order_hop_dong_source(order_id)
+    paid = sum(p["amount_vnd"] for p in store.order_payments_for(order_id)
+               if p["kind"] == "coc")
+    return _hop_dong_form(
+        action=f"/don-hang/{order_id}/hop-dong",
+        back=f"/don-hang/{order_id}", customer=customer, items=items,
+        accessories="", apply_vat=bool(o.get("apply_vat", 1)),
+        so_do=(o.get("description") or "").strip(), coc_vnd=paid,
+        title=f"Hợp đồng — Đơn #{order_id}")
+
+
+@app.post("/don-hang/{order_id}/hop-dong")
+async def order_hop_dong(request: Request, order_id: int):
+    if r := _guard(request):
+        return r
+    o, items, customer = _order_hop_dong_source(order_id)
+    return _hop_dong_docx(await request.form(), customer=customer, items=items,
+                          accessories="", apply_vat=bool(o.get("apply_vat", 1)))
+
+
+def _quote_hop_dong_source(quote_id: int) -> tuple:
+    q = store.get_quote(quote_id)
+    if not q:
+        raise HTTPException(status_code=404)
+    customer = store.get_customer(q["customer_id"])
+    return q, store.quote_items_for(quote_id), customer
+
+
+@app.get("/bao-gia/{quote_id}/hop-dong", response_class=HTMLResponse)
+def quote_hop_dong_form(request: Request, quote_id: int):
+    if r := _guard(request):
+        return r
+    q, items, customer = _quote_hop_dong_source(quote_id)
+    return _hop_dong_form(
+        action=f"/bao-gia/{quote_id}/hop-dong",
+        back=f"/bao-gia/{quote_id}", customer=customer, items=items,
+        accessories=q.get("accessories") or "", apply_vat=bool(q.get("apply_vat", 1)),
+        so_do=(q.get("note") or q.get("description") or "").strip(),
+        coc_vnd=q.get("deposit_vnd") or 0,
+        title=f"Hợp đồng — {store.bao_gia_so(quote_id, q.get('sent_date'))}")
+
+
+@app.post("/bao-gia/{quote_id}/hop-dong")
+async def quote_hop_dong(request: Request, quote_id: int):
+    if r := _guard(request):
+        return r
+    q, items, customer = _quote_hop_dong_source(quote_id)
+    return _hop_dong_docx(await request.form(), customer=customer, items=items,
+                          accessories=q.get("accessories") or "",
+                          apply_vat=bool(q.get("apply_vat", 1)))
 
 
 def _order_flag_route(order_id: int, flag: str, next: str, request: Request):
@@ -1607,11 +1884,16 @@ _XONG_RE = re.compile(r"(?i)^\s*xong\s+(\d+)(?:\s*[.,\-/ ]\s*(\d+))?\s*$")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
-def _bot_send(text: str) -> None:
+def _bot_send(text: str, group: str = "main") -> None:
+    """Post to a Zalo group. Two groups (Hughie, 12/11/2026):
+    "main" = Hưng Thành Phát, production only (đơn hàng sản xuất, chờ sản xuất, xong);
+    "web"  = Khách hàng qua web, everything customer-facing (website leads, catalog
+    status, customer replies to the bot, chăm sóc khách). The bot falls back to the
+    main group if WEB_GROUP_THREAD_ID isn't set, so nothing is ever dropped."""
     if not (BOT_URL and BOT_TOKEN and text):
         return
     try:
-        requests.post(f"{BOT_URL}/send", json={"text": text},
+        requests.post(f"{BOT_URL}/send", json={"text": text, "group": group},
                       headers={"X-Bot-Token": BOT_TOKEN}, timeout=3)
     except Exception:
         pass
@@ -1644,6 +1926,85 @@ def _bot_send_dm(phone: str, text: str) -> tuple[bool, str]:
     except Exception:
         detail = ""
     return False, detail or f"Bot lỗi {r.status_code}"
+
+
+CATALOG_TEXT = (
+    "Dạ em chào anh/chị, em là Hưng Thành Phát Door — xưởng cửa cuốn, cửa kéo, nhôm kính "
+    "ở 235-237 Võ Văn Kiệt, Bình Thủy, Cần Thơ.\n"
+    "Em gửi anh/chị catalog và bảng giá như anh/chị vừa yêu cầu trên website hungthanhphat.vn.\n"
+    f"Cần đo và báo giá đúng kích thước nhà mình, anh/chị trả lời tin nhắn này, "
+    f"gọi {CATALOG_HOTLINE} hoặc nhắn Zalo {CATALOG_ZALO} ạ."
+)
+
+_catalog_lock = threading.Lock()
+_catalog_sent_at: dict = {}  # phone -> epoch of the last successful send
+_catalog_today: dict = {}    # {VN date: sends attempted} — today's key only
+
+
+def _bot_send_catalog(phone: str) -> tuple[bool, str, str]:
+    """Bot DMs CATALOG_TEXT + the catalog PDF to a stranger's number.
+    Returns (ok, error_vi, zalo_display_name). The upload can take a while on
+    the VPS link, hence the long timeout — this only ever runs in a background
+    task, never inside a request the website is waiting on."""
+    if not (BOT_URL and BOT_TOKEN):
+        return False, "Bot chưa cấu hình", ""
+    try:
+        r = requests.post(f"{BOT_URL}/send-catalog", json={"phone": phone, "text": CATALOG_TEXT},
+                          headers={"X-Bot-Token": BOT_TOKEN}, timeout=90)
+    except Exception as e:
+        return False, f"Không gọi được bot ({e})", ""
+    try:
+        data = r.json()
+    except Exception:
+        data = {}
+    if r.status_code == 200:
+        return True, "", str(data.get("name") or "")
+    return False, str(data.get("error") or f"Bot lỗi {r.status_code}"), ""
+
+
+def _deliver_catalog(customer_id: int, phone: str) -> None:
+    """Background job behind the website's "Ghi số Zalo" form: the bot sends the
+    catalog, retries once after CATALOG_RETRY_S, logs the outcome on the
+    customer, and pings the family group either way — the catalog is the
+    instant answer, a person calling back is still the sale (Hormozi, Lead
+    Nurture: speed to contact)."""
+    today = store.today_vn()
+    with _catalog_lock:
+        last = _catalog_sent_at.get(phone)
+        if last and time.time() - last < 24 * 3600:
+            skip = "đã gửi cho số này trong 24 giờ qua"
+        elif _catalog_today.get(today, 0) >= CATALOG_DAILY_MAX:
+            skip = f"đã gửi {CATALOG_DAILY_MAX} lần hôm nay, bot tạm dừng để tránh bị Zalo khóa"
+        else:
+            skip = ""
+            count = _catalog_today.get(today, 0) + 1
+            _catalog_today.clear()
+            _catalog_today[today] = count
+
+    if skip:
+        ok, err, zalo_name = False, skip, ""
+    else:
+        ok, err, zalo_name = _bot_send_catalog(phone)
+        if not ok:
+            time.sleep(max(CATALOG_RETRY_S, 0))
+            ok, err, zalo_name = _bot_send_catalog(phone)
+
+    if ok:
+        with _catalog_lock:
+            _catalog_sent_at[phone] = time.time()
+        if zalo_name:
+            store.rename_if_placeholder(customer_id, CATALOG_LEAD_NAME, zalo_name)
+        store.add_touch(customer_id, "zalo_api", "Bot đã gửi catalog qua Zalo (form web)")
+    else:
+        store.add_touch(customer_id, "zalo_api", f"Chưa gửi được catalog qua Zalo: {err}")
+
+    customer = store.get_customer(customer_id) or {}
+    who = customer.get("name") or CATALOG_LEAD_NAME
+    status = "✅ Bot đã gửi catalog qua Zalo" if ok else f"⚠️ Chưa gửi được catalog qua Zalo ({err})"
+    action = "→ Gọi lại trong 5 phút nha!" if ok else "→ GỌI NGAY cho khách!"
+    # No VND in group messages (ZALO-BOT-PLAN locked decision): name, phone, status only.
+    _bot_send("\n".join(["📥 KHÁCH MỚI TỪ WEBSITE (xin báo giá qua Zalo)", f"👤 {who} — 📞 {phone}", status, action]),
+              group="web")
 
 
 def _bot_health() -> dict | None:
@@ -1822,7 +2183,17 @@ async def bot_inbound(request: Request):
     payload = await request.json()
     text = (payload.get("text") or "").strip()
     name = payload.get("name") or ""
+    # Which group the message came from: "main" (Hưng Thành Phát, production) or
+    # "web" (Khách hàng qua web, customer care). Older bots don't send it → main.
+    group = payload.get("group") or "main"
     today = store.today_vn()
+    low = text.lower()
+
+    production_cmd = bool(_XONG_RE.match(text)) or low in ("viec", "việc") or low.startswith("xong")
+    if group == "web" and production_cmd:
+        return {"reply": "Việc sản xuất (viec, xong) gõ trong nhóm Hưng Thành Phát nha."}
+    if group == "main" and low in ("nhac", "nhắc"):
+        return {"reply": "Chăm sóc khách (nhac) đã chuyển sang nhóm Khách hàng qua web."}
 
     m = _XONG_RE.match(text)
     if m:
@@ -1883,16 +2254,16 @@ def bot_digest_pull(request: Request):
     nudges / review asks due). The work list carries kích thước/màu/ghi chú per
     hạng mục, so the xưởng needs nothing else in the morning message.
 
-    `texts` is one message per job (the sidecar sends them in order); `text` is
-    the same content joined, kept so an older bot container still posts a
-    digest if it's restarted before the CRM."""
+    `texts` (one message per job) goes to the main Hưng Thành Phát group, which is
+    production only; `web_texts` (the chăm sóc khách summary) goes to the Khách
+    hàng qua web group (Hughie, 12/11/2026). `text` is the production list joined,
+    kept for an older bot container."""
     _check_bot_token(request)
     today = store.today_vn()
     chase, reviews = _care_lists(today)
     parts = _digest_messages(today)
-    if care := _care_summary_text(chase, reviews, hint=True):
-        parts.append(care)
-    return {"texts": parts, "text": "\n\n".join(parts)}
+    care = _care_summary_text(chase, reviews, hint=True)
+    return {"texts": parts, "web_texts": [care] if care else [], "text": "\n\n".join(parts)}
 
 
 @app.get("/api/thu")

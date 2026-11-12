@@ -108,25 +108,25 @@ Mỗi số trong bảng là **giá / m² tính bằng nghìn đồng**. Ví dụ
 blusc — KH 900 *(ĐL không có giá riêng cho "blusc" — dùng giá "Tole màu 5.2
 zem" thường, hoặc nhập tay nếu khách ĐL yêu cầu đúng loại blusc)*
 
-### 3.3 Cửa Nhôm Kính (mới thêm đầy đủ — trước đây không có)
+### 3.3 Cửa Nhôm Kính (cập nhật giá KH 11/11/2026)
 
 **Nhôm Việt**
 | Mẫu | KH | ĐL |
 |---|---|---|
-| Cửa đi 1.2ly | 2.200 | 2.000 |
-| Cửa đi 1.4ly | 2.400 | 2.200 |
-| Cửa đi 2.0ly | 2.600 | 2.400 |
-| Cửa sổ 1.2ly | 2.100 | 1.900 |
-| Cửa sổ 1.4ly | 2.300 | 2.100 |
-| Vách kính 1.2ly | 1.400 | 1.200 |
-| Vách kính 1.4ly | 1.500 | 1.300 |
+| Cửa đi 1.2ly | 2.100 | 2.000 |
+| Cửa đi 1.4ly | 2.200 | 2.200 |
+| Cửa đi 2.0ly | 2.300 | 2.400 |
+| Cửa sổ 1.2ly | 2.000 | 1.900 |
+| Cửa sổ 1.4ly | 2.100 | 2.100 |
+| Vách kính 1.2ly | 1.200 | 1.200 |
+| Vách kính 1.4ly | 1.300 | 1.300 |
 
 **Nhôm Nhập**
 | Mẫu | KH | ĐL |
 |---|---|---|
-| Cửa đi 1.4ly | 2.600 | 2.400 |
-| Cửa đi 2.0ly | 2.800 | 2.600 |
-| Cửa sổ 1.4ly | 2.500 | 2.300 |
+| Cửa đi 1.4ly | 2.400 | 2.400 |
+| Cửa đi 2.0ly | 2.500 | 2.600 |
+| Cửa sổ 1.4ly | 2.300 | 2.300 |
 | Vách kính 1.4ly | 1.700 | 1.500 |
 
 **Nhôm Maxpro**
@@ -139,8 +139,8 @@ zem" thường, hoặc nhập tay nếu khách ĐL yêu cầu đúng loại blus
 **Cửa kính bản lề sàn**
 | Độ dày | KH | ĐL |
 |---|---|---|
-| 10 ly | 1.500 | 1.300 |
-| 12 ly | 1.650 | 1.450 |
+| 10 ly | 1.250 | 1.300 |
+| 12 ly | 1.350 | 1.450 |
 
 **Lan can cầu thang**
 | Mẫu | KH | ĐL |
