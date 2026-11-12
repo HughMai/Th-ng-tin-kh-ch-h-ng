@@ -144,7 +144,7 @@ Live at **`https://crm.hungthanhphat.vn`** (memorable domain added 2026-07-18,
 DNS managed at tenten.vn — A record `crm -> 187.77.133.39`). Old
 `https://crm.187-77-133-39.sslip.io` still works as a fallback.
 
-Append to `/opt/speed-to-lead/Caddyfile` (back it up first):
+Append to `/opt/caddy/Caddyfile` (back it up first):
 
 ```
 crm.hungthanhphat.vn {
@@ -156,11 +156,10 @@ crm.187-77-133-39.sslip.io {
 }
 ```
 
-Reload Caddy with `docker exec speed-to-lead-caddy-1 caddy reload --config
+Reload Caddy with `docker exec caddy caddy reload --config
 /etc/caddy/Caddyfile` (a plain `docker compose up -d` does NOT reload it — the
 Caddyfile is bind-mounted so compose sees no config change), then
-`curl https://crm.hungthanhphat.vn/health`. Update both STATE.md files.
-Tap-to-copy needs HTTPS — test the copy button on the real domain.
+`curl https://crm.hungthanhphat.vn/health`.
 
 **Backup** (SQLite, safest via .backup):
 

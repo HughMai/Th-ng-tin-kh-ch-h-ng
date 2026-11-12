@@ -45,6 +45,15 @@ mkdir -p "$BACKUP_DIR"
 log "backup start"
 snapshot htp-crm-app  data/htp.db     htp-crm
 snapshot thuchi-app   data/thuchi.db  htp-thuchi
+
+# Off-box push to Telegram
+if [ -x /opt/send-telegram-backup.sh ]; then
+  log "pushing off-box snapshots to Telegram..."
+  /opt/send-telegram-backup.sh "$BACKUP_DIR/htp-crm-${TS}.db.gz" "🛡️ HTP CRM Backup (${TS})" || true
+  /opt/send-telegram-backup.sh "$BACKUP_DIR/htp-thuchi-${TS}.db.gz" "💰 HTP Thu Chi Backup (${TS})" || true
+  log "off-box push complete"
+fi
+
 find "$BACKUP_DIR" -maxdepth 1 -name '*.db.gz' -mtime "+$RETAIN_DAYS" -delete
 log "pruned snapshots older than ${RETAIN_DAYS}d"
 log "backup done"

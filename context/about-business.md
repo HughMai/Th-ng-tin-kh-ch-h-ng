@@ -22,3 +22,4 @@ Personal AI Operating System and automation development infrastructure.
   - Hostinger VPS (`187.77.133.39`, hostname `Hermes`).
   - Caddy reverse proxy managing automated ZeroSSL / Let's Encrypt TLS for HTP web applications.
   - Hermes Agent running in Docker with OpenRouter / Telegram gateway (`@BaoBei09bot`).
+

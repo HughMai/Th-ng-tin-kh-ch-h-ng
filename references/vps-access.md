@@ -40,7 +40,7 @@ Key lives locally at `~/.ssh/vps_key`.
 | Name | Image | Purpose |
 |---|---|---|
 | `hermes-agent-5c1k-hermes-agent-1` | `ghcr.io/hostinger/hvps-hermes-agent:latest` | Hermes agent |
-| `speed-to-lead-caddy-1` | `caddy:2` | Reverse proxy / TLS — fronts htp-crm and htp-thuchi (shared Caddy container) |
+| `caddy` | `caddy:2` | Reverse proxy / TLS — fronts htp-crm, htp-thuchi, reader, and ads (/opt/caddy) |
 | `htp-crm-app` | `htp-crm-app` | HTP CRM (FastAPI), `/opt/htp-crm`, deployed 2026-07-12 |
 | `htp-crm-bot` | `htp-crm-bot` | Zalo group bot sidecar (zca-js), `/opt/htp-crm/zalo-bot` |
 | `thuchi-app` | `htp-thuchi-app` | Sổ Thu Chi (FastAPI), `/opt/htp-thuchi`, deployed 2026-07-23 |
@@ -115,18 +115,12 @@ ssh root@187.77.133.39 'cd /opt/htp-crm && docker compose up -d --build'
   testing only). Production kept `FAMILY_PASSWORD=test123` too (Hughie's call,
   2026-07-12 — low-stakes family app) but got a real random `SESSION_SECRET`
   and `COOKIE_INSECURE=` unset.
-- Shares the speed-to-lead Caddy container via the external `caddy_shared`
-  Docker network (created once: `docker network create caddy_shared`).
-  `/opt/speed-to-lead/Caddyfile` has two added site blocks pointing at
-  `htp-crm-app:8000`: `crm.hungthanhphat.vn` (primary) and
-  `crm.187-77-133-39.sslip.io` (fallback), and
-  `/opt/speed-to-lead/docker-compose.yml`'s `caddy` service has
-  `networks: [default, caddy_shared]`. Editing the Caddyfile requires a
-  `docker exec speed-to-lead-caddy-1 caddy reload --config /etc/caddy/Caddyfile`
-  to actually apply — `docker compose up -d` alone does NOT reload it since the
-  Caddyfile is bind-mounted and compose sees no config change (learned
-  2026-07-18: `up -d` silently no-opped, had to reload explicitly inside the
-  container).
+- Shares the standalone Caddy container (`/opt/caddy`) via the external `caddy_shared`
+  Docker network.
+  Site blocks in `/opt/caddy/Caddyfile` point at `htp-crm-app:8000`:
+  `crm.hungthanhphat.vn` (primary) and `crm.187-77-133-39.sslip.io` (fallback).
+  Editing the Caddyfile requires a `docker exec caddy caddy reload --config /etc/caddy/Caddyfile`
+  to apply without dropping TLS sessions.
 - Zalo OA API creds (`ZALO_APP_ID`, `ZALO_APP_SECRET`, `ZALO_WEBHOOK_TOKEN`)
   live in `/opt/htp-crm/.env`. OAuth access/refresh tokens are NOT in `.env` —
   written to `/opt/htp-crm/data/zalo_tokens.json` by the `/zalo/oauth/start`

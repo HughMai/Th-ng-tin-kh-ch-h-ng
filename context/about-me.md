@@ -7,3 +7,4 @@
   - Core production stacks: **HTP CRM** (ordering, quoting, Zalo integration) and **HTP Sổ Thu Chi** (daily cash flow & revenue tracking).
 - **Style:** Direct, action-oriented, ships small working pieces, tests rigorously.
 - **Primary Work Environment:** Hostinger VPS (Hermes), Python/FastAPI backends, SQLite with WAL mode, vanilla JS frontend/PWA, Caddy reverse proxy with TLS.
+
