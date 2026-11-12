@@ -1730,3 +1730,23 @@ Installed a working stopgap instead — `/opt/backup-local.sh` (`product/htp-thu
 **Deploy:** `scp store.py views.py`, `docker compose up -d --build`. Read-only change — no write to the customer book.
 
 **Owner:** agent (diagnosis, build, tests, deploy, verify); Hughie (found it, called the deploy)
+
+---
+
+## 2026-11-12 — Deprecate and remove speed-to-lead product
+
+**Decision:** Completely remove the speed-to-lead product and its supporting collateral from the repository.
+
+**What was removed:**
+- `product/speed-to-lead-demo/`: FastAPI web app, phone simulator, conversation engine, voice server/Deepgram integration, canary and eval suites, tenant configurations, Docker setup.
+- `references/electrician-speed-to-lead-workflow.md`: v1 workflow specification and delivery pipeline SOP.
+- `clients/onepagers/`: 13 Wollongong electrician missed-call audit pitch sheets.
+- `clients/prospects.csv`: Wollongong electrician scraping data.
+- `clients/crown-st-auto/intake.md`: Automotive pilot intake using the speed-to-lead voice agent template.
+- `tools/firecrawl/`: Prospect scraping and one-pager generator scripts.
+- `connections.md`: Telephony (Twilio AU mobile) and Deepgram Voice Agent integrations.
+- `references/vps-access.md`: Removed speed-to-lead container and deployment runbook while retaining reverse proxy routing for HTP CRM and Sổ Thu Chi.
+
+**Why:** Pivot away from external speed-to-lead agency/product experiments to focus on core priorities (HTP family CRM and Sổ Thu Chi).
+
+**Owner:** Hughie
