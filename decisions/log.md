@@ -1772,6 +1772,30 @@ Installed a working stopgap instead — `/opt/backup-local.sh` (`product/htp-thu
 
 ---
 
+## 2026-11-12 — Live verification: automated Zalo catalog delivery confirmed working in production
+
+**Decision:** Formally log the end-to-end verification of the automated Zalo catalog delivery pipeline.
+
+**Verification Details:**
+- Tested on live production (`crm.hungthanhphat.vn` and `hungthanhphat.vn`).
+- Inbound lead phone submitted -> ingested by `POST /api/yeu-cau` -> `htp-crm-bot` dispatched `catalog-htp.pdf` and greeting directly to the prospect's Zalo DM within 90 seconds.
+- Internal touch logged on customer record (`zalo_api`), and instant alert ping dispatched to the Hưng Thành Phát workshop group without price leakage.
+- Status: Production-verified, operational.
+
+**Owner:** Hughie & agent
+
+---
+
+## 2026-11-12 — Purged 230 Võ Văn Kiệt leasing and grocery documents
+
+**Decision:** Permanently delete `ventures/2026-10-19-230-vvk-leasing.md`, `ventures/2026-10-20-230-vvk-grocery-plan.md`, and `ventures/2026-10-20-230-vvk-suppliers.md`.
+
+**Why:** Operating a convenience grocery store or managing corporate real estate leasing negotiations creates substantial operational distraction and capital fragmentation. Hughie's single highest-leverage focus is scaling HTP Door (manufacturing, quoting automation, regional dealer sales) and strengthening core AIOS infrastructure.
+
+**Owner:** Hughie
+
+---
+
 ## 2026-11-12 — Deprecate QR Menu and establish Enki AIOS Architecture & System Map
 
 **Decision:**

@@ -31,7 +31,7 @@
 2. **Infrastructure & Autonomous Agents:**  
    Hostinger VPS (`187.77.133.39`, `Hermes`) hosting production Docker services behind Caddy reverse proxy, automated SQLite backups to Telegram, 4GB swap protection, and personal AI agents.
 3. **Strategic Ventures & Business Knowledge:**  
-   Real estate optimization (re-leasing 230 Võ Văn Kiệt), regional expansion studies, Hormozi business frameworks, and complete records of past ventures.
+   Regional expansion studies, Hormozi business frameworks, and complete records and post-mortems of past ventures (Speed-to-Lead, CLO-3D, QR Menu, VVK real estate).
 
 ---
 
@@ -48,7 +48,7 @@
 | `decisions/` | **Append-only decisions log** | `log.md` (40+ architectural and strategic decisions with rationales) |
 | `tools/` | **Operational scripts & utilities** | `system_map.py` (structure fingerprint), `agy_opus.py`, `collect-env.py`, `scripts/pull-backups.ps1` |
 | `.claude/skills/` | **Custom agent skills** | `htp-agency`, `htp-review`, `quote-followup`, `content-machine`, `outreach`, `hormozi`, `taste-skill` |
-| `ventures/` | **Strategic venture analyses** | `2026-07-31-can-tho-venture-analysis.md`, `2026-10-19-230-vvk-leasing.md`, `2026-10-20-230-vvk-grocery-plan.md` |
+| `ventures/` | **Strategic venture analyses** | `2026-07-31-can-tho-venture-analysis.md` |
 
 ---
 
@@ -167,3 +167,4 @@ sequenceDiagram
    - Append an entry to [`history/sessions.md`](file:///history/sessions.md).
    - Update `SYSTEM-MAP.md` if directories, ports, or containers changed.
    - If a significant strategic choice was made, record it in [`decisions/log.md`](file:///decisions/log.md).
+

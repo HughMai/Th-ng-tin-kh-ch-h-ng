@@ -60,18 +60,8 @@ Future AI agents: consult this document to understand past experiments, why spec
 
 ## 4. 230 Võ Văn Kiệt Commercial Real Estate (October 2026)
 
-- **Status:** Active planning and negotiations.
-- **Property:** 230 Võ Văn Kiệt, P. An Hòa, Q. Bình Thủy, TP. Cần Thơ.
-  - Prime commercial frontage adjacent to the HTP Door showroom on the arterial road leading to Cần Thơ International Airport.
-  - Formerly leased to Bách Hóa Xanh (BHX) at 40M VND/month until lease termination in late 2026.
-- **Strategy & Analysis:**
-  - **Option A (Primary — Corporate Re-Leasing):** Documented in `ventures/2026-10-19-230-vvk-leasing.md`.
-    - Identified commercial corridor gaps on Võ Văn Kiệt (no Pharmacity, An Khang, Highlands, Phúc Long, Circle K, KFC, Jollibee on the strip).
-    - Ranked target list: Thế Giới Di Động / Điện Máy Xanh, Circle K, Highlands Coffee, fast food chains.
-    - Strict lease terms: Floor rent >= 40M VND/mo, 5–10 year term, 3–6 month deposit, annual escalation 5–10%.
-  - **Option B (Contingency — Modern Mini-Grocery):** Documented in `ventures/2026-10-20-230-vvk-grocery-plan.md` and `ventures/2026-10-20-230-vvk-suppliers.md`.
-    - Detailed operational blueprint for Hughie to operate a tech-enabled convenience/grocery market if corporate leasing stalled.
-    - Mapped wholesale supplier contacts (Mekong Delta agricultural suppliers, FMCG distributors, beverage distributors).
+- **Status:** Deleted entirely on 2026-11-12 per founder decision (`2026-10-19-230-vvk-leasing.md`, `2026-10-20-230-vvk-grocery-plan.md`, and `2026-10-20-230-vvk-suppliers.md` removed).
+- **Post-Mortem:** While corporate leasing and a contingency mini-grocery store plan were explored when Bách Hóa Xanh vacated 230 Võ Văn Kiệt, running an operational retail store or managing commercial brokerages creates operational drag that distracts from the core high-margin door manufacturing business and software automation. The files were deleted to maintain radical focus on HTP Door.
 
 ---
 
@@ -96,3 +86,4 @@ Future AI agents: consult this document to understand past experiments, why spec
 1. **Client-Zero Validation:** The fastest path to building high-value software is solving your own real, daily operational bleeding (HTP CRM replaced lost paper quotes and recovered millions in gross revenue).
 2. **Beware the Code Trap:** A pristine codebase with zero sales conversations creates zero dollars. Measure customer acquisition touches, not just git commits.
 3. **Radical Simplicity:** Vanilla JS, SQLite WAL, and single-file FastAPI backends outperform complex microservices for speed of execution, cost efficiency, and operational reliability.
+

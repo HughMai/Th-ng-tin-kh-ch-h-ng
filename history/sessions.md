@@ -160,19 +160,15 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 
 ---
 
-## Session 9: 2026-07-31 — 2026-10-20 | Ventures & Real Estate Analysis
+## Session 9: 2026-07-31 — 2026-10-20 | Ventures & Economic Analysis
 - **Tags:** `#ventures`
-- **Objective:** Research and evaluate diversification opportunities: Cần Thơ regional business ventures and re-leasing/operating the family commercial property at 230 Võ Văn Kiệt.
+- **Objective:** Research and evaluate regional business dynamics in Cần Thơ.
 - **What Was Built / Changed:**
   - Conducted deep Cần Thơ economic and venture analysis (`ventures/2026-07-31-can-tho-venture-analysis.md`) evaluating 5 business models against local industrial growth, cold chain shortages, and solar regulations.
-  - Analyzed 230 Võ Văn Kiệt property leasing after Bách Hóa Xanh (BHX) announced departure (`ventures/2026-10-19-230-vvk-leasing.md`):
-    - Target list: MWG, Circle K, Highlands, KFC, Pharmacity.
-    - Lease parameters: >= 40M VND/mo, 5–10 years.
-  - Developed backup plan for Hughie to run a modern mini-grocery store (`ventures/2026-10-20-230-vvk-grocery-plan.md` and `ventures/2026-10-20-230-vvk-suppliers.md`).
+  - Analyzed and subsequently pruned 230 Võ Văn Kiệt leasing/grocery documents to eliminate distraction from core business operations.
 - **Key Decisions:**
-  - Hold floor rent at 40M VND/mo. Prioritize corporate tenant lease over self-running grocery to avoid operational drag.
-  - Focus capital and technical energy on HTP Door automation and local expansion.
-- **Outcome / Learning:** Provided clear financial benchmarks and operational blueprints for the family real estate asset.
+  - Focus capital, attention, and technical energy 100% on HTP Door automation and regional market share.
+- **Outcome / Learning:** Realized that high-margin family door manufacturing with software automation yields significantly higher ROI than fragmented retail leasing or new ventures.
 
 ---
 
@@ -209,12 +205,17 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
     - Purged `product/speed-to-lead-demo/` (44 files), Wollongong electrician audits, and scraper tools (`f61b98c`).
     - Deleted `product/qr-menu/` entirely (FastAPI app, admin panel, seed scripts).
     - Consolidated CLO-3D assets into external directory `C:\Users\mth97\CLO-3D/` and updated `.claude.json`.
+    - Purged 230 Võ Văn Kiệt leasing and grocery documents to maintain radical focus on HTP Door.
   - **VPS Hardening:**
     - Added 4GB persistent swap on VPS (`/swapfile`, `swappiness=20`) to eliminate OOM risks.
     - Decoupled Caddy TLS reverse proxy into standalone `/opt/caddy` Docker stack, removing legacy speed-to-lead containers.
     - Configured passwordless SSH key authentication (`~/.ssh/vps_key`, `ssh hermes`).
     - Deployed automated off-box Telegram database backup dispatcher (`/opt/send-telegram-backup.sh`) hooked to daily 02:00 cron, delivering `.db.gz` snapshots to `@BaoBei09bot`.
     - Created local pull script `scripts/pull-backups.ps1` and downloaded all 63 database snapshots to `C:\Users\mth97\HTP_Backups`.
+  - **Funnel & Growth Verification:**
+    - Verified automated Zalo catalog delivery live in production (form submit -> `/api/yeu-cau` -> bot sends `catalog-htp.pdf` -> group alert).
+    - Aligned website menu price floor to match catalog (Nhôm kính starting at 1.200.000đ/m²).
+    - Generated high-resolution door glyph favicon assets (`favicon.ico`, `favicon-32.png`, `favicon-192.png`, `logo-512.png`).
   - **Knowledge & Operating System Index:**
     - Created master system map `SYSTEM-MAP.md` at root.
     - Created `history/sessions.md` logging all 12 operational sessions.
@@ -223,5 +224,7 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 - **Key Decisions:**
   - `2026-11-12`: Deprecate speed-to-lead and QR menu to focus 100% on HTP Door operations and financial stability.
   - `2026-11-12`: Decouple Caddy reverse proxy and wire off-box Telegram backups to secure business data.
-- **Commits:** `f61b98c`, `9555371`, `87e8441`, `08fdbb8`.
+  - `2026-11-12`: Verify live Zalo catalog delivery and purge non-core venture documents (230 VVK).
+- **Commits:** `f61b98c`, `9555371`, `87e8441`, `08fdbb8`, `873ff98`.
 - **Outcome / Learning:** Enki is transformed into a clean, indexed, self-documenting AI Operating System with rock-solid VPS infrastructure.
+
