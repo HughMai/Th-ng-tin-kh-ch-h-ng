@@ -85,8 +85,8 @@ be read from a stale cache, so with no network you get a "mất mạng" card, no
 
 ## First deploy (once) — already done 2026-07-23, kept for rebuilds
 
-The app runs on the Hermes VPS (`187.77.133.39`) alongside htp-crm and speed-to-lead. The
-speed-to-lead Caddy owns ports 80/443 for the whole box, so this app publishes no ports — it
+The app runs on the Hermes VPS (`187.77.133.39`) alongside htp-crm. The
+standalone Caddy container (`/opt/caddy`) owns ports 80/443 for the whole box, so this app publishes no ports — it
 joins the external `caddy_shared` network and Caddy reverse-proxies to it. That same network is
 how it reaches the CRM at `http://htp-crm-app:8000`.
 
@@ -124,7 +124,7 @@ ssh root@187.77.133.39 'cd /opt/htp-crm && docker compose up -d --build'
 ssh root@187.77.133.39 'cd /opt/htp-thuchi && docker compose up -d --build'
 ```
 
-**5. Add the Caddy site block** to `/opt/speed-to-lead/Caddyfile`:
+**5. Add the Caddy site block** to `/opt/caddy/Caddyfile`:
 
 ```
 thuchi.hungthanhphat.vn, thuchi.187-77-133-39.sslip.io {
@@ -136,7 +136,7 @@ Then reload Caddy explicitly — `docker compose up -d` does **not** pick up a b
 Caddyfile change:
 
 ```bash
-ssh root@187.77.133.39 'docker exec speed-to-lead-caddy-1 caddy reload --config /etc/caddy/Caddyfile'
+ssh root@187.77.133.39 'docker exec caddy caddy reload --config /etc/caddy/Caddyfile'
 ```
 
 **6. DNS** — add an A record `thuchi → 187.77.133.39` at tenten.vn. The sslip.io URL works

@@ -1,18 +1,25 @@
 # About the Business
 
-AI-powered service business targeting small and medium businesses — specifically trades, starting with electricians. The offer: AI automations that help clients generate more revenue and save time.
+## 1. Hưng Thành Phát (HTP Door) — Core Operating Business
 
-Dream customer: electricians (and emergency trades broadly) where AI speed-to-lead can be integrated quickly and the ROI is obvious — a missed call is a lost job. Revenue model: service fees via Stripe (not yet set up). Currently pre-revenue, building toward first paying local client.
+Family business specializing in door manufacturing, supply, and installation in Vietnam.
+- **Products:** Cửa Cuốn (roller shutters), Cửa Kéo (sliding doors), Cửa Nhôm Kính (aluminum glass doors), and motor/accessories (phụ kiện).
+- **Customer Segments:**
+  - **KH (Khách hàng lẻ / Retail):** Homeowners and retail buyers.
+  - **ĐL (Đại lý / Dealers / Trade):** Trade partners and installers with trade pricing discounts.
+- **Core Systems Built & Maintained:**
+  - **HTP CRM (`product/htp-crm`):** FastAPI + SQLite PWA deployed at `crm.hungthanhphat.vn`. Manages leads, calculates quotes (Báo Giá with automated formulas, PDF/Excel generation, QR payments, Mai Trung Hiếu digital signature), converts quotes to orders (Đơn hàng), tracks manufacturing progress, and triggers Zalo group bot digests for workshop staff.
+  - **Sổ Thu Chi (`product/htp-thuchi`):** Daily financial book deployed at `thuchi.187-77-133-39.sslip.io`. Automatically syncs payments from CRM into daily Thu (revenue) and tracks manual Chi (expenses) with independent accountant auth.
+  - **Capture Link:** Jotform quote-request form `form.jotform.com/261988351543062` for capturing customer door requirements.
 
-## Registration / legal
+## 2. AIS-OS / AI Automation Services
 
-- **ABN:** `75 676 747 316` (registered 2026-06-23). Sole trader under Hughie's personal name (entity decision: `decisions/log.md` 2026-05-24). Use it for Hughie's client/supplier paperwork. The demo Twilio number uses an AU Mobile — Individual regulatory bundle under Hughie's legal identity; an ABN alone does not satisfy Twilio's separate Business bundle documents. Confirm Twilio's end-customer/subassignment requirements before registering production client numbers.
-- **GST:** not registered (below the $75k threshold; deferred per the entity decision).
+Personal AI Operating System and automation development infrastructure.
+- **Entity & Registration:**
+  - **ABN:** `75 676 747 316` (Sole trader under Hughie's personal name).
+  - **GST:** Not registered (below $75k threshold).
+- **Hosting & Infrastructure:**
+  - Hostinger VPS (`187.77.133.39`, hostname `Hermes`).
+  - Caddy reverse proxy managing automated ZeroSSL / Let's Encrypt TLS for HTP web applications.
+  - Hermes Agent running in Docker with OpenRouter / Telegram gateway (`@BaoBei09bot`).
 
-## Hung Thanh Phat (Parents' Company)
-
-Door installation and manufacturing business. Products: Cửa Cuốn (roller shutters), Cửa Kéo (sliding doors), Cửa Nhôm Kính (aluminum glass doors). Two customer tiers: KH (retail) and ĐL (dealers/distributors), each with different pricing.
-
-Hughie is managing growth for this company. Current tooling: a staff-facing quoting form (index.html) that generates Báo Giá (price quotes) in Google Sheets and exports to Excel. The form captures customer info, door specs, dimensions, accessories, and deposit — staff fill it out per order.
-
-Opportunities to apply AI: quoting automation, lead follow-up, order tracking, and potentially speed-to-lead for inbound inquiries.

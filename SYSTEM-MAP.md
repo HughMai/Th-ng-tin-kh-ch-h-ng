@@ -1,0 +1,170 @@
+# Enki — Master Architecture & System Map
+
+**Last updated:** 2026-11-12  
+**Welcome, AI Partner:** Read this document first. This file is the single source of truth for the entire Enki repository, its active software systems, infrastructure topology, business models, and past venture history.
+
+---
+
+## 1. Executive Summary & Ecosystem Overview
+
+**Enki** is Hughie's (Mai Trung Hiếu) central AI Operating System (AIOS), business codebase, and automation headquarters.
+
+```
+                                  ┌───────────────────────────┐
+                                  │   Hughie (Mai Trung Hiếu) │
+                                  │   Sole Trader ABN 75 676 747  │
+                                  └─────────────┬─────────────┘
+                                                │
+                 ┌──────────────────────────────┼──────────────────────────────┐
+                 ▼                              ▼                              ▼
+      [Core Business: HTP Door]       [Infrastructure & Agents]         [Ventures & Strategy]
+      • HTP CRM (crm.hungthanhphat)    • Hostinger VPS ("Hermes")       • 230 Võ Văn Kiệt Leasing
+      • Sổ Thu Chi (thuchi...)        • Standalone Caddy (ZeroSSL)     • Cần Thơ Venture Analysis
+      • Zalo Bot Sidecar (zca-js)      • Docker Containers (6 active)   • Hormozi Canon (15 books)
+      • Website (hungthanhphat.vn)    • Off-box Telegram Backups       • Past Post-Mortems
+      • Google Ads & /lp/* pages       • Hermes Agent (@BaoBei09bot)    (Speed-to-Lead, CLO-3D, QR Menu)
+```
+
+### The Three Operating Pillars:
+1. **Core Operating Business (Hưng Thành Phát - HTP Door):**  
+   Manufacturing and installation of roller shutters (cửa cuốn), sliding doors (cửa kéo), and aluminum glass doors (cửa nhôm kính) based in Cần Thơ, Vietnam. All active production software serves this business.
+2. **Infrastructure & Autonomous Agents:**  
+   Hostinger VPS (`187.77.133.39`, `Hermes`) hosting production Docker services behind Caddy reverse proxy, automated SQLite backups to Telegram, 4GB swap protection, and personal AI agents.
+3. **Strategic Ventures & Business Knowledge:**  
+   Regional expansion studies, Hormozi business frameworks, and complete records and post-mortems of past ventures (Speed-to-Lead, CLO-3D, QR Menu, VVK real estate).
+
+---
+
+## 2. Master Repository Directory Tree
+
+| Directory | Purpose | Key Files & Modules |
+|---|---|---|
+| `context/` | **Modular AI context** | `about-me.md`, `about-business.md`, `priorities.md`, `business-htp.md`, `infrastructure.md`, `ventures-history.md` |
+| `history/` | **Chronological session ledger** | `sessions.md` (detailed records of all development sessions, files touched, commits, outcomes) |
+| `product/` | **Active production software** | `htp-crm/` (CRM, pricing, quoting, Zalo bot), `htp-thuchi/` (daily cash flow book) |
+| `htp/` | **HTP digital growth & marketing** | `ads/` (Google Ads), `bang-gia/` (PDF generators), `catalog/` (`catalog-htp.pdf`), `brand/` (`logo-htp-door.png`), `plans/` |
+| `agents/` | **AI agent architectures** | `hermes/` (Telegram assistant bot), `claude-worker/`, `session-digest/`, `onboarder/` |
+| `references/` | **Knowledge bases & runbooks** | `vps-access.md`, `hermes-setup.md`, `3ms-framework.md`, `hormozi/` (15 books/playbooks) |
+| `decisions/` | **Append-only decisions log** | `log.md` (40+ architectural and strategic decisions with rationales) |
+| `tools/` | **Operational scripts & utilities** | `system_map.py` (structure fingerprint), `agy_opus.py`, `collect-env.py`, `scripts/pull-backups.ps1` |
+| `.claude/skills/` | **Custom agent skills** | `htp-agency`, `htp-review`, `quote-followup`, `content-machine`, `outreach`, `hormozi`, `taste-skill` |
+| `ventures/` | **Strategic venture analyses** | `2026-07-31-can-tho-venture-analysis.md` |
+
+---
+
+## 3. Active Production Applications Matrix
+
+| Application | Live URL | Code Location | Technology Stack | Deployment Method |
+|---|---|---|---|---|
+| **HTP CRM** | `https://crm.hungthanhphat.vn`<br>`https://crm.187-77-133-39.sslip.io` | `product/htp-crm/` | Python 3.11, FastAPI, SQLite WAL, Vanilla JS PWA | `scp` to VPS `/opt/htp-crm/` + `docker compose up -d --build` |
+| **Zalo Work Bot** | Container `htp-crm-bot` (Internal port 8100) | `product/htp-crm/zalo-bot/` | Node.js, `zca-js` (headless Zalo) | Deployed alongside CRM in `/opt/htp-crm/zalo-bot` |
+| **Sổ Thu Chi** | `https://thuchi.hungthanhphat.vn`<br>`https://thuchi.187-77-133-39.sslip.io` | `product/htp-thuchi/` | Python 3.11, FastAPI, SQLite WAL, Independent Auth | `scp` to VPS `/opt/htp-thuchi/` + `docker compose up -d --build` |
+| **HTP Website** | `https://hungthanhphat.vn` | `github.com/HughMai/Website-HTP` | Next.js 14 App Router, TypeScript, Tailwind | Vercel git push auto-deploy |
+| **Ads Landing Pages** | `/lp/cua-cuon-can-tho`<br>`/lp/cua-keo-can-tho`<br>`/lp/cua-nhom-kinh-can-tho`<br>`/lp/sua-cua-cuon-can-tho` | Website repo (`lib/lp-data.ts`, `components/lp/`) | Next.js 14, 1-field Zalo lead capture | Deployed with website |
+| **Ads Review Intake** | `https://ads.187-77-133-39.sslip.io` | VPS `/opt/ads-review` | Python script, systemd service | Container `ads-intake` on VPS |
+| **Hermes Agent** | Telegram `@BaoBei09bot` | `agents/hermes/` | Nous Research Hermes, OpenRouter/NVIDIA API | Docker container on VPS |
+
+---
+
+## 4. Hostinger VPS Infrastructure Topology
+
+```mermaid
+flowchart TD
+    subgraph Hostinger VPS [Hostinger VPS: Hermes 187.77.133.39 - 4GB RAM + 4GB Swap]
+        Caddy["Standalone Caddy Reverse Proxy<br>(container: caddy | /opt/caddy)<br>Automatic ZeroSSL / Let's Encrypt TLS"]
+        
+        subgraph caddy_shared Network
+            CRM["htp-crm-app (Port 8000)<br>FastAPI + SQLite WAL"]
+            Bot["htp-crm-bot (Port 8100)<br>Node.js zca-js headless"]
+            ThuChi["thuchi-app (Port 8000)<br>FastAPI + SQLite WAL"]
+            Reader["reader-app (Port 8000)<br>Personal PDF Audio"]
+            AdsIntake["ads-intake (Port 8080)<br>Search Term Ingestion"]
+            
+            CRM <-->|Direct API :8100| Bot
+            CRM <-->|GET /api/thu (X-Thuchi-Token)| ThuChi
+        end
+        
+        subgraph Background Operations & Backups
+            HermesAgent["hermes-agent-1<br>Personal Assistant"]
+            Cron["Daily 02:00 Cron<br>(/opt/backup-local.sh)"]
+            TelegramBackup["/opt/send-telegram-backup.sh"]
+            
+            Cron -->|VACUUM INTO| LocalBackups["/opt/backups/*.db.gz<br>(30-day retention)"]
+            Cron --> TelegramBackup
+        end
+    end
+    
+    Internet["Incoming HTTPS Traffic<br>(Port 80 / 443)"] --> Caddy
+    Caddy -->|crm.hungthanhphat.vn| CRM
+    Caddy -->|thuchi.hungthanhphat.vn| ThuChi
+    Caddy -->|reader.187-77-133-39.sslip.io| Reader
+    Caddy -->|ads.187-77-133-39.sslip.io| AdsIntake
+    
+    TelegramBackup -->|Push .db.gz Documents| TG["Telegram Bot API<br>(@BaoBei09bot -> Hughie Chat 8720641622)"]
+    LocalBackups -.->|powershell scripts/pull-backups.ps1| ColdStorage["Local Cold Storage<br>C:\Users\mth97\HTP_Backups"]
+```
+
+---
+
+## 5. End-to-End Lead & Production Data Flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer as Prospect / Homeowner
+    participant Web as hungthanhphat.vn (Vercel)
+    participant CRM as htp-crm-app (FastAPI)
+    participant Bot as htp-crm-bot (Zalo)
+    participant Group as Workshop Zalo Group
+    participant ThuChi as htp-thuchi-app (Sổ Thu Chi)
+
+    Customer->>Web: Enters Zalo phone number on hero / landing page
+    Web->>CRM: POST /api/yeu-cau (Phone, Source, Catalog=true)
+    CRM->>CRM: Create customer record (status: lead)
+    CRM->>Bot: POST /send-catalog (Phone, PDF)
+    Bot-->>Customer: Instant Zalo DM: Greeting + catalog-htp.pdf
+    CRM->>Group: Ping group: "Khách web mới: [Phone] - Đã gửi catalog"
+    Note over CRM,Group: If DM delivery fails, alert says "GỌI NGAY"
+    
+    Note over CRM: Hughie calls customer -> inputs measurements in wizard
+    CRM->>CRM: Computes Báo Giá (KH retail formulas)
+    CRM->>Customer: Sends PDF/Excel Báo Giá (Signature + VietQR)
+    
+    Customer->>CRM: Confirms order -> One-tap "Chốt"
+    CRM->>CRM: Converts to Đơn Hàng (locks Báo Giá)
+    CRM->>Group: Pings workshop item-by-item (#29.1 Cửa kéo, #29.2 Nhôm kính)
+    
+    Customer->>CRM: Transfers 30% advance deposit via VietQR
+    CRM->>CRM: Records payment against order
+    ThuChi->>CRM: GET /api/thu (syncs daily revenue)
+    ThuChi->>ThuChi: Automatically records payment in Thu ledger
+```
+
+---
+
+## 6. Fast-Lookup Guide for AI Agents
+
+| If you need to... | Go to this file / location: |
+|---|---|
+| Understand who Hughie is and his working style | [`context/about-me.md`](file:///context/about-me.md) |
+| Understand HTP Door products, door models, and quoting rules | [`context/business-htp.md`](file:///context/business-htp.md) and [`product/htp-crm/BAOGIA-PRICING-LOGIC.md`](file:///product/htp-crm/BAOGIA-PRICING-LOGIC.md) |
+| Connect to the VPS, run commands, or deploy services | [`context/infrastructure.md`](file:///context/infrastructure.md) and [`references/vps-access.md`](file:///references/vps-access.md) |
+| See past session work, commits, or feature histories | [`history/sessions.md`](file:///history/sessions.md) |
+| Understand past venture experiments (Speed-to-Lead, CLO-3D, QR Menu, VVK) | [`context/ventures-history.md`](file:///context/ventures-history.md) |
+| Review past strategic and architectural decisions | [`decisions/log.md`](file:///decisions/log.md) |
+| Pull down fresh database backups from the VPS | Run `powershell -ExecutionPolicy Bypass -File .\scripts\pull-backups.ps1` |
+| Check HTP website brand rules and warranty policies | `C:\Users\mth97\Website-HTP\CLAUDE.md` |
+| Look up Hormozi business frameworks (offers, pricing, closing, leads) | [`references/hormozi-playbook.md`](file:///references/hormozi-playbook.md) and [`references/hormozi/`](file:///references/hormozi/) |
+
+---
+
+## 7. Mandatory Protocol for Future AI Agents
+
+1. **Orientation First:** Always read this file (`SYSTEM-MAP.md`) and [`CLAUDE.md`](file:///CLAUDE.md) before writing code or executing commands.
+2. **Surgical Precision:** Touch only what is requested. Never perform broad speculative refactoring. Match existing conventions (FastAPI, SQLite WAL, vanilla JS, Tailwind).
+3. **VPS Cleanliness:** The VPS is a production environment. Always check local tests before deploying. Back up databases using `/opt/backup-local.sh` before schema or data migrations.
+4. **Session Wrap-Up Rule:** When completing a major feature, bug fix, refactor, or deployment:
+   - Append an entry to [`history/sessions.md`](file:///history/sessions.md).
+   - Update `SYSTEM-MAP.md` if directories, ports, or containers changed.
+   - If a significant strategic choice was made, record it in [`decisions/log.md`](file:///decisions/log.md).
+
