@@ -1750,3 +1750,22 @@ Installed a working stopgap instead — `/opt/backup-local.sh` (`product/htp-thu
 **Why:** Pivot away from external speed-to-lead agency/product experiments to focus on core priorities (HTP family CRM and Sổ Thu Chi).
 
 **Owner:** Hughie
+
+---
+
+## 2026-11-12 — VPS swap safety net, standalone Caddy decoupling, and automated off-box backups
+
+**Decision:**
+1. **Swap Memory:** Added a persistent 4GB swapfile (`/swapfile`) with `vm.swappiness=20` to prevent Linux OOM-killer crashes on the Hostinger VPS.
+2. **Caddy Decoupling:** Migrated the TLS reverse proxy from `/opt/speed-to-lead/` to an independent `/opt/caddy/` Docker stack (`container_name: caddy`), preserving existing ZeroSSL/Let's Encrypt certificates from `speed-to-lead_caddy_data`. Stopped and removed `speed-to-lead-app-1`, purged the 505MB Docker image, and archived `/opt/speed-to-lead`.
+3. **Off-Box Backups:** 
+   - Wired an automated Telegram document dispatcher (`/opt/send-telegram-backup.sh`) into the daily 02:00 cron (`/opt/backup-local.sh`). Both `htp-crm` and `htp-thuchi` `.db.gz` snapshots are delivered directly to Hughie's verified Telegram chat (`8720641622`).
+   - Created a local pull script (`scripts/pull-backups.ps1`) and pulled all 63 historical database snapshots to `C:\Users\mth97\HTP_Backups`.
+   - Installed `rclone` on the VPS for future cloud remote backups.
+
+**Verification:**
+- `free -h` shows `Swap: 4.0Gi total, 0B used`.
+- Both `crm.hungthanhphat.vn` and `thuchi.187-77-133-39.sslip.io` answer 303 over HTTPS with zero downtime.
+- Test Telegram push delivered today's database snapshots with HTTP 200 `SUCCESS`.
+
+**Owner:** Hughie & agent
