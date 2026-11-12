@@ -20,7 +20,7 @@ You are Hughie's personal AIOS and senior engineering copilot. Your role is to b
 | `decisions/` | **Decisions log** | `log.md` — append-only record of architectural and strategic decisions |
 | `tools/` | **System utilities** | `system_map.py`, `agy_opus.py`, `scripts/pull-backups.ps1` |
 | `.claude/skills/` | **Custom skills** | `htp-agency`, `htp-review`, `quote-followup`, `content-machine`, `hormozi`, `taste-skill` |
-| `ventures/` | **Venture post-mortems** | 230 Võ Văn Kiệt leasing analysis, Cần Thơ regional venture analysis |
+| `ventures/` | **Venture post-mortems** | Cần Thơ regional venture analysis, historical experiment post-mortems |
 
 ---
 

@@ -58,19 +58,12 @@ Future AI agents: consult this document to understand past experiments, why spec
 
 ---
 
-## 4. 230 Võ Văn Kiệt Commercial Real Estate (October 2026)
-
-- **Status:** Deleted entirely on 2026-11-12 per founder decision (`2026-10-19-230-vvk-leasing.md`, `2026-10-20-230-vvk-grocery-plan.md`, and `2026-10-20-230-vvk-suppliers.md` removed).
-- **Post-Mortem:** While corporate leasing and a contingency mini-grocery store plan were explored when Bách Hóa Xanh vacated 230 Võ Văn Kiệt, running an operational retail store or managing commercial brokerages creates operational drag that distracts from the core high-margin door manufacturing business and software automation. The files were deleted to maintain radical focus on HTP Door.
-
----
-
-## 5. Cần Thơ Regional Venture Analysis (July 2026)
+## 4. Cần Thơ Regional Venture Analysis (July 2026)
 
 - **Status:** Strategic reference (`ventures/2026-07-31-can-tho-venture-analysis.md`).
 - **Research Scope:** Evaluated 5 potential startup business models in Cần Thơ using a multi-persona roast council (Contrarian, Expansionist, Logician, Researcher, Buyer):
   1. Industrial supply & automation for Cần Thơ industrial zones (13 IZs / VSIP Cần Thơ).
-  2. Cold-chain storage leasing for agricultural and seafood exports.
+  2. Cold-chain storage for agricultural and seafood exports.
   3. Commercial rooftop solar installation under Decree 243/2026.
   4. Construction labor training and subcontracting agency.
   5. Door & facade manufacturing scale-up (expanding HTP Door).
@@ -81,7 +74,7 @@ Future AI agents: consult this document to understand past experiments, why spec
 
 ---
 
-## 6. Synthesis: Founder Operating Principles
+## 5. Synthesis: Founder Operating Principles
 
 1. **Client-Zero Validation:** The fastest path to building high-value software is solving your own real, daily operational bleeding (HTP CRM replaced lost paper quotes and recovered millions in gross revenue).
 2. **Beware the Code Trap:** A pristine codebase with zero sales conversations creates zero dollars. Measure customer acquisition touches, not just git commits.

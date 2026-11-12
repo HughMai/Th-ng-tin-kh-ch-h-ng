@@ -1772,45 +1772,6 @@ Installed a working stopgap instead — `/opt/backup-local.sh` (`product/htp-thu
 
 ---
 
-## 2026-11-12 — Live verification: automated Zalo catalog delivery confirmed working in production
-
-**Decision:** Formally log the end-to-end verification of the automated Zalo catalog delivery pipeline.
-
-**Verification Details:**
-- Tested on live production (`crm.hungthanhphat.vn` and `hungthanhphat.vn`).
-- Inbound lead phone submitted -> ingested by `POST /api/yeu-cau` -> `htp-crm-bot` dispatched `catalog-htp.pdf` and greeting directly to the prospect's Zalo DM within 90 seconds.
-- Internal touch logged on customer record (`zalo_api`), and instant alert ping dispatched to the Hưng Thành Phát workshop group without price leakage.
-- Status: Production-verified, operational.
-
-**Owner:** Hughie & agent
-
----
-
-## 2026-11-12 — Purged 230 Võ Văn Kiệt leasing and grocery documents
-
-**Decision:** Permanently delete `ventures/2026-10-19-230-vvk-leasing.md`, `ventures/2026-10-20-230-vvk-grocery-plan.md`, and `ventures/2026-10-20-230-vvk-suppliers.md`.
-
-**Why:** Operating a convenience grocery store or managing corporate real estate leasing negotiations creates substantial operational distraction and capital fragmentation. Hughie's single highest-leverage focus is scaling HTP Door (manufacturing, quoting automation, regional dealer sales) and strengthening core AIOS infrastructure.
-
-**Owner:** Hughie
-
----
-
-## 2026-11-12 — Deprecate QR Menu and establish Enki AIOS Architecture & System Map
-
-**Decision:**
-1. **QR Menu Deletion:** Permanently deleted `product/qr-menu/` (FastAPI web app, diner menu, kitchen staff board, admin panel). The architectural patterns (FastAPI + SQLite WAL + HMAC-SHA256 cookies) are already fully incorporated into `product/htp-crm`.
-2. **Master System Architecture (`SYSTEM-MAP.md`):** Created the central ecosystem map indexing all products, infrastructure, Docker services, directories, and data flows.
-3. **Working Session Ledger (`history/sessions.md`):** Constructed a comprehensive 12-session chronological ledger linking dates, objectives, files touched, commits, and deployment outcomes from April to November 2026.
-4. **Modular Context Layer (`context/`):** Created `context/business-htp.md` (HTP Door products, specs, KH/ĐL pricing, workflows), `context/infrastructure.md` (Hostinger VPS topology, Caddy proxy, backup pipelines), and `context/ventures-history.md` (complete post-mortems for Speed-to-Lead, CLO-3D, QR Menu, 230 Võ Văn Kiệt leasing, and Cần Thơ economic analysis).
-5. **Session Wrap-Up Rule:** Updated `CLAUDE.md` requiring all future AI sessions to reference `SYSTEM-MAP.md` and log completed work to `history/sessions.md`.
-
-**Why:** Ensure future AI agents instantly understand Hughie's ecosystem, business models, technical patterns, and historical context without wasting time rediscovering access or repeating previously tested work.
-
-**Owner:** Hughie & agent
-
----
-
 ## 2026-11-12 — Deprecate and remove speed-to-lead product
 
 **Decision:** Completely remove the speed-to-lead product and its supporting collateral from the repository.
@@ -1864,23 +1825,13 @@ Installed a working stopgap instead — `/opt/backup-local.sh` (`product/htp-thu
 
 ---
 
-## 2026-11-12 — Purged 230 Võ Văn Kiệt leasing and grocery documents
-
-**Decision:** Permanently delete `ventures/2026-10-19-230-vvk-leasing.md`, `ventures/2026-10-20-230-vvk-grocery-plan.md`, and `ventures/2026-10-20-230-vvk-suppliers.md`.
-
-**Why:** Operating a convenience grocery store or managing corporate real estate leasing negotiations creates substantial operational distraction and capital fragmentation. Hughie's single highest-leverage focus is scaling HTP Door (manufacturing, quoting automation, regional dealer sales) and strengthening core AIOS infrastructure.
-
-**Owner:** Hughie
-
----
-
 ## 2026-11-12 — Deprecate QR Menu and establish Enki AIOS Architecture & System Map
 
 **Decision:**
 1. **QR Menu Deletion:** Permanently deleted `product/qr-menu/` (FastAPI web app, diner menu, kitchen staff board, admin panel). The architectural patterns (FastAPI + SQLite WAL + HMAC-SHA256 cookies) are already fully incorporated into `product/htp-crm`.
 2. **Master System Architecture (`SYSTEM-MAP.md`):** Created the central ecosystem map indexing all products, infrastructure, Docker services, directories, and data flows.
 3. **Working Session Ledger (`history/sessions.md`):** Constructed a comprehensive 12-session chronological ledger linking dates, objectives, files touched, commits, and deployment outcomes from April to November 2026.
-4. **Modular Context Layer (`context/`):** Created `context/business-htp.md` (HTP Door products, specs, KH/ĐL pricing, workflows), `context/infrastructure.md` (Hostinger VPS topology, Caddy proxy, backup pipelines), and `context/ventures-history.md` (complete post-mortems for Speed-to-Lead, CLO-3D, QR Menu, 230 Võ Văn Kiệt leasing, and Cần Thơ economic analysis).
+4. **Modular Context Layer (`context/`):** Created `context/business-htp.md` (HTP Door products, specs, KH/ĐL pricing, workflows), `context/infrastructure.md` (Hostinger VPS topology, Caddy proxy, backup pipelines), and `context/ventures-history.md` (complete post-mortems for Speed-to-Lead, CLO-3D, QR Menu, and Cần Thơ economic analysis).
 5. **Session Wrap-Up Rule:** Updated `CLAUDE.md` requiring all future AI sessions to reference `SYSTEM-MAP.md` and log completed work to `history/sessions.md`.
 
 **Why:** Ensure future AI agents instantly understand Hughie's ecosystem, business models, technical patterns, and historical context without wasting time rediscovering access or repeating previously tested work.

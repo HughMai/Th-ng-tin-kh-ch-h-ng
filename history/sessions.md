@@ -18,7 +18,7 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 - **#infra**: Hostinger VPS (`187.77.133.39`), Caddy TLS reverse proxy, Docker, SQLite backups, SSH keys.
 - **#speed-to-lead**: Australian trades speed-to-lead product (deprecated 2026-11-12).
 - **#qr-menu**: Restaurant QR ordering system (deprecated & deleted 2026-11-12).
-- **#ventures**: Real estate (230 Võ Văn Kiệt leasing), Cần Thơ economic analysis, Sợi Fashion / CLO-3D.
+- **#ventures**: Cần Thơ regional economic analysis, past experiment post-mortems.
 - **#hermes**: Personal AIOS assistant on Telegram (`@BaoBei09bot`), Nous Research Hermes container.
 - **#seo-ads**: Google Ads campaigns, `/lp/*` landing pages, Google Business Profile review bot.
 
@@ -160,15 +160,14 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 
 ---
 
-## Session 9: 2026-07-31 — 2026-10-20 | Ventures & Economic Analysis
+## Session 9: 2026-07-31 | Cần Thơ Regional Venture Analysis
 - **Tags:** `#ventures`
 - **Objective:** Research and evaluate regional business dynamics in Cần Thơ.
 - **What Was Built / Changed:**
   - Conducted deep Cần Thơ economic and venture analysis (`ventures/2026-07-31-can-tho-venture-analysis.md`) evaluating 5 business models against local industrial growth, cold chain shortages, and solar regulations.
-  - Analyzed and subsequently pruned 230 Võ Văn Kiệt leasing/grocery documents to eliminate distraction from core business operations.
 - **Key Decisions:**
   - Focus capital, attention, and technical energy 100% on HTP Door automation and regional market share.
-- **Outcome / Learning:** Realized that high-margin family door manufacturing with software automation yields significantly higher ROI than fragmented retail leasing or new ventures.
+- **Outcome / Learning:** Realized that high-margin family door manufacturing with software automation yields significantly higher ROI than fragmented retail ideas or unrelated ventures.
 
 ---
 
@@ -205,7 +204,7 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
     - Purged `product/speed-to-lead-demo/` (44 files), Wollongong electrician audits, and scraper tools (`f61b98c`).
     - Deleted `product/qr-menu/` entirely (FastAPI app, admin panel, seed scripts).
     - Consolidated CLO-3D assets into external directory `C:\Users\mth97\CLO-3D/` and updated `.claude.json`.
-    - Purged 230 Võ Văn Kiệt leasing and grocery documents to maintain radical focus on HTP Door.
+    - Pruned non-core venture documents to maintain radical focus on HTP Door.
   - **VPS Hardening:**
     - Added 4GB persistent swap on VPS (`/swapfile`, `swappiness=20`) to eliminate OOM risks.
     - Decoupled Caddy TLS reverse proxy into standalone `/opt/caddy` Docker stack, removing legacy speed-to-lead containers.
@@ -224,7 +223,7 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 - **Key Decisions:**
   - `2026-11-12`: Deprecate speed-to-lead and QR menu to focus 100% on HTP Door operations and financial stability.
   - `2026-11-12`: Decouple Caddy reverse proxy and wire off-box Telegram backups to secure business data.
-  - `2026-11-12`: Verify live Zalo catalog delivery and purge non-core venture documents (230 VVK).
+  - `2026-11-12`: Verify live Zalo catalog delivery and focus entirely on core operations.
 - **Commits:** `f61b98c`, `9555371`, `87e8441`, `08fdbb8`, `873ff98`.
 - **Outcome / Learning:** Enki is transformed into a clean, indexed, self-documenting AI Operating System with rock-solid VPS infrastructure.
 

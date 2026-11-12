@@ -18,11 +18,11 @@
                  ┌──────────────────────────────┼──────────────────────────────┐
                  ▼                              ▼                              ▼
       [Core Business: HTP Door]       [Infrastructure & Agents]         [Ventures & Strategy]
-      • HTP CRM (crm.hungthanhphat)    • Hostinger VPS ("Hermes")       • 230 Võ Văn Kiệt Leasing
-      • Sổ Thu Chi (thuchi...)        • Standalone Caddy (ZeroSSL)     • Cần Thơ Venture Analysis
-      • Zalo Bot Sidecar (zca-js)      • Docker Containers (6 active)   • Hormozi Canon (15 books)
-      • Website (hungthanhphat.vn)    • Off-box Telegram Backups       • Past Post-Mortems
-      • Google Ads & /lp/* pages       • Hermes Agent (@BaoBei09bot)    (Speed-to-Lead, CLO-3D, QR Menu)
+      • HTP CRM (crm.hungthanhphat)    • Hostinger VPS ("Hermes")       • Cần Thơ Venture Analysis
+      • Sổ Thu Chi (thuchi...)        • Standalone Caddy (ZeroSSL)     • Hormozi Canon (15 books)
+      • Zalo Bot Sidecar (zca-js)      • Docker Containers (6 active)   • Strategic Post-Mortems
+      • Website (hungthanhphat.vn)    • Off-box Telegram Backups       (Speed-to-Lead, CLO-3D, QR Menu)
+      • Google Ads & /lp/* pages       • Hermes Agent (@BaoBei09bot)    
 ```
 
 ### The Three Operating Pillars:
@@ -31,7 +31,7 @@
 2. **Infrastructure & Autonomous Agents:**  
    Hostinger VPS (`187.77.133.39`, `Hermes`) hosting production Docker services behind Caddy reverse proxy, automated SQLite backups to Telegram, 4GB swap protection, and personal AI agents.
 3. **Strategic Ventures & Business Knowledge:**  
-   Regional expansion studies, Hormozi business frameworks, and complete records and post-mortems of past ventures (Speed-to-Lead, CLO-3D, QR Menu, VVK real estate).
+   Regional expansion studies, Hormozi business frameworks, and complete records and post-mortems of past ventures (Speed-to-Lead, CLO-3D, QR Menu).
 
 ---
 
@@ -150,7 +150,7 @@ sequenceDiagram
 | Understand HTP Door products, door models, and quoting rules | [`context/business-htp.md`](file:///context/business-htp.md) and [`product/htp-crm/BAOGIA-PRICING-LOGIC.md`](file:///product/htp-crm/BAOGIA-PRICING-LOGIC.md) |
 | Connect to the VPS, run commands, or deploy services | [`context/infrastructure.md`](file:///context/infrastructure.md) and [`references/vps-access.md`](file:///references/vps-access.md) |
 | See past session work, commits, or feature histories | [`history/sessions.md`](file:///history/sessions.md) |
-| Understand past venture experiments (Speed-to-Lead, CLO-3D, QR Menu, VVK) | [`context/ventures-history.md`](file:///context/ventures-history.md) |
+| Understand past venture experiments (Speed-to-Lead, CLO-3D, QR Menu) | [`context/ventures-history.md`](file:///context/ventures-history.md) |
 | Review past strategic and architectural decisions | [`decisions/log.md`](file:///decisions/log.md) |
 | Pull down fresh database backups from the VPS | Run `powershell -ExecutionPolicy Bypass -File .\scripts\pull-backups.ps1` |
 | Check HTP website brand rules and warranty policies | `C:\Users\mth97\Website-HTP\CLAUDE.md` |
