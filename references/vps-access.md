@@ -154,7 +154,7 @@ ssh root@187.77.133.39 'cd /opt/htp-thuchi && docker compose up -d --build'
 - `START_DATE=2026-07-23` hides CRM money-in from before launch (those months have
   Thu but no Chi recorded, so they'd read as pure profit).
 
-## Backups (added 2026-07-23 — there were NONE before)
+## Backups (Automated On-Box & Off-Box via Telegram)
 
 `/opt/backup-local.sh`, daily 02:00 via `/etc/cron.d/htp-backup`. Snapshots **both**
 `htp.db` and `thuchi.db` (SQLite `VACUUM INTO`, WAL-safe) gzipped into `/opt/backups`,
@@ -164,10 +164,16 @@ ssh root@187.77.133.39 'cd /opt/htp-thuchi && docker compose up -d --build'
 ls -lh /opt/backups && tail /var/log/htp-backup.log      # check it's running
 ```
 
-> ⚠️ **On-box only.** Protects against app bugs and bad writes, **not** loss of the VPS.
-> The off-box half (`/opt/htp-crm/scripts/backup.sh` → Google Drive via rclone) is
-> **still not set up** — it needs an authorised rclone remote. Until then a dead box
-> means a dead customer book and a dead money book.
+### Off-Box Telegram Dispatcher (`/opt/send-telegram-backup.sh`)
+Immediately after local snapshotting, `/opt/backup-local.sh` calls `/opt/send-telegram-backup.sh`,
+which sends both `.db.gz` files directly as documents to Hughie's private Telegram chat
+(`chat_id: 8720641622` via bot `@BaoBei09bot`).
+
+### Local Cold Storage Pull
+To pull all database snapshots from the VPS to the local Windows machine (`C:\Users\mth97\HTP_Backups`):
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\pull-backups.ps1
+```
 
 ## Safety notes
 - Default to **read-only** commands. Confirm with Hughie before editing config or restarting.
