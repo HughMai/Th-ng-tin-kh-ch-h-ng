@@ -296,9 +296,6 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .inv-sheet{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
  padding:var(--sp-4);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;
  -webkit-print-color-adjust:exact;print-color-adjust:exact}
-.inv-qr{margin:0;flex:0 0 auto;text-align:center;width:112px}
-.inv-qr img{display:block;width:112px;height:112px}
-.inv-qr figcaption{font-size:11px;font-weight:700;color:var(--brand);line-height:1.25;margin-top:2px}
 .inv-title{text-align:center;font-size:var(--fs-2xl);font-weight:700;color:var(--brand);
  letter-spacing:.04em;margin:var(--sp-3) 0}
 .inv-meta{display:grid;grid-template-columns:1fr;gap:2px var(--sp-4);line-height:1.6}
@@ -319,9 +316,6 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .inv-sum .inv-total th,.inv-sum .inv-total td{color:var(--danger-text);font-size:var(--fs-base)}
 .inv-sum .inv-due th,.inv-sum .inv-due td{color:var(--brand)}
 .inv-words{text-align:right;font-style:italic;font-size:var(--fs-xs);margin-top:var(--sp-2)}
-.inv-bank{flex:1 1 260px;font-size:var(--fs-xs);line-height:1.65}
-.inv-bank-h{font-weight:700;color:var(--brand);font-size:var(--fs-sm);margin-bottom:2px}
-.inv-paid{font-weight:700;color:var(--ok-text)}
 .inv-sign-hint{font-size:var(--fs-xs);font-style:italic;color:var(--ink-faint)}
 .inv-sign-name{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-weight:700}
 .inv-sign-img{display:block;max-width:100%;height:auto;margin-bottom:4px}
@@ -340,11 +334,10 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
  text-align:center;color:var(--ink-muted);font-size:var(--fs-xs);line-height:1.5}
 /* Địa chỉ + Hotline share a line on A4; each still wraps whole on a phone. */
 .bn-contact>div{display:inline-block;margin:0 .6em}
-/* Amounts right, VietQR + chuyển khoản left; wrapped on a phone, the amounts stay on top. */
+/* Amounts on the right edge. */
 .bn-money{display:flex;flex-direction:row-reverse;flex-wrap:wrap;justify-content:space-between;
  align-items:center;gap:var(--sp-3) var(--sp-4);margin-top:var(--sp-3)}
 .bn-money .inv-sum{margin:0}
-.bn-pay{flex:1 1 300px;display:flex;align-items:center;gap:var(--sp-3)}
 .bn-fill{display:inline-block;width:9em;height:1em;border-bottom:1px dotted var(--ink-muted)}
 /* 2×2 grid so the date line always sits centred over "Người viết biên nhận". */
 .bn-sign{display:grid;grid-template-columns:repeat(2,minmax(0,220px));justify-content:space-between;

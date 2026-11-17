@@ -4,10 +4,9 @@ Paper-book header (logo, CÔNG TY TNHH SX - TM - DV, BẢO HÀNH 01 NĂM) with t
 current hotline; Số is the báo giá number and Ngày nhận the báo giá's date,
 either side of chốt; Ngày giao prints blank to fill in by hand; Đặt trước /
 Còn lại come from the cọc on record and stay empty boxes until there is one;
-the VietQR asks for what's still owed, and the signer signs Người viết biên
-nhận. After chốt the báo giá route hands over to the đơn hàng — the live
-record. The shop's chuyển khoản account is the same on biên nhận, hóa đơn and
-báo giá.
+the signer signs Người viết biên nhận. After chốt the báo giá route hands
+over to the đơn hàng — the live record. No VietQR or thông tin chuyển khoản on
+biên nhận, hóa đơn or báo giá.
 
 Runs against a throwaway temp SQLite DB — never touches data/htp.db.
 
@@ -67,7 +66,7 @@ print("2. biên nhận carries the báo giá's khách, hạng mục, phụ kiệ
 
 # ---- paper-book header: logo, company block, current hotline --------------------
 for needle in ('src="/static/logo-htp-door.webp"', "CÔNG TY TNHH SX - TM - DV", "HƯNG THÀNH PHÁT",
-               "Chuyên sản xuất và Cung cấp Linh kiện:", "Cửa Cuốn - Cửa Kéo Đài Loan",
+               "Chuyên sản xuất và Cung cấp Linh kiện:", "Cửa cuốn, cửa kéo Đài Loan, cửa nhôm kính",
                "BẢO HÀNH 01 NĂM", "Hotline: 0963 021 639 | 0913 574 077", app.COMPANY["address"]):
     assert needle in html, f"biên nhận header missing {needle!r}"
 r = client.get("/static/logo-htp-door.webp")
@@ -79,12 +78,11 @@ assert "Giá chưa bao gồm thuế VAT" in html and "Thuế VAT (10%)" not in h
 # ---- no cọc yet: Đặt trước 0đ, Còn lại the whole amount — always filled in --------
 assert f"<th>Đặt trước:</th><td>{views.fmt_vnd(0)}</td>" in html
 assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(q['value_vnd'])}</td>" in html
-# ...and the QR asks for the whole amount
-memo = f"{so.replace('-', '')} {phone}"
-for needle in ('alt="Mã QR chuyển khoản"', "THÔNG TIN CHUYỂN KHOẢN", "1026903004",
-               "MAI TRUNG HIẾU", f"<b>Số tiền:</b> {views.fmt_vnd(q['value_vnd'])}", memo):
-    assert needle in html, f"chuyển khoản block missing {needle!r}"
-print("4. không VAT note, Đặt trước 0đ / Còn lại filled, QR for the full amount OK")
+# ...and no QR / chuyển khoản block
+_NO_PAY = ("Mã QR chuyển khoản", "THÔNG TIN CHUYỂN KHOẢN", "Nội dung CK", "1026903004")
+for needle in _NO_PAY:
+    assert needle not in html, f"biên nhận must not carry {needle!r}"
+print("4. không VAT note, Đặt trước 0đ / Còn lại filled, no QR / chuyển khoản OK")
 
 # ---- the signer signs Người viết biên nhận ------------------------------------------
 assert f'{app.COMPANY["signer"]}</div></div>' in html, "signer's name under Người viết biên nhận"
@@ -98,8 +96,7 @@ html = client.get(f"/bao-gia/{qid}/bien-nhan").text
 assert f"<th>Đặt trước:</th><td>{views.fmt_vnd(4_000_000)}</td>" in html
 con_lai = q["value_vnd"] - 4_000_000
 assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(con_lai)}</td>" in html
-assert f"<b>Còn lại:</b> {views.fmt_vnd(con_lai)}" in html, "QR asks for what's left"
-print("6. cọc fills Đặt trước / Còn lại, QR asks for the rest OK")
+print("6. cọc fills Đặt trước / Còn lại OK")
 
 # ---- VAT ticked: tax row in, and Còn lại counts it --------------------------------
 client.post(f"/bao-gia/{qid}/vat", data={"apply_vat": "1"}, follow_redirects=False)
@@ -110,15 +107,16 @@ assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(tong_tien - 4_000_000)}</td>" in
 assert f'href="/bao-gia/{qid}/bien-nhan"' in client.get(f"/bao-gia/{qid}").text
 print("7. VAT row + VAT-inclusive Còn lại, button on the báo giá OK")
 
-# ---- the same account on the báo giá Excel and the hóa đơn -------------------------
+# ---- báo giá Excel: same header, no QR / chuyển khoản ------------------------------
 wb = load_workbook(io.BytesIO(client.get(f"/bao-gia/{qid}/xuat").content))
 cells = " ".join(str(c.value) for row in wb.active.iter_rows() for c in row if c.value)
-assert "1026903004" in cells and "MAI TRUNG HIẾU" in cells, "báo giá must show the new account"
+for needle in ("THÔNG TIN CHUYỂN KHOẢN", "Nội dung CK", "1026903004", "Quét mã"):
+    assert needle not in cells, f"báo giá must not carry {needle!r}"
 assert "Hotline: 0963 021 639 | 0913 574 077" in cells, "báo giá must show the current hotline"
 for line in baogia.PAPER_HEADER:
     assert line in cells, f"báo giá header missing {line!r}"
 has_sig = bool(baogia._signature_png(app.COMPANY.get("signature") or ""))
-assert len(wb.active._images) == 2 + has_sig, "báo giá carries the logo + VietQR (+ signature)"
+assert len(wb.active._images) == 1 + has_sig, "báo giá carries the logo (+ signature), no VietQR"
 
 # ---- chốt: the báo giá hands over to the đơn hàng, same Số and Ngày nhận ---------
 oid = store.create_order_from_quote(qid)
@@ -131,20 +129,20 @@ assert f"<th>Đặt trước:</th><td>{views.fmt_vnd(5_000_000)}</td>" in html, 
 assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(tong_tien - 5_000_000)}</td>" in html
 assert f'href="/don-hang/{oid}/bien-nhan"' in client.get(f"/don-hang/{oid}").text
 hoa_don = client.get(f"/don-hang/{oid}/hoa-don").text
-assert "1026903004" in hoa_don and "MAI TRUNG HIẾU" in hoa_don, "hóa đơn must show the new account"
+for needle in _NO_PAY:
+    assert needle not in hoa_don, f"hóa đơn must not carry {needle!r}"
 assert "Hotline: 0963 021 639 | 0913 574 077" in hoa_don, "hóa đơn must show the current hotline"
 for needle in ('src="/static/logo-htp-door.webp"', *baogia.PAPER_HEADER, "KHÁCH HÀNG",
                "NGƯỜI LẬP HÓA ĐƠN", 'class="bn-money"'):
     assert needle in hoa_don, f"hóa đơn must carry the biên nhận design: {needle!r}"
 print("8. after chốt: Số / Ngày nhận kept, every payment counted; "
-      "account + hotline on báo giá and hóa đơn OK")
+      "hotline on báo giá and hóa đơn, no chuyển khoản OK")
 
-# ---- paid in full: no QR, the block says so -----------------------------------------
+# ---- paid in full: Còn lại 0đ ----------------------------------------------------------
 store.add_order_payment(oid, "thanh_toan", tong_tien - 5_000_000)
 html = client.get(f"/don-hang/{oid}/bien-nhan").text
-assert 'alt="Mã QR chuyển khoản"' not in html and "Đã thanh toán đủ" in html
 assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(0)}</td>" in html
-print("9. paid in full drops the QR OK")
+print("9. paid in full: Còn lại 0đ OK")
 
 # ---- nothing to print -> 400 like the Excel export; unknown ids -> 404 -----------
 empty = store.create_quote_header(cid)

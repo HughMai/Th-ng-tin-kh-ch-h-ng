@@ -18,8 +18,6 @@ import unicodedata
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-import qrcode
-from qrcode.image.pil import PilImage
 from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
@@ -41,8 +39,8 @@ _TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 # The family's paper receipt-book header, word for word. One header for every
 # document the khách gets: biên nhận, hóa đơn (views._doc_head) and this sheet.
 PAPER_HEADER = ("CÔNG TY TNHH SX - TM - DV", "HƯNG THÀNH PHÁT",
-                "Chuyên sản xuất và Cung cấp Linh kiện:", "Cửa Cuốn - Cửa Kéo Đài Loan",
-                "BẢO HÀNH 01 NĂM")
+                "Chuyên sản xuất và Cung cấp Linh kiện:",
+                "Cửa cuốn, cửa kéo Đài Loan, cửa nhôm kính", "BẢO HÀNH 01 NĂM")
 _LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "logo-htp-door.webp")
 
 
@@ -82,7 +80,7 @@ _VND = '#,##0" ₫"'
 # Explicit line breaks so the two long headers split at the unit, not mid-word.
 _HEADERS = ["STT", "Nội dung", "Kích thước\n(m)", "SL", "Diện tích\n(m²)",
             "Đơn giá", "Thành tiền", "Ghi chú"]
-_INFO_H = 22  # company-info line height (12pt text) — also sets the QR's room
+_INFO_H = 22  # company-info line height (12pt text)
 
 
 def _lines(text, width_units: float, size: float = 14) -> int:
@@ -102,7 +100,6 @@ def _row_h(lines: int, size: float = 14) -> float:
     return max(24, round(lines * size * 1.3 + 6))
 _HIEU_LUC = "15 ngày"  # quote validity shown in the customer block
 _SZ = 14  # base body size; table cells and customer fields
-_DEPOSIT_PCT = 0.30  # keep in step with the "Tạm ứng 30%" payment term below
 
 _DIGITS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
 _SCALE = ["", "nghìn", "triệu"]  # within one 'tỷ' block (10^0 / 10^3 / 10^6)
@@ -226,64 +223,6 @@ def _dim(m: float) -> str:
     return f"{m:g}"
 
 
-def _tlv(tag: str, value: str) -> str:
-    """EMVCo tag-length-value chunk: 2-char tag + 2-digit length + value."""
-    return f"{tag}{len(value):02d}{value}"
-
-
-def _crc16(s: str) -> str:
-    """CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection/final xor) —
-    the checksum NAPAS requires as the closing field of a VietQR payload. A wrong
-    CRC makes every banking app reject the code, so this is covered by a known
-    test vector: crc16('123456789') == '29B1'."""
-    crc = 0xFFFF
-    for byte in s.encode("utf-8"):
-        crc ^= byte << 8
-        for _ in range(8):
-            crc = ((crc << 1) ^ 0x1021) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
-    return f"{crc:04X}"
-
-
-def vietqr_payload(bank_bin: str, account: str, amount: int, info: str) -> str:
-    """A dynamic VietQR (NAPAS 247) string — scannable by any Vietnamese banking
-    app, with the amount and transfer memo pre-filled.
-
-    ``bank_bin`` is the NAPAS bank code (Vietcombank = 970436), ``account`` the
-    real account number (bank nicknames/aliases are not part of the standard and
-    will not resolve), ``amount`` is đồng, ``info`` the memo — ASCII only, since
-    banks mangle Vietnamese diacritics in the transfer description.
-    """
-    beneficiary = _tlv("00", bank_bin) + _tlv("01", account)
-    merchant = (_tlv("00", "A000000727")      # NAPAS GUID
-                + _tlv("01", beneficiary)
-                + _tlv("02", "QRIBFTTA"))     # transfer to account number
-    body = (_tlv("00", "01")                  # payload format indicator
-            + _tlv("01", "12")                # 12 = dynamic (carries an amount)
-            + _tlv("38", merchant)
-            + _tlv("53", "704")               # VND
-            + _tlv("54", str(int(amount)))
-            + _tlv("58", "VN")
-            + _tlv("62", _tlv("08", info)))   # 62-08 = purpose of transaction
-    return body + "6304" + _crc16(body + "6304")
-
-
-def _qr_png(payload: str) -> io.BytesIO:
-    """VietQR payload -> PNG bytes, ready to drop into the sheet. The Pillow
-    factory is pinned explicitly: qrcode silently falls back to a pure-python
-    backend when it can't import Pillow, and that one takes no ``format``."""
-    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=1)
-    qr.add_data(payload)
-    qr.make(fit=True)
-    buf = io.BytesIO()
-    img = qr.make_image(image_factory=PilImage, fill_color="black", back_color="white")
-    # qrcode hands back a 1-bit ("mode 1") image. Some mobile PNG decoders skip
-    # bit-depth-1 files without erroring, leaving a blank gap where the QR should
-    # be. RGB costs ~600 bytes and decodes everywhere.
-    img.get_image().convert("RGB").save(buf, format="PNG")
-    buf.seek(0)
-    return buf
-
-
 def _signature_png(path: str, max_w: int = 200, max_h: int = 104):
     """Signature image -> (PNG buffer, display w, display h), trimmed to the ink
     and fitted inside max_w × max_h px. None when unset or missing — the báo
@@ -341,8 +280,7 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
 
     # ── Company header: the paper book's, as on the biên nhận / hóa đơn ──
     # Logo in A–B beside PAPER_HEADER (centred across C–H), then a rule and the
-    # contact lines centred across the sheet. The VietQR moved down beside the
-    # thông tin chuyển khoản, where the biên nhận / hóa đơn carry theirs.
+    # contact lines centred across the sheet.
     hdr = ((12, True, False, 18), (22, True, False, 30), (12, False, True, 18),
            (13, True, False, 20), (12, True, False, 18))  # size, bold, italic, height pt
     for r, (text, (size, bold, italic, height)) in enumerate(zip(PAPER_HEADER, hdr), start=1):
@@ -404,7 +342,7 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
     cust_name = quote.get("customer_name") or customer.get("name") or "—"
     phone = quote.get("phone") or customer.get("phone") or "—"
     # Customer on the left edge, document refs flush to the right edge — the
-    # same right edge as the table and the QR above — so the block mirrors.
+    # same right edge as the table — so the block mirrors.
     field(row, "Kính gửi:", cust_name.upper(), first=1, last=4)
     field(row, "Số báo giá:", so, first=5, last=8, align="right"); row += 1
     field(row, "Địa chỉ:", customer.get("address") or "—", first=1, last=4)
@@ -543,8 +481,8 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
     for line in (
         "- Chất lượng: Sai vật tư đã cam kết, HTP bồi thường 100% giá trị hợp đồng. Có CO/CQ rõ ràng.",
         "- Thanh toán: Đặt cọc 30%, lắp đặt xong mới thanh toán.",
-        "- Bảo hành: Sản phẩm được bảo hành chính hãng [XX] tháng kể từ ngày bàn giao.",
-        "- Lắp đặt: Có mặt khảo sát trong ngày. Lắp đặt xong, chạy thử, nghiệm thu hài lòng mới thanh toán.",
+        "- Bảo hành: Sản phẩm được bảo hành chính hãng 12 tháng kể từ ngày bàn giao.",
+        "- Lắp đặt: Có mặt khảo sát trong ngày. Nghiệm thu mới thanh toán.",
     ):
         # The longest term runs 98 chars — one line at 12pt across the 136-unit
         # band; the height still follows the estimate in case terms grow.
@@ -555,9 +493,6 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
     # Sits bottom-right like the wet-signed paper báo giá: title, "ký ghi rõ
     # họ tên", blank height for the signature and stamp, then the signer name.
     spacer(row); row += 1
-    # Bank details fill columns A–E across these same rows (written further down,
-    # with the QR, since both need the final total).
-    pay_row = row
     band(row, "NGƯỜI BÁO GIÁ", size=_SZ, bold=True, color=_INK, align="center",
          first=6, last=8, height=21); row += 1
     band(row, "(Ký, ghi rõ họ tên)", size=11, italic=True, color=_GREY,
@@ -586,67 +521,6 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
     row += 3
     band(row, company.get("signer") or "", size=_SZ, bold=True, color=_INK,
          align="center", first=6, last=8, height=21); row += 1
-
-    # ── VietQR: scan-to-pay the 30% deposit ──────────────────────────────
-    # In A–B beside the thông tin chuyển khoản (C–E) and the signature (F–H),
-    # as on the biên nhận / hóa đơn — the header now holds the logo. Skipped
-    # when the bank isn't configured or the quote totals nothing.
-    deposit = round(tong_tien * _DEPOSIT_PCT)
-    if company.get("bank_account") and deposit > 0:
-        digits = "".join(c for c in str(phone) if c.isdigit())
-        memo = f"{digits} chuyen tien".strip()
-
-        # The typed-out twin of the QR, in C–E beside the signature block. These
-        # details used to be left off on purpose — "the QR already carries them"
-        # — but the QR is a *floating image*, and Google Sheets mobile and Zalo's
-        # in-app file preview drop floating images entirely. A customer reading
-        # the báo giá on a phone was left with no account number at all. Plain
-        # cells render in every viewer, so payment never depends on the QR.
-        pay_lines = [(lab, val) for lab, val in (
-            ("Ngân hàng:", company.get("bank_name") or ""),
-            ("Số tài khoản:", company["bank_account"]),
-            ("Chủ tài khoản:", (company.get("bank_holder") or "").upper()),
-            (f"Tạm ứng {int(_DEPOSIT_PCT * 100)}%:",
-             f"{deposit:,.0f} ₫".replace(",", ".")),
-            ("Nội dung CK:", memo),
-        ) if val]
-        # 12pt heading over 12pt lines — the same size as the CAM KẾT terms
-        # above; the account number is read and typed by hand, so it must stay
-        # legible at the ~80% print scale. height stays 21: these rows are shared
-        # with the signature block on the right, and band() would otherwise
-        # shrink its title row.
-        band(pay_row, "THÔNG TIN CHUYỂN KHOẢN", size=12, bold=True, color=_NAVY,
-             first=3, last=5, height=21)
-        for i, (label, value) in enumerate(pay_lines, start=1):
-            field(pay_row + i, label, value, first=3, last=5, size=12)
-            # C–E holds ~30 chars at 12pt in Excel; field()'s estimate is tuned
-            # for the wider customer block and keeps "Nội dung CK: … chuyen
-            # tien" on one line, clipping its wrapped tail.
-            if len(f"{label} {value}") > 30:
-                ws.row_dimensions[pay_row + i].height = max(
-                    ws.row_dimensions[pay_row + i].height or 0, 34)
-
-        # The code fills the rows above the last pay line (title + 4 lines, at
-        # their final heights — points, so ×4/3 for px) and sits centred in
-        # A–B; its caption takes B on the last line, under the code.
-        qr_rows = range(pay_row, pay_row + len(pay_lines))
-        rows_px = sum((ws.row_dimensions[r].height or 15) for r in qr_rows) * 4 / 3
-        a_b_px = sum(_COL_WIDTHS[c] * 7 + 5 for c in "AB")
-        qr_px = int(min(150, rows_px - 8))
-        img = XLImage(_qr_png(vietqr_payload(company.get("bank_bin") or "",
-                                             company["bank_account"], deposit, memo)))
-        img.width = img.height = qr_px
-        img.anchor = OneCellAnchor(
-            _from=AnchorMarker(col=0, colOff=pixels_to_EMU((a_b_px - qr_px) // 2),
-                               row=pay_row - 1, rowOff=pixels_to_EMU(4)),
-            ext=XDRPositiveSize2D(pixels_to_EMU(qr_px), pixels_to_EMU(qr_px)))
-        ws.add_image(img)
-        ws.merge_cells(start_row=pay_row + len(pay_lines), start_column=1,
-                       end_row=pay_row + len(pay_lines), end_column=2)
-        cap = ws.cell(row=pay_row + len(pay_lines), column=1,
-                      value=f"Quét mã thanh toán · Tạm ứng {int(_DEPOSIT_PCT * 100)}%")
-        cap.font = Font(name=_FONT, size=11, bold=True, color=_NAVY)
-        cap.alignment = Alignment(horizontal="center", vertical="center")
 
     # ── Print setup: one A4 page ─────────────────────────────────────────
     # Without this, Excel prints with its default page setup and the 8 columns

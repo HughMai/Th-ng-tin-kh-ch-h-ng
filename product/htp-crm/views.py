@@ -2767,39 +2767,6 @@ def _inv_sections(items: list) -> str:
     return "".join(sections)
 
 
-def _inv_payment(company: dict, con_lai: int, paid: int, memo: str) -> tuple[str, str]:
-    """(VietQR figure, THÔNG TIN CHUYỂN KHOẢN block) asking for ``con_lai`` —
-    shared by the hóa đơn and the biên nhận. The typed block is the QR's twin,
-    since some viewers drop images (same reasoning as the báo giá xlsx). Both
-    are empty without a bank account; paid in full, the QR goes and the block
-    says so."""
-    if not company.get("bank_account"):
-        return "", ""
-
-    def field(label, value):
-        return f'<div><b>{label}</b> {esc(value)}</div>' if value else ""
-    qr = ""
-    if con_lai > 0:
-        png = baogia._qr_png(baogia.vietqr_payload(company.get("bank_bin") or "",
-                                                   company["bank_account"], con_lai, memo))
-        # Explicit break: left to wrap in the 112px caption it split as
-        # "Quét mã thanh toán / — còn lại", a dash opening the second line.
-        cap = "Quét mã thanh toán<br>phần còn lại" if paid else "Quét mã thanh toán"
-        qr = (f'<figure class="inv-qr"><img alt="Mã QR chuyển khoản" width="112" height="112" '
-              f'src="data:image/png;base64,{base64.b64encode(png.getvalue()).decode()}">'
-              f'<figcaption>{cap}</figcaption></figure>')
-        amount_lines = (field("Còn lại:" if paid else "Số tiền:", fmt_vnd(con_lai))
-                        + field("Nội dung CK:", memo))
-    else:
-        amount_lines = '<div class="inv-paid">Đã thanh toán đủ</div>'
-    bank = ('<div class="inv-bank"><div class="inv-bank-h">THÔNG TIN CHUYỂN KHOẢN</div>'
-            + field("Ngân hàng:", company.get("bank_name"))
-            + field("Số tài khoản:", company["bank_account"])
-            + field("Chủ tài khoản:", (company.get("bank_holder") or "").upper())
-            + amount_lines + "</div>")
-    return qr, bank
-
-
 def _inv_signature_html(company: dict) -> str:
     """The signer's signature, inlined — same image as the báo giá xlsx. It
     lives in data/ (not static/), so it is never served at a public URL.
@@ -2816,8 +2783,7 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
     """Printable hóa đơn on the biên nhận's design: logo + paper-book header
     (centred) → HÓA ĐƠN → customer block → I. HẠNG MỤC CỬA (Kích thước / SL /
     Diện tích / Đơn giá / Thành tiền) → II. PHỤ KIỆN & KHÁC → Cộng tiền hàng /
-    Thuế VAT (10%) / TỔNG CỘNG beside the VietQR + thông tin chuyển khoản →
-    bằng chữ → Khách hàng + Người lập hóa đơn. Internal document — real VAT
+    Thuế VAT (10%) / TỔNG CỘNG → bằng chữ → Khách hàng + Người lập hóa đơn. Internal document — real VAT
     e-invoices (hoá đơn đỏ) come from the government e-invoice provider."""
     apply_vat = bool(o.get("apply_vat", 1))
     tong_cong = sum(i["thanh_tien"] for i in items)
@@ -2835,11 +2801,6 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
         summary += [("Đã thanh toán:", paid, ""), ("CÒN LẠI:", con_lai, "inv-due")]
     sum_rows = "".join(f'<tr class="{cls}"><th>{lbl}</th><td>{fmt_vnd(v)}</td></tr>'
                        for lbl, v, cls in summary)
-
-    # ── VietQR + thông tin chuyển khoản for what's still owed ────────────
-    digits = "".join(c for c in str(o.get("phone") or "") if c.isdigit())
-    memo = f'HD{o["id"]} {digits}'.strip()  # ASCII only: banks mangle diacritics
-    qr, bank = _inv_payment(company, con_lai, paid, memo)
 
     # ── Customer block ───────────────────────────────────────────────────
     year = (o.get("chot_date") or today)[:4]
@@ -2861,7 +2822,7 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
   <div class="inv-title">HÓA ĐƠN</div>
   <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
   {_inv_sections(items)}
-  <div class="bn-money"><table class="inv-sum">{sum_rows}</table>{f'<div class="bn-pay">{qr}{bank}</div>' if bank else ""}</div>
+  <div class="bn-money"><table class="inv-sum">{sum_rows}</table></div>
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(tong_tien))})</div>
   <div class="bn-sign">
     <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
@@ -2882,15 +2843,14 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
                    back_label: str) -> str:
     """Printable biên nhận — the family's paper receipt book: logo beside the
     CÔNG TY TNHH SX - TM - DV / HƯNG THÀNH PHÁT / BẢO HÀNH 01 NĂM header, all
-    centred → Nhận của → nội dung → Tổng cộng / Đặt trước / Còn lại beside the
-    VietQR → Ngày nhận / Ngày giao → Người đặt + Người viết biên nhận (the
+    centred → Nhận của → nội dung → Tổng cộng / Đặt trước / Còn lại →
+    Ngày nhận / Ngày giao → Người đặt + Người viết biên nhận (the
     signer's signature and name). Handed over at the counter when a khách
     orders, or sent out with the thợ on lắp đặt day.
 
     Ngày nhận is the báo giá's date and Ngày giao prints as a dotted line to
     fill in by hand. Đặt trước is every cọc / thanh toán on record (0đ when
-    none yet) and Còn lại the rest — record the cọc before printing. The QR
-    asks for whatever is still owed, exactly like the hóa đơn's."""
+    none yet) and Còn lại the rest — record the cọc before printing."""
     tong_cong = sum(i["thanh_tien"] for i in items)
     vat = pricing.vat_amount(tong_cong, apply_vat)
     tong_tien = tong_cong + vat
@@ -2913,10 +2873,6 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
              + field("Ngày giao:", '<span class="bn-fill"></span>'))
     # The paper book wrote "chưa có VAT" on không-VAT jobs; keep saying so.
     vat_note = "" if apply_vat else '<div class="inv-words">Giá chưa bao gồm thuế VAT.</div>'
-    digits = "".join(c for c in str(customer.get("phone") or "") if c.isdigit())
-    # ASCII only — banks mangle diacritics: BG-2026-0042 -> BG20260042.
-    memo = f'{baogia._ascii_upper(so).replace("-", "")} {digits}'.strip()
-    qr, bank = _inv_payment(company, con_lai, paid, memo)
     y, m, d = today.split("-")
     return f"""
 <div class="inv bn">
@@ -2925,7 +2881,7 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
   <div class="inv-title">BIÊN NHẬN</div>
   <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
   {_inv_sections(items)}
-  <div class="bn-money"><table class="inv-sum">{sum_rows}</table>{f'<div class="bn-pay">{qr}{bank}</div>' if bank else ""}</div>
+  <div class="bn-money"><table class="inv-sum">{sum_rows}</table></div>
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(tong_tien))})</div>
   {vat_note}
   <div class="bn-sign">
