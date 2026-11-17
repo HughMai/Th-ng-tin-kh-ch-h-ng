@@ -360,9 +360,12 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
   .inv-meta>div+div{text-align:right}
 }
 @media print{
-  @page{size:A4;margin:10mm}
+  /* Zero page margin: browsers print their own header/footer (date, page
+     title, URL, page number) in the margin, so with none there is nowhere to
+     put them. The 10mm moves inside, onto .wrap. */
+  @page{size:A4;margin:0}
   .top,.nav,.no-print,.sidebar{display:none !important}
-  .wrap{max-width:none;padding:0;margin:0}
+  .wrap{max-width:none;padding:10mm;margin:0}
   body{background:var(--surface);padding-bottom:0;margin-left:0 !important}
   .card{border:none;padding:0}
   .inv-sheet{border:none;border-radius:0;padding:0}
