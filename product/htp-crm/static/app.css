@@ -331,6 +331,32 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .inv-sign-hint{font-size:var(--fs-xs);font-style:italic;color:var(--ink-faint)}
 .inv-sign-name{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-weight:700}
 .inv-sign-img{display:block;max-width:100%;height:auto;margin-bottom:4px}
+/* ---- biên nhận — the paper receipt book on the hóa đơn sheet ---- */
+/* Paper-book header: logo beside the company block, all centred (they stack on a phone). */
+.bn-head{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+ gap:var(--sp-2) var(--sp-5);text-align:center}
+.bn-logo{display:block;width:240px;max-width:100%;height:auto}
+.bn-brand{color:var(--brand);line-height:1.3}
+.bn-co{font-size:var(--fs-sm);font-weight:600;letter-spacing:.04em}
+.bn-name{font-size:var(--fs-2xl);font-weight:700;letter-spacing:.03em}
+.bn-tag{font-size:var(--fs-sm);font-style:italic}
+.bn-line{font-weight:600}
+.bn-bh{font-size:var(--fs-sm);font-weight:700;letter-spacing:.06em}
+.bn-contact{margin-top:var(--sp-2);padding-top:var(--sp-2);border-top:1px solid var(--brand);
+ text-align:center;color:var(--ink-muted);font-size:var(--fs-xs);line-height:1.5}
+/* Địa chỉ + Hotline share a line on A4; each still wraps whole on a phone. */
+.bn-contact>div{display:inline-block;margin:0 .6em}
+/* Amounts right, VietQR + chuyển khoản left; wrapped on a phone, the amounts stay on top. */
+.bn-money{display:flex;flex-direction:row-reverse;flex-wrap:wrap;justify-content:space-between;
+ align-items:center;gap:var(--sp-3) var(--sp-4);margin-top:var(--sp-3)}
+.bn-money .inv-sum{margin:0}
+.bn-pay{flex:1 1 300px;display:flex;align-items:center;gap:var(--sp-3)}
+.bn-fill{display:inline-block;width:9em;height:1em;border-bottom:1px dotted var(--ink-muted)}
+/* 2×2 grid so the date line always sits centred over "Người viết biên nhận". */
+.bn-sign{display:grid;grid-template-columns:repeat(2,minmax(0,220px));justify-content:space-between;
+ column-gap:var(--sp-4);margin-top:var(--sp-5);text-align:center}
+.bn-date{font-style:italic;margin-bottom:var(--sp-1)}
+.bn-sign .inv-sign-img{max-height:80px;width:auto}
 @media (min-width: 600px){
   .inv-sheet{padding:var(--sp-6)}
   .inv-meta{grid-template-columns:3fr 2fr}
@@ -349,7 +375,13 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
   .inv-meta{grid-template-columns:3fr 2fr}
   .inv-meta>div+div{text-align:right}
   .inv-tbl.wide{min-width:0}
-  .inv-tbl tr,.inv-sum,.inv-foot{break-inside:avoid}
+  .inv-tbl tr,.inv-sum,.inv-foot,.bn-money,.bn-sign{break-inside:avoid}
+  /* Biên nhận: tighter rhythm so a typical job (a few cửa + phụ kiện) keeps
+     the signatures on page 1 — the hóa đơn's print is untouched. */
+  .bn .inv-title{margin:6px 0}
+  .bn .inv-sec{margin-top:10px}
+  .bn .inv-tbl th,.bn .inv-tbl td{padding-top:4px;padding-bottom:4px}
+  .bn .bn-sign{margin-top:var(--sp-3)}
 }
 
 /* ---- utilities (absorb inline styles) ---- */

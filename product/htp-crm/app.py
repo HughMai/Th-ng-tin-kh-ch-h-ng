@@ -11,6 +11,7 @@ import base64
 import hashlib
 import hmac
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -77,7 +78,7 @@ THUCHI_TOKEN = os.environ.get("THUCHI_TOKEN", "")
 COMPANY = {
     "name": os.environ.get("COMPANY_NAME", "HƯNG THÀNH PHÁT DOOR"),
     "tagline": os.environ.get("COMPANY_TAGLINE", "Cửa Cuốn · Cửa Kéo · Cửa Nhôm Kính"),
-    "phone": os.environ.get("COMPANY_PHONE", "0945 042 345 | 0913 574 077"),
+    "phone": os.environ.get("COMPANY_PHONE", "0963 021 639 | 0913 574 077"),
     "address": os.environ.get("COMPANY_ADDRESS", "235 - 237 (281 Cũ) Võ Văn Kiệt, Bình Thủy, Cần Thơ"),
     "email": os.environ.get("COMPANY_EMAIL", "hungthanhphat6688@gmail.com"),
     "website": os.environ.get("COMPANY_WEBSITE", "hungthanhphat.vn"),
@@ -91,8 +92,8 @@ COMPANY = {
     # nicknames/aliases aren't part of the VietQR standard and won't resolve.
     "bank_name": os.environ.get("COMPANY_BANK_NAME", "Vietcombank"),
     "bank_bin": os.environ.get("COMPANY_BANK_BIN", "970436"),
-    "bank_account": os.environ.get("COMPANY_BANK_ACCOUNT", "0111000327986"),
-    "bank_holder": os.environ.get("COMPANY_BANK_HOLDER", "Phan Thi Hong"),
+    "bank_account": os.environ.get("COMPANY_BANK_ACCOUNT", "1026903004"),
+    "bank_holder": os.environ.get("COMPANY_BANK_HOLDER", "Mai Trung Hiếu"),
 }
 # Bên A on the hợp đồng kinh tế. Deliberately separate from COMPANY: the
 # contract names the legal entity (CÔNG TY TNHH-SX-TM-DV HƯNG THÀNH PHÁT at
@@ -118,6 +119,10 @@ zalo_client.configure(str(Path(DB_PATH).parent / "zalo_tokens.json"))
 
 app = FastAPI(title="HTP CRM")
 app.add_middleware(GZipMiddleware, minimum_size=500)
+# The biên nhận logo is .webp, which Python 3.12's built-in type map lacks (and
+# python:3.12-slim ships no /etc/mime.types) — unregistered, StaticFiles would
+# serve it as application/octet-stream.
+mimetypes.add_type("image/webp", ".webp")
 app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
 
 
@@ -1459,6 +1464,63 @@ def order_invoice(request: Request, order_id: int):
     items = store.order_items_for(order_id)
     body = views.invoice_page(o, items, COMPANY, store.today_vn())
     return views.page(f"Hóa đơn #{order_id}", body, show_nav=False, wrap_class="doc")
+
+
+# ---- biên nhận ---------------------------------------------------------------
+# The paper biên nhận book, printed: handed over at the counter when a khách
+# orders, or sent out with the thợ on lắp đặt day. Số is the báo giá number and
+# Ngày nhận its date, so a biên nhận reads the same either side of chốt. After
+# chốt the đơn hàng is the live record (hạng mục edited later, every cọc /
+# thanh toán), so the báo giá route hands over to it instead of printing stale
+# numbers.
+
+@app.get("/bao-gia/{quote_id}/bien-nhan", response_class=HTMLResponse)
+def quote_bien_nhan(request: Request, quote_id: int):
+    if r := _guard(request):
+        return r
+    q = store.get_quote(quote_id)
+    if not q:
+        raise HTTPException(status_code=404)
+    if q.get("order_id"):
+        return RedirectResponse(f"/don-hang/{q['order_id']}/bien-nhan", status_code=303)
+    items = store.quote_items_for(quote_id)
+    # Phụ kiện print as their own lines — the same rows chốt snapshots onto the
+    # đơn hàng (store.snapshot_order_items_from_quote).
+    lines = items + [
+        {"product": "khac", "description": p["name"], "so_luong": p["qty"],
+         "don_gia": p["unit_cost"], "thanh_tien": p["total"]}
+        for p in pricing.phukien_line_items(q.get("accessories") or "", items,
+                                            q["customer_type"])]
+    if not lines:
+        raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để in biên nhận")
+    so = store.bao_gia_so(quote_id, q.get("sent_date"))
+    body = views.bien_nhan_page(
+        so=so, customer=store.get_customer(q["customer_id"]) or {}, items=lines,
+        apply_vat=bool(q.get("apply_vat", 1)), paid=q.get("deposit_vnd") or 0,
+        ngay_nhan=q["sent_date"], today=store.today_vn(), company=COMPANY,
+        back_url=f"/bao-gia/{quote_id}", back_label="Về báo giá")
+    return views.page(f"Biên nhận {so}", body, show_nav=False, wrap_class="doc")
+
+
+@app.get("/don-hang/{order_id}/bien-nhan", response_class=HTMLResponse)
+def order_bien_nhan(request: Request, order_id: int):
+    if r := _guard(request):
+        return r
+    o = store.get_order(order_id)
+    if not o:
+        raise HTTPException(status_code=404)
+    q = store.get_quote(o["quote_id"]) if o.get("quote_id") else None
+    # An imported khách-cũ đơn has no báo giá: its own number and chốt day stand in.
+    so = (store.bao_gia_so(q["id"], q.get("sent_date")) if q
+          else f"ĐH-{o['chot_date'][:4]}-{order_id:04d}")
+    body = views.bien_nhan_page(
+        so=so, customer={"name": o["customer_name"], "phone": o.get("phone"),
+                         "address": o.get("address")},
+        items=store.order_items_for(order_id), apply_vat=bool(o.get("apply_vat", 1)),
+        paid=o.get("paid_vnd") or 0, ngay_nhan=q["sent_date"] if q else o["chot_date"],
+        today=store.today_vn(), company=COMPANY,
+        back_url=f"/don-hang/{order_id}", back_label="Về đơn hàng")
+    return views.page(f"Biên nhận {so}", body, show_nav=False, wrap_class="doc")
 
 
 # ---- hợp đồng kinh tế -------------------------------------------------------
