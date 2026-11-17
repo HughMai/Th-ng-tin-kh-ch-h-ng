@@ -1265,7 +1265,8 @@ def get_order_item(item_id: int) -> Optional[dict]:
 
 def update_order_item_door(item_id: int, product: str, cong_nghe: str, mau: str,
                            ngang_mm: int, cao_mm: int, thanh_tien: int,
-                           is_manual_price: bool, ghi_chu: str = "", so_luong: int = 1) -> bool:
+                           is_manual_price: bool, ghi_chu: str = "", so_luong: int = 1,
+                           mau_sac: str = "") -> bool:
     """Re-spec a door line on an đơn hàng with the full calculator (loại cửa,
     mẫu, kích thước → giá), mirroring update_quote_item for order_items. A line
     can be several identical doors (a đại lý ordering 5 of the same), so don_gia
@@ -1281,9 +1282,10 @@ def update_order_item_door(item_id: int, product: str, cong_nghe: str, mau: str,
         order_id = r["order_id"]
         db.execute(
             "UPDATE order_items SET product=?, cong_nghe=?, mau=?, ngang_mm=?, cao_mm=?, "
-            "ghi_chu=?, description=NULL, so_luong=?, don_gia=?, thanh_tien=?, is_manual_price=? "
-            "WHERE id=?",
+            "mau_sac=?, ghi_chu=?, description=NULL, so_luong=?, don_gia=?, thanh_tien=?, "
+            "is_manual_price=? WHERE id=?",
             (product, cong_nghe or None, mau or None, ngang_mm, cao_mm,
+             (mau_sac or "").strip() or None,
              (ghi_chu or "").strip() or None, so_luong, thanh_tien // so_luong, thanh_tien,
              1 if is_manual_price else 0, item_id),
         )
@@ -1292,17 +1294,19 @@ def update_order_item_door(item_id: int, product: str, cong_nghe: str, mau: str,
 
 
 def update_order_item(item_id: int, description: str, so_luong: int, thanh_tien: int,
-                      don_gia: Optional[int] = None) -> bool:
-    """Invoice-line edit: label/qty/price only. Door spec columns (product,
-    kích thước, màu) stay as snapshotted — respec means re-quoting."""
+                      don_gia: Optional[int] = None, mau_sac: str = "") -> bool:
+    """Invoice-line edit: label/qty/price/màu sắc. Door spec columns (product,
+    kích thước, mẫu) stay as snapshotted — respec goes through sua-cua."""
     with _connect() as db:
         r = db.execute("SELECT order_id FROM order_items WHERE id = ?", (item_id,)).fetchone()
         if not r:
             return False
         order_id = r["order_id"]
         db.execute(
-            "UPDATE order_items SET description=?, so_luong=?, don_gia=?, thanh_tien=? WHERE id=?",
-            ((description or "").strip() or None, so_luong, don_gia, thanh_tien, item_id),
+            "UPDATE order_items SET description=?, so_luong=?, don_gia=?, thanh_tien=?, mau_sac=? "
+            "WHERE id=?",
+            ((description or "").strip() or None, so_luong, don_gia, thanh_tien,
+             (mau_sac or "").strip() or None, item_id),
         )
     recompute_order_value(order_id)
     return True

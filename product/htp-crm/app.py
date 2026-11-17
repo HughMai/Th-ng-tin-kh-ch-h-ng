@@ -1336,7 +1336,7 @@ def order_payment_delete(request: Request, order_id: int, pay_id: int, next: str
 @app.post("/don-hang/{order_id}/hang-muc/moi")
 def order_item_new(request: Request, order_id: int, description: str = Form(...),
                    so_luong: int = Form(1), thanh_tien: str = Form(...),
-                   don_gia: str = Form("")):
+                   don_gia: str = Form(""), mau_sac: str = Form("")):
     if r := _guard(request):
         return r
     if not store.get_order(order_id):
@@ -1345,21 +1345,23 @@ def order_item_new(request: Request, order_id: int, description: str = Form(...)
     if total is None:
         raise HTTPException(status_code=400, detail="Thành tiền không hợp lệ")
     store.add_order_item(order_id, description=description, thanh_tien=total,
-                         so_luong=max(so_luong, 1), don_gia=_parse_vnd(don_gia))
+                         so_luong=max(so_luong, 1), don_gia=_parse_vnd(don_gia),
+                         mau_sac=mau_sac.strip())
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 
 @app.post("/don-hang/{order_id}/hang-muc/{item_id}/sua")
 def order_item_edit(request: Request, order_id: int, item_id: int,
                     description: str = Form(""), so_luong: int = Form(1),
-                    thanh_tien: str = Form(...), don_gia: str = Form("")):
+                    thanh_tien: str = Form(...), don_gia: str = Form(""),
+                    mau_sac: str = Form("")):
     if r := _guard(request):
         return r
     total = _parse_vnd(thanh_tien)
     if total is None:
         raise HTTPException(status_code=400, detail="Thành tiền không hợp lệ")
     if not store.update_order_item(item_id, description, max(so_luong, 1), total,
-                                   _parse_vnd(don_gia)):
+                                   _parse_vnd(don_gia), mau_sac=mau_sac):
         raise HTTPException(status_code=404)
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
@@ -1405,7 +1407,8 @@ def order_item_door_new(request: Request, order_id: int, loai_cua: str = Form(..
                         cong_nghe: str = Form(""), mau: str = Form(""),
                         ngang: str = Form(...), cao: str = Form(...),
                         gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
-                        manual: str = Form(""), so_luong: str = Form("1")):
+                        manual: str = Form(""), so_luong: str = Form("1"),
+                        mau_sac: str = Form("")):
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
@@ -1418,7 +1421,7 @@ def order_item_door_new(request: Request, order_id: int, loai_cua: str = Form(..
     store.add_order_item(order_id, product=loai_cua, cong_nghe=cong_nghe, mau=mau,
                          ngang_mm=ngang_mm, cao_mm=cao_mm, thanh_tien=thanh_tien,
                          so_luong=sl, don_gia=thanh_tien // sl,
-                         is_manual_price=is_manual, ghi_chu=ghi_chu)
+                         is_manual_price=is_manual, ghi_chu=ghi_chu, mau_sac=mau_sac.strip())
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 
@@ -1438,7 +1441,8 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
                          cong_nghe: str = Form(""), mau: str = Form(""),
                          ngang: str = Form(...), cao: str = Form(...),
                          gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
-                         manual: str = Form(""), so_luong: str = Form("1")):
+                         manual: str = Form(""), so_luong: str = Form("1"),
+                         mau_sac: str = Form("")):
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
@@ -1450,7 +1454,8 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
                                               o["customer_type"], gia_thu_cong, bool(manual), sl)
     store.update_order_item_door(item_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
-                                 thanh_tien, is_manual, ghi_chu=ghi_chu, so_luong=sl)
+                                 thanh_tien, is_manual, ghi_chu=ghi_chu, so_luong=sl,
+                                 mau_sac=mau_sac)
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 

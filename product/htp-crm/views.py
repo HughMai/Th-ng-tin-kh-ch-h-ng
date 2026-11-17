@@ -788,6 +788,16 @@ _WIZARD_COLORS = {
     ]},
     "nhom_kinh": {"options": ["xám xingfa", "trắng", "giả gỗ"]},
 }
+# Every palette colour above, deduped — tap-suggestions for the free-text Màu
+# field on the đơn hàng editors. Free text (not a select) so a cửa kéo line's
+# "U: xanh · Nhíp: trắng" round-trips untouched.
+_MAU_SAC_DATALIST = '<datalist id="mau-sac-list">' + "".join(
+    f'<option value="{esc(c)}">' for c in dict.fromkeys(
+        c for spec in _WIZARD_COLORS.values()
+        for opts in (spec["map"].values() if "map" in spec
+                     else [p["options"] for p in spec["components"]] if "components" in spec
+                     else [spec["options"]])
+        for c in opts)) + '</datalist>'
 # Accessory labels for the wizard — the priced set shared with the header form
 # and the price math (single source of truth in pricing.PHUKIEN_CATALOG).
 _WIZARD_ACCESSORIES = [label for _key, label in PHUKIEN_CATALOG]
@@ -1999,7 +2009,8 @@ function toggleQty(cb, qtyId) {{
 
 
 def _quote_item_form_body(quote: dict, item: dict = None, *,
-                          add_action: str = None, edit_action: str = None) -> str:
+                          add_action: str = None, edit_action: str = None,
+                          mau_sac: bool = False) -> str:
     """Loại cửa radios + dynamic fields + kích thước/giá form — the add/edit
     hạng mục form, without the customer-name card header. Shared by the
     standalone add/edit page (quote_item_form_page) and the "+ Thêm cửa"
@@ -2008,7 +2019,10 @@ def _quote_item_form_body(quote: dict, item: dict = None, *,
 
     add_action/edit_action override the /bao-gia POST targets so the đơn hàng
     can reuse the same calculator (order_item_form_page). ``quote`` only needs
-    id + customer_type, so an order dict works there too. Renders one <script>
+    id + customer_type, so an order dict works there too. mau_sac=True adds the
+    Màu field — only the đơn hàng routes save it (báo giá ones don't take it
+    yet), so it stays off there rather than show a field that's thrown away.
+    Renders one <script>
     with global consts/IDs, so keep it to ONE instance per page (both surfaces
     edit on a dedicated page, never inline-repeated)."""
     customer_type = quote["customer_type"]
@@ -2187,6 +2201,11 @@ document.addEventListener('DOMContentLoaded', updatePreview);
         prefill = ""
         form_action = add_action or f'/bao-gia/{quote["id"]}/hang-muc/moi'
         submit_label = "Thêm hạng mục"
+    mau_sac_field = (
+        '<label>Màu sắc</label>'
+        f'<input name="mau_sac" list="mau-sac-list" autocomplete="off" '
+        f'value="{esc((item or {}).get("mau_sac") or "")}" placeholder="VD: ghi sần">'
+        + _MAU_SAC_DATALIST) if mau_sac else ""
 
     return f"""
 <form method="post" action="{form_action}">
@@ -2220,6 +2239,7 @@ document.addEventListener('DOMContentLoaded', updatePreview);
     <label>Đơn giá tay (đ/m²)</label>
     <input id="gia_thu_cong" name="gia_thu_cong" inputmode="numeric" oninput="fmtMoney(this);updatePreview()" placeholder="VD: 1.300.000">
   </div>
+  {mau_sac_field}
   <label>Ghi chú</label>
   <textarea name="ghi_chu" placeholder="VD: khách yêu cầu ray nhôm, lắp mặt trong...">{esc(item["ghi_chu"] or "") if item else ""}</textarea>
   <button class="btn big mt-4">{submit_label}</button>
@@ -2247,7 +2267,8 @@ def order_item_form_page(o: dict, item: dict = None) -> str:
         + _quote_item_form_body(
             o, item,
             add_action=f'/don-hang/{o["id"]}/hang-muc/cua-moi',
-            edit_action=(f'/don-hang/{o["id"]}/hang-muc/{item["id"]}/sua-cua' if item else None))
+            edit_action=(f'/don-hang/{o["id"]}/hang-muc/{item["id"]}/sua-cua' if item else None),
+            mau_sac=True)
         + f'<a class="btn done w-full mt-2" href="/don-hang/{o["id"]}">← Về đơn hàng</a>'
     )
 
@@ -2506,13 +2527,18 @@ def order_detail_page(o: dict, calls: list, today: str,
                     f'href="/don-hang/{o["id"]}/hang-muc/{i["id"]}/sua-cua">Sửa cửa</a></div>'
                     + xoa)
             else:
-                # Free / phụ kiện line → simple label·SL·giá inline edit.
+                # Free / phụ kiện line → simple label·SL·giá inline edit, màu
+                # on its own row beside Lưu so the first row keeps its widths.
                 parts.append(
-                    f'<form method="post" action="/don-hang/{o["id"]}/hang-muc/{i["id"]}/sua" class="row mt-2">'
+                    f'<form method="post" action="/don-hang/{o["id"]}/hang-muc/{i["id"]}/sua" class="mt-2">'
+                    f'<div class="row mt-0">'
                     f'<input name="description" value="{esc(i.get("description") or _door_desc(i))}" class="grow-3">'
                     f'<input name="so_luong" type="number" min="1" value="{i.get("so_luong", 1)}" style="flex:0 0 56px">'
-                    f'<input name="thanh_tien" inputmode="numeric" value="{i["thanh_tien"]}" class="grow-2">'
-                    f'<button class="btn done" style="flex:0 0 60px">Lưu</button></form>'
+                    f'<input name="thanh_tien" inputmode="numeric" value="{i["thanh_tien"]}" class="grow-2"></div>'
+                    f'<div class="row mt-1">'
+                    f'<input name="mau_sac" list="mau-sac-list" autocomplete="off" aria-label="Màu sắc" '
+                    f'value="{esc(i.get("mau_sac") or "")}" placeholder="Màu (nếu có)" class="grow">'
+                    f'<button class="btn done" style="flex:0 0 60px">Lưu</button></div></form>'
                     + xoa)
         edit_rows = "".join(parts)
     item_editor = f"""
@@ -2528,8 +2554,10 @@ def order_detail_page(o: dict, calls: list, today: str,
     <div class="grow"><label>SL</label><input name="so_luong" type="number" min="1" value="1"></div>
     <div class="grow-2"><label>Thành tiền (VND)</label><input name="thanh_tien" required inputmode="numeric" placeholder="VD: 500.000"></div>
   </div>
+  <label>Màu sắc (nếu có)</label>
+  <input name="mau_sac" list="mau-sac-list" autocomplete="off" placeholder="VD: ghi sần">
   <button class="btn big mt-3">+ Thêm dòng</button>
-</form></details>"""
+</form>{_MAU_SAC_DATALIST}</details>"""
     hoa_don_btn = (f'<div class="row mt-2">'
                    f'<a class="btn copy" href="/don-hang/{o["id"]}/hoa-don">Xem hóa đơn</a>'
                    f'<a class="btn done" href="/don-hang/{o["id"]}/bien-nhan">Biên nhận</a>'
