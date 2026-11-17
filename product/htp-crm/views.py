@@ -2700,6 +2700,17 @@ def _inv_company_html(company: dict) -> str:
     return "".join(f"<div>{esc(x)}</div>" for x in co_lines if x)
 
 
+def _doc_head(company: dict) -> str:
+    """The paper receipt-book header (baogia.PAPER_HEADER) beside the logo, all
+    centred, then the contact lines — shared by the biên nhận and hóa đơn; the
+    báo giá xlsx draws the same header in cells."""
+    lines = "".join(f'<div class="{cls}">{esc(text)}</div>' for cls, text in
+                    zip(("bn-co", "bn-name", "bn-tag", "bn-line", "bn-bh"), baogia.PAPER_HEADER))
+    return (f'<div class="bn-head"><img class="bn-logo" src="/static/logo-htp-door.webp" '
+            f'alt="HTP Door" width="240" height="105"><div class="bn-brand">{lines}</div></div>'
+            f'<div class="bn-contact">{_inv_company_html({**company, "tagline": ""})}</div>')
+
+
 def _inv_sections(items: list) -> str:
     """The báo giá's two tables — I. HẠNG MỤC CỬA (Kích thước / SL / Diện tích /
     Đơn giá / Thành tiền) and II. PHỤ KIỆN & KHÁC — shared by the hóa đơn and
@@ -2802,12 +2813,12 @@ def _inv_signature_html(company: dict) -> str:
 
 
 def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
-    """Printable hóa đơn, laid out like the báo giá xlsx (baogia.py): company
-    header with the VietQR top-right → HÓA ĐƠN → customer block → I. HẠNG MỤC
-    CỬA (Kích thước / SL / Diện tích / Đơn giá / Thành tiền) → II. PHỤ KIỆN &
-    KHÁC → Cộng tiền hàng / Thuế VAT (10%) / TỔNG CỘNG → bằng chữ → thông tin
-    chuyển khoản + chữ ký. Internal document — real VAT e-invoices (hoá đơn đỏ)
-    come from the government e-invoice provider."""
+    """Printable hóa đơn on the biên nhận's design: logo + paper-book header
+    (centred) → HÓA ĐƠN → customer block → I. HẠNG MỤC CỬA (Kích thước / SL /
+    Diện tích / Đơn giá / Thành tiền) → II. PHỤ KIỆN & KHÁC → Cộng tiền hàng /
+    Thuế VAT (10%) / TỔNG CỘNG beside the VietQR + thông tin chuyển khoản →
+    bằng chữ → Khách hàng + Người lập hóa đơn. Internal document — real VAT
+    e-invoices (hoá đơn đỏ) come from the government e-invoice provider."""
     apply_vat = bool(o.get("apply_vat", 1))
     tong_cong = sum(i["thanh_tien"] for i in items)
     vat = pricing.vat_amount(tong_cong, apply_vat)
@@ -2825,8 +2836,7 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
     sum_rows = "".join(f'<tr class="{cls}"><th>{lbl}</th><td>{fmt_vnd(v)}</td></tr>'
                        for lbl, v, cls in summary)
 
-    # ── Company header (+ VietQR for what's still owed) ──────────────────
-    co_html = _inv_company_html(company)
+    # ── VietQR + thông tin chuyển khoản for what's still owed ────────────
     digits = "".join(c for c in str(o.get("phone") or "") if c.isdigit())
     memo = f'HD{o["id"]} {digits}'.strip()  # ASCII only: banks mangle diacritics
     qr, bank = _inv_payment(company, con_lai, paid, memo)
@@ -2844,30 +2854,20 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
     right = (field("Số hóa đơn:", so)
              + field("Ngày:", fmt_date(o.get("install_date") or today)))
 
-    sig_html = _inv_signature_html(company)
-
     return f"""
-<div class="inv">
+<div class="inv bn">
 <div class="inv-sheet">
-  <div class="inv-head">
-    <div class="inv-co">
-      <div class="inv-co-name">{esc((company.get("name") or "").upper())}</div>
-      {co_html}
-    </div>
-    {qr}
-  </div>
+  {_doc_head(company)}
   <div class="inv-title">HÓA ĐƠN</div>
   <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
   {_inv_sections(items)}
-  <table class="inv-sum">{sum_rows}</table>
+  <div class="bn-money"><table class="inv-sum">{sum_rows}</table>{f'<div class="bn-pay">{qr}{bank}</div>' if bank else ""}</div>
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(tong_tien))})</div>
-  <div class="inv-foot">
-    {bank}
-    <div class="inv-sign">
-      <b>NGƯỜI LẬP HÓA ĐƠN</b>
-      <div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
-      <div class="inv-sign-name">{sig_html}{esc(company.get("signer") or "")}</div>
-    </div>
+  <div class="bn-sign">
+    <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
+      <div class="inv-sign-name"></div></div>
+    <div><b>NGƯỜI LẬP HÓA ĐƠN</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
+      <div class="inv-sign-name">{_inv_signature_html(company)}{esc(company.get("signer") or "")}</div></div>
   </div>
 </div>
 <div class="row no-print mt-3">
@@ -2887,10 +2887,10 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
     signer's signature and name). Handed over at the counter when a khách
     orders, or sent out with the thợ on lắp đặt day.
 
-    Ngày nhận is the báo giá's date. Ngày giao prints as a dotted line to fill
-    in by hand, and Đặt trước / Còn lại stay empty boxes until a cọc is on
-    record — never 0đ, which reads as "paid nothing" on a signed receipt. The
-    QR asks for whatever is still owed, exactly like the hóa đơn's."""
+    Ngày nhận is the báo giá's date and Ngày giao prints as a dotted line to
+    fill in by hand. Đặt trước is every cọc / thanh toán on record (0đ when
+    none yet) and Còn lại the rest — record the cọc before printing. The QR
+    asks for whatever is still owed, exactly like the hóa đơn's."""
     tong_cong = sum(i["thanh_tien"] for i in items)
     vat = pricing.vat_amount(tong_cong, apply_vat)
     tong_tien = tong_cong + vat
@@ -2898,8 +2898,8 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
     summary = ([("Cộng tiền hàng:", fmt_vnd(tong_cong), ""),
                 ("Thuế VAT (10%):", fmt_vnd(vat), "")] if apply_vat else [])
     summary += [("TỔNG CỘNG:", fmt_vnd(tong_tien), "inv-total"),
-                ("Đặt trước:", fmt_vnd(paid) if paid else "", ""),
-                ("CÒN LẠI:", fmt_vnd(con_lai) if paid else "", "inv-due")]
+                ("Đặt trước:", fmt_vnd(paid), ""),
+                ("CÒN LẠI:", fmt_vnd(con_lai), "inv-due")]
     sum_rows = "".join(f'<tr class="{cls}"><th>{lbl}</th><td>{val}</td></tr>'
                        for lbl, val, cls in summary)
 
@@ -2921,17 +2921,7 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
     return f"""
 <div class="inv bn">
 <div class="inv-sheet">
-  <div class="bn-head">
-    <img class="bn-logo" src="/static/logo-htp-door.webp" alt="HTP Door" width="240" height="105">
-    <div class="bn-brand">
-      <div class="bn-co">CÔNG TY TNHH SX - TM - DV</div>
-      <div class="bn-name">HƯNG THÀNH PHÁT</div>
-      <div class="bn-tag">Chuyên sản xuất và Cung cấp Linh kiện:</div>
-      <div class="bn-line">Cửa Cuốn - Cửa Kéo Đài Loan</div>
-      <div class="bn-bh">BẢO HÀNH 01 NĂM</div>
-    </div>
-  </div>
-  <div class="bn-contact">{_inv_company_html({**company, "tagline": ""})}</div>
+  {_doc_head(company)}
   <div class="inv-title">BIÊN NHẬN</div>
   <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
   {_inv_sections(items)}

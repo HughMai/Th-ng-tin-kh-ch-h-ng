@@ -296,10 +296,6 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .inv-sheet{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
  padding:var(--sp-4);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;
  -webkit-print-color-adjust:exact;print-color-adjust:exact}
-.inv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--sp-3);
- padding-bottom:var(--sp-2);border-bottom:1px solid var(--brand);color:var(--ink-muted);
- font-size:var(--fs-xs);line-height:1.5}
-.inv-co-name{font-size:var(--fs-xl);font-weight:700;color:var(--brand);line-height:1.2;margin-bottom:2px}
 .inv-qr{margin:0;flex:0 0 auto;text-align:center;width:112px}
 .inv-qr img{display:block;width:112px;height:112px}
 .inv-qr figcaption{font-size:11px;font-weight:700;color:var(--brand);line-height:1.25;margin-top:2px}
@@ -323,11 +319,9 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .inv-sum .inv-total th,.inv-sum .inv-total td{color:var(--danger-text);font-size:var(--fs-base)}
 .inv-sum .inv-due th,.inv-sum .inv-due td{color:var(--brand)}
 .inv-words{text-align:right;font-style:italic;font-size:var(--fs-xs);margin-top:var(--sp-2)}
-.inv-foot{display:flex;flex-wrap:wrap;gap:var(--sp-4);justify-content:space-between;margin-top:var(--sp-5)}
 .inv-bank{flex:1 1 260px;font-size:var(--fs-xs);line-height:1.65}
 .inv-bank-h{font-weight:700;color:var(--brand);font-size:var(--fs-sm);margin-bottom:2px}
 .inv-paid{font-weight:700;color:var(--ok-text)}
-.inv-sign{flex:0 1 220px;margin-left:auto;text-align:center}
 .inv-sign-hint{font-size:var(--fs-xs);font-style:italic;color:var(--ink-faint)}
 .inv-sign-name{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-weight:700}
 .inv-sign-img{display:block;max-width:100%;height:auto;margin-bottom:4px}
@@ -375,9 +369,9 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
   .inv-meta{grid-template-columns:3fr 2fr}
   .inv-meta>div+div{text-align:right}
   .inv-tbl.wide{min-width:0}
-  .inv-tbl tr,.inv-sum,.inv-foot,.bn-money,.bn-sign{break-inside:avoid}
-  /* Biên nhận: tighter rhythm so a typical job (a few cửa + phụ kiện) keeps
-     the signatures on page 1 — the hóa đơn's print is untouched. */
+  .inv-tbl tr,.inv-sum,.bn-money,.bn-sign{break-inside:avoid}
+  /* Biên nhận + hóa đơn: tighter rhythm so a typical job (a few cửa + phụ
+     kiện) keeps the signatures on page 1. */
   .bn .inv-title{margin:6px 0}
   .bn .inv-sec{margin-top:10px}
   .bn .inv-tbl th,.bn .inv-tbl td{padding-top:4px;padding-bottom:4px}

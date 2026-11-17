@@ -76,14 +76,15 @@ print("3. logo + paper-book header + hotline OK")
 
 # ---- không VAT: says so in writing and prints no tax row -------------------------
 assert "Giá chưa bao gồm thuế VAT" in html and "Thuế VAT (10%)" not in html
-# ---- no cọc yet: Đặt trước / Còn lại are empty boxes, never 0đ -------------------
-assert "<th>Đặt trước:</th><td></td>" in html and "<th>CÒN LẠI:</th><td></td>" in html
+# ---- no cọc yet: Đặt trước 0đ, Còn lại the whole amount — always filled in --------
+assert f"<th>Đặt trước:</th><td>{views.fmt_vnd(0)}</td>" in html
+assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(q['value_vnd'])}</td>" in html
 # ...and the QR asks for the whole amount
 memo = f"{so.replace('-', '')} {phone}"
 for needle in ('alt="Mã QR chuyển khoản"', "THÔNG TIN CHUYỂN KHOẢN", "1026903004",
                "MAI TRUNG HIẾU", f"<b>Số tiền:</b> {views.fmt_vnd(q['value_vnd'])}", memo):
     assert needle in html, f"chuyển khoản block missing {needle!r}"
-print("4. không VAT note, blank Đặt trước / Còn lại, QR for the full amount OK")
+print("4. không VAT note, Đặt trước 0đ / Còn lại filled, QR for the full amount OK")
 
 # ---- the signer signs Người viết biên nhận ------------------------------------------
 assert f'{app.COMPANY["signer"]}</div></div>' in html, "signer's name under Người viết biên nhận"
@@ -114,6 +115,10 @@ wb = load_workbook(io.BytesIO(client.get(f"/bao-gia/{qid}/xuat").content))
 cells = " ".join(str(c.value) for row in wb.active.iter_rows() for c in row if c.value)
 assert "1026903004" in cells and "MAI TRUNG HIẾU" in cells, "báo giá must show the new account"
 assert "Hotline: 0963 021 639 | 0913 574 077" in cells, "báo giá must show the current hotline"
+for line in baogia.PAPER_HEADER:
+    assert line in cells, f"báo giá header missing {line!r}"
+has_sig = bool(baogia._signature_png(app.COMPANY.get("signature") or ""))
+assert len(wb.active._images) == 2 + has_sig, "báo giá carries the logo + VietQR (+ signature)"
 
 # ---- chốt: the báo giá hands over to the đơn hàng, same Số and Ngày nhận ---------
 oid = store.create_order_from_quote(qid)
@@ -128,6 +133,9 @@ assert f'href="/don-hang/{oid}/bien-nhan"' in client.get(f"/don-hang/{oid}").tex
 hoa_don = client.get(f"/don-hang/{oid}/hoa-don").text
 assert "1026903004" in hoa_don and "MAI TRUNG HIẾU" in hoa_don, "hóa đơn must show the new account"
 assert "Hotline: 0963 021 639 | 0913 574 077" in hoa_don, "hóa đơn must show the current hotline"
+for needle in ('src="/static/logo-htp-door.webp"', *baogia.PAPER_HEADER, "KHÁCH HÀNG",
+               "NGƯỜI LẬP HÓA ĐƠN", 'class="bn-money"'):
+    assert needle in hoa_don, f"hóa đơn must carry the biên nhận design: {needle!r}"
 print("8. after chốt: Số / Ngày nhận kept, every payment counted; "
       "account + hotline on báo giá and hóa đơn OK")
 

@@ -24,7 +24,7 @@ from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
 from openpyxl.drawing.image import Image as XLImage
-from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor, TwoCellAnchor
+from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
 from openpyxl.drawing.xdr import XDRPositiveSize2D
 from PIL import Image
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -37,6 +37,28 @@ import pricing
 from store import bao_gia_so
 
 _TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+
+# The family's paper receipt-book header, word for word. One header for every
+# document the khách gets: biên nhận, hóa đơn (views._doc_head) and this sheet.
+PAPER_HEADER = ("CÔNG TY TNHH SX - TM - DV", "HƯNG THÀNH PHÁT",
+                "Chuyên sản xuất và Cung cấp Linh kiện:", "Cửa Cuốn - Cửa Kéo Đài Loan",
+                "BẢO HÀNH 01 NĂM")
+_LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "logo-htp-door.webp")
+
+
+def _logo_jpeg(max_w: int = 270, max_h: int = 118):
+    """The HTP Door logo for the sheet -> (JPEG buffer, display w, display h), or
+    None if the file is missing. xlsx can't hold WebP, and JPEG keeps the
+    gradient logo ~10× smaller than PNG; stored at 2× for a crisp print."""
+    if not os.path.isfile(_LOGO):
+        return None
+    im = Image.open(_LOGO).convert("RGB")
+    scale = min(max_w / im.width, max_h / im.height)
+    w, h = round(im.width * scale), round(im.height * scale)
+    buf = io.BytesIO()
+    im.resize((w * 2, h * 2), Image.LANCZOS).save(buf, format="JPEG", quality=90)
+    buf.seek(0)
+    return buf, w, h
 
 # Palette echoes the branded template: navy headers, red total.
 _INK = "FF212121"
@@ -317,45 +339,41 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
         gap costs ~20px of vertical scale-to-fit budget, which shrinks the type."""
         ws.row_dimensions[row].height = height
 
-    # ── Company header ───────────────────────────────────────────────────
-    # Company text is capped at column F so columns G–H stay clear for the
-    # VietQR block, which takes the top-right corner the "HTP" logo used to hold.
-    band(1, (company.get("name") or "").upper(), size=20, bold=True, color=_NAVY,
-         first=1, last=6, height=30)
-
-    row = 2
-    # 19px, not the old 15 — the extra 4px/line (16px across the 4 lines) gives
-    # the enlarged QR below enough header height to grow into without spilling
-    # into the "BẢNG BÁO GIÁ" band underneath it.
-    if company.get("tagline"):
-        band(row, f'Chuyên: {company["tagline"]}', size=12, color=_GREY, height=_INFO_H,
-             last=6); row += 1
-    if company.get("address"):
-        band(row, f'Địa chỉ: {company["address"]}', size=12, color=_GREY, height=_INFO_H,
-             last=6); row += 1
-    if company.get("phone"):
-        band(row, f'Hotline: {company["phone"]}', size=12, color=_GREY, height=_INFO_H,
-             last=6); row += 1
-    contact = " | ".join(p for p in (
-        (f'Email: {company["email"]}' if company.get("email") else ""),
-        (f'Website: {company["website"]}' if company.get("website") else ""),
-    ) if p)
-    if contact:
-        band(row, contact, size=12, color=_GREY, height=_INFO_H, last=6); row += 1
-    # The QR is drawn once the total is known (further down) but anchors here —
-    # its caption fills column G from row 1 down to the last company-info line,
-    # so it centres vertically on the code beside it.
-    qr_caption_row = max(1, row - 1)
-    # Row heights above the rule (name band, each present info line, then the
-    # 5pt rule) in PIXELS — row heights are points, and 1pt = 4/3px at 96dpi.
-    # Treating points as pixels left the QR ~25% smaller than the header it sits
-    # in. `row - 2` is however many of the four optional lines got printed.
-    _hdr_row_px = [h * 4 / 3 for h in [30] + [_INFO_H] * (row - 2) + [5]]
+    # ── Company header: the paper book's, as on the biên nhận / hóa đơn ──
+    # Logo in A–B beside PAPER_HEADER (centred across C–H), then a rule and the
+    # contact lines centred across the sheet. The VietQR moved down beside the
+    # thông tin chuyển khoản, where the biên nhận / hóa đơn carry theirs.
+    hdr = ((12, True, False, 18), (22, True, False, 30), (12, False, True, 18),
+           (13, True, False, 20), (12, True, False, 18))  # size, bold, italic, height pt
+    for r, (text, (size, bold, italic, height)) in enumerate(zip(PAPER_HEADER, hdr), start=1):
+        band(r, text, size=size, bold=bold, italic=italic, color=_NAVY, align="center",
+             first=3, last=8, height=height)
+    if logo := _logo_jpeg():
+        buf, w, h = logo
+        img = XLImage(buf)
+        img.width, img.height = w, h
+        a_b_px = sum(_COL_WIDTHS[c] * 7 + 5 for c in "AB")
+        hdr_px = sum(x[3] for x in hdr) * 4 / 3  # row heights are points
+        img.anchor = OneCellAnchor(
+            _from=AnchorMarker(col=0, colOff=pixels_to_EMU(max(0, (a_b_px - w) // 2)),
+                               row=0, rowOff=pixels_to_EMU(max(0, round((hdr_px - h) / 2)))),
+            ext=XDRPositiveSize2D(pixels_to_EMU(w), pixels_to_EMU(h)))
+        ws.add_image(img)
+    row = len(PAPER_HEADER) + 1
     # thin rule under the header block
     for col in range(1, 9):
         ws.cell(row=row, column=col).border = Border(bottom=Side(style="thin", color=_NAVY))
     ws.row_dimensions[row].height = 5
     row += 1
+    line1 = "     ".join(p for p in (
+        (f'Địa chỉ: {company["address"]}' if company.get("address") else ""),
+        (f'Hotline: {company["phone"]}' if company.get("phone") else "")) if p)
+    line2 = " | ".join(p for p in (
+        (f'Email: {company["email"]}' if company.get("email") else ""),
+        (f'Website: {company["website"]}' if company.get("website") else "")) if p)
+    for line in (line1, line2):
+        if line:
+            band(row, line, size=12, color=_GREY, align="center", height=_INFO_H); row += 1
 
     band(row, "BẢNG BÁO GIÁ", size=18, bold=True, color=_NAVY, align="center",
          height=26); row += 1
@@ -570,16 +588,15 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
          align="center", first=6, last=8, height=21); row += 1
 
     # ── VietQR: scan-to-pay the 30% deposit ──────────────────────────────
-    # Anchored top-right (cols G–H, row 1) where the "HTP" logo used to sit. It
-    # is written last because the amount needs the final total, but an image
-    # anchor is positional, not sequential — it still lands in the header.
-    # Skipped when the bank isn't configured or the quote totals nothing.
+    # In A–B beside the thông tin chuyển khoản (C–E) and the signature (F–H),
+    # as on the biên nhận / hóa đơn — the header now holds the logo. Skipped
+    # when the bank isn't configured or the quote totals nothing.
     deposit = round(tong_tien * _DEPOSIT_PCT)
     if company.get("bank_account") and deposit > 0:
         digits = "".join(c for c in str(phone) if c.isdigit())
         memo = f"{digits} chuyen tien".strip()
 
-        # The typed-out twin of the QR, in A–E beside the signature block. These
+        # The typed-out twin of the QR, in C–E beside the signature block. These
         # details used to be left off on purpose — "the QR already carries them"
         # — but the QR is a *floating image*, and Google Sheets mobile and Zalo's
         # in-app file preview drop floating images entirely. A customer reading
@@ -599,53 +616,37 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
         # with the signature block on the right, and band() would otherwise
         # shrink its title row.
         band(pay_row, "THÔNG TIN CHUYỂN KHOẢN", size=12, bold=True, color=_NAVY,
-             first=1, last=5, height=21)
+             first=3, last=5, height=21)
         for i, (label, value) in enumerate(pay_lines, start=1):
-            field(pay_row + i, label, value, first=1, last=5, size=12)
+            field(pay_row + i, label, value, first=3, last=5, size=12)
+            # C–E holds ~30 chars at 12pt in Excel; field()'s estimate is tuned
+            # for the wider customer block and keeps "Nội dung CK: … chuyen
+            # tien" on one line, clipping its wrapped tail.
+            if len(f"{label} {value}") > 30:
+                ws.row_dimensions[pay_row + i].height = max(
+                    ws.row_dimensions[pay_row + i].height or 0, 34)
 
-        qr_buf = _qr_png(vietqr_payload(company.get("bank_bin") or "",
-                                        company["bank_account"], deposit, memo))
-        img = XLImage(qr_buf)
-        g_px = _COL_WIDTHS["G"] * 7 + 5
-        h_px = _COL_WIDTHS["H"] * 7 + 5
-        # As big as the header allows (~160px, ≈4cm on screen) for an easy scan
-        # — capped to the header height (_hdr_row_px) so a company with fewer
-        # info lines gets a QR that fits instead of one that overlaps "BẢNG BÁO
-        # GIÁ" underneath, and to column H so it never pushes into the caption.
-        qr_px = int(min(160, h_px - 4, sum(_hdr_row_px) - 4))
+        # The code fills the rows above the last pay line (title + 4 lines, at
+        # their final heights — points, so ×4/3 for px) and sits centred in
+        # A–B; its caption takes B on the last line, under the code.
+        qr_rows = range(pay_row, pay_row + len(pay_lines))
+        rows_px = sum((ws.row_dimensions[r].height or 15) for r in qr_rows) * 4 / 3
+        a_b_px = sum(_COL_WIDTHS[c] * 7 + 5 for c in "AB")
+        qr_px = int(min(150, rows_px - 8))
+        img = XLImage(_qr_png(vietqr_payload(company.get("bank_bin") or "",
+                                             company["bank_account"], deposit, memo)))
         img.width = img.height = qr_px
-        # Right edge flush on H's right edge (the print boundary), where the
-        # "HTP" logo used to sit. The start column depends on whether the code
-        # fits inside H alone or has to reach back into G. TwoCellAnchor derives
-        # its size from the from/to box, not img.width/height, so the "to"
-        # marker is walked out row-by-row against the real header heights.
-        off_px = g_px + h_px - qr_px  # from G's left edge
-        frm = (AnchorMarker(col=6, colOff=pixels_to_EMU(off_px), row=0, rowOff=0)
-               if off_px < g_px else
-               AnchorMarker(col=7, colOff=pixels_to_EMU(off_px - g_px), row=0, rowOff=0))
-        cum = 0
-        for idx, h in enumerate(_hdr_row_px):
-            if cum + h >= qr_px:
-                to = AnchorMarker(col=7, colOff=pixels_to_EMU(h_px),
-                                  row=idx, rowOff=pixels_to_EMU(qr_px - cum))
-                break
-            cum += h
-        img.anchor = TwoCellAnchor(editAs="oneCell", _from=frm, to=to)
+        img.anchor = OneCellAnchor(
+            _from=AnchorMarker(col=0, colOff=pixels_to_EMU((a_b_px - qr_px) // 2),
+                               row=pay_row - 1, rowOff=pixels_to_EMU(4)),
+            ext=XDRPositiveSize2D(pixels_to_EMU(qr_px), pixels_to_EMU(qr_px)))
         ws.add_image(img)
-        # Caption sits in G, right beside the code. It spans G from row 1 to
-        # the last info line — the same rows the QR covers — and centres
-        # vertically, so its middle lines up with the QR's middle. (Company
-        # text stops at F, so G1 is free.)
-        if qr_caption_row > 1:
-            ws.merge_cells(start_row=1, start_column=7,
-                           end_row=qr_caption_row, end_column=7)
-        cap = ws.cell(row=1, column=7,
-                      # Three explicit lines: "Quét mã thanh toán" at 11pt
-                      # bold is 141px against G's 145px, so Excel wrapped it
-                      # wherever it liked ("thanh / toán"). Short lines can't.
-                      value=f"Quét mã\nthanh toán\nTạm ứng {int(_DEPOSIT_PCT * 100)}%")
+        ws.merge_cells(start_row=pay_row + len(pay_lines), start_column=1,
+                       end_row=pay_row + len(pay_lines), end_column=2)
+        cap = ws.cell(row=pay_row + len(pay_lines), column=1,
+                      value=f"Quét mã thanh toán · Tạm ứng {int(_DEPOSIT_PCT * 100)}%")
         cap.font = Font(name=_FONT, size=11, bold=True, color=_NAVY)
-        cap.alignment = Alignment(horizontal="right", vertical="center", wrap_text=True)
+        cap.alignment = Alignment(horizontal="center", vertical="center")
 
     # ── Print setup: one A4 page ─────────────────────────────────────────
     # Without this, Excel prints with its default page setup and the 8 columns
