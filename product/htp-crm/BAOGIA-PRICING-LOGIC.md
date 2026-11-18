@@ -231,20 +231,56 @@ Nếu công nghệ = "Cửa cuốn công nghệ Úc" **và** diện tích < 8 m�
 
 ---
 
-## 6. Phụ kiện (PHUKIEN_CATALOG)
+## 6. Phụ kiện — theo TỪNG cửa (từ 18/11/2026)
 
-Không đổi trong đợt cập nhật này — khớp bản gốc. 5 phụ kiện có trong danh mục:
+Phụ kiện nằm **dưới từng cửa**, không còn là 1 mục chung của báo giá. Mỗi cửa
+có danh sách dòng phụ kiện riêng: **tên · số lượng · đơn giá** — chủ yếu gõ tay,
+giá nhập bao nhiêu tính bấy nhiêu: `thành_tiền = SL × đơn_giá`. Đơn giá **0** =
+**"Đã bao gồm"** (in đúng chữ đó, như mẫu nhôm kính — VD "Phụ kiện đồng bộ: 8
+bản lề, 1 bộ khóa đa điểm").
 
-1. Moto + rmoc
-2. Moto + rmoc Úc
-3. Khóa ngang (tole)
-4. Khóa ngang (Úc)
-5. Bình Tích Điện
+Chỉ còn **2 nút chọn nhanh** (điền sẵn tên + giá, sửa lại được):
 
-Ngoài ra có thể thêm dòng **"chi phí khác"** tự do (tên tự nhập + giá tự nhập),
-không nằm trong danh mục cố định.
+| Nút | Tên điền sẵn | Giá KH | Giá ĐL |
+|---|---|---|---|
+| + Motor + remote | theo diện tích **cửa đó**: < 12 m² → "Motor + remote 300kg" | 3.300.000 | 3.100.000 |
+| | 12 – < 14.5 m² → "Motor + remote 400kg" | 3.500.000 | 3.300.000 |
+| | ≥ 14.5 m² → "Motor + remote 500kg" | 4.000.000 | 3.900.000 |
+| | Cửa cuốn công nghệ Úc → "Motor + remote Úc" | 4.500.000 | 4.300.000 |
+| + Bình tích điện | "Bình tích điện" | 2.200.000 | 2.000.000 |
 
-### 6.1 Motor — tính theo TỪNG bộ Cửa Cuốn
+Nút thứ 3 **"+ Phụ kiện khác"** thêm 1 dòng trống để gõ tay. SL điền sẵn = số
+lượng của cửa. Dòng chọn nhanh **chưa ai sửa** sẽ tự đổi theo cửa (đổi kích
+thước, số lượng, KH/ĐL); gõ vào dòng nào thì dòng đó giữ nguyên như đã gõ.
+Mỗi dòng bắt buộc có tên **và** giá (ghi 0 nếu đã bao gồm) — để trống giá thì
+không lưu được, tránh in nhầm "Đã bao gồm".
+
+Trên **báo giá (Excel), biên nhận, hóa đơn**: mỗi phụ kiện in thành 1 dòng
+"Phụ kiện: …" ở cột **Nội dung sản phẩm**, ngay dưới cửa của nó (hình minh họa
+của cửa kéo dài xuống các dòng phụ kiện). Khi chốt, mỗi dòng thành 1 hạng mục
+hóa đơn gắn với cửa đó (`order_items.parent_id`).
+
+Lưu ở: `quote_items.phu_kien` (JSON `[{ten, sl, gia}]`). Hàm trong `pricing.py`:
+`phu_kien_nhanh()` (giá điền sẵn), `clean_phu_kien()`, `phu_kien_of()`,
+`phu_kien_total()`, `with_phu_kien()`.
+
+### 6.0 Chi phí khác — không thuộc cửa nào
+
+Phí vận chuyển, công tháo lắp, sửa chữa không có cửa mới… ghi ở ô **"Chi phí
+khác"** của báo giá (mỗi dòng: `tên - số tiền`, hoặc `tên x2 - số tiền`), lưu
+trong `quotes.accessories` dạng `"<tên> x<SL> =<giá>"`. In ở nhóm **"II. PHỤ
+KIỆN & KHÁC"** sau các cửa.
+
+### Phụ kiện kiểu cũ (báo giá trước 18/11/2026)
+
+Báo giá cũ lưu phụ kiện chung trong `quotes.accessories` theo danh mục 5 món
+(Moto + rmoc, Moto + rmoc Úc, Khóa ngang (tole), Khóa ngang (Úc), Bình Tích
+Điện) — vẫn **tính giá y như trước** theo mục 6.1–6.2 dưới đây và in ở nhóm
+"II. PHỤ KIỆN & KHÁC". Form không còn ô chọn 5 món này. Mở ô "Chi phí khác"
+của 1 báo giá cũ sẽ thấy các món đó đã đổi thành dòng có giá sẵn, nên lưu lại
+không mất tiền.
+
+### 6.1 Motor — tính theo TỪNG bộ Cửa Cuốn (kiểu cũ)
 
 Motor **không** có 1 giá cố định — giá phụ thuộc **diện tích của từng cửa cuốn**
 trong báo giá (mỗi cửa cuốn cần 1 bộ moto riêng, tier chọn theo diện tích cửa đó):
@@ -270,7 +306,7 @@ Nếu báo giá có nhiều cửa cuốn + chọn moto cho từng cửa, hệ th
 tổng theo từng cửa (mỗi cửa 1 bộ, tier riêng theo diện tích cửa đó), rồi gộp
 theo tier khi in ra Excel (ví dụ 2 cửa cùng ra tier 300kg thì in 1 dòng SL=2).
 
-### 6.2 Phụ kiện không phải motor — tính 1 lần / báo giá (không nhân diện tích)
+### 6.2 Phụ kiện không phải motor — tính 1 lần / báo giá (kiểu cũ, không nhân diện tích)
 
 | Phụ kiện | Giá KH | Giá ĐL |
 |---|---|---|
@@ -286,17 +322,18 @@ Dòng tự nhập tên + giá VND, không tra bảng — giá nhập bao nhiêu 
 nhiêu × SL.
 
 ### 6.4 Cách sửa giá phụ kiện
-Sửa trong `pricing.py`:
+Sửa trong `pricing.py` (dùng chung cho giá điền sẵn của nút chọn nhanh và báo giá cũ):
 - Motor: `_MOTOR_COST_KH`, `_MOTOR_COST_DL`
-- Phụ kiện khác: `_ACCESSORY_COST_KH`, `_ACCESSORY_COST_DL`
-- Tier diện tích motor: hàm `resolve_motor_label()`
+- Phụ kiện khác (bình tích điện, khóa): `_ACCESSORY_COST_KH`, `_ACCESSORY_COST_DL`
+- Ngưỡng diện tích motor (12 / 14.5 m²): `_MOTOR_TIERS`
 
 ---
 
 ## 7. Tổng cộng báo giá (file Excel xuất ra)
 
 ```
-Cộng tiền hàng   = Tổng "Thành tiền" các cửa  +  Tổng phụ kiện
+Cộng tiền hàng   = Tổng "Thành tiền" các cửa  +  Phụ kiện của từng cửa
+                   +  Chi phí khác (và phụ kiện kiểu cũ) của báo giá
 Thuế VAT (10%)   = round(Cộng tiền hàng × 0.10)   ← 0đ nếu báo giá chọn "không VAT"
 TỔNG CỘNG        = Cộng tiền hàng + Thuế VAT
 ```
@@ -348,9 +385,11 @@ hiển thị = Thành tiền / Diện tích (chỉ để hiển thị, không d�
          Thành tiền = Đơn giá/m² × Diện tích + Phụ phí Úc cố định (mục 5.2)
    KHÔNG → Bắt buộc nhập "Thành tiền" thủ công (mục 4)
 
-2. Cộng phụ kiện (mục 6) — motor theo từng cửa cuốn, phụ kiện khác 1 lần.
+2. Cộng phụ kiện của cửa đó (mục 6) — SL × đơn giá từng dòng, giá gõ tay.
 
-3. Tổng cộng = (Tổng thành tiền cửa + Tổng phụ kiện) × 1.10 (VAT)
+3. Cộng chi phí khác của báo giá (mục 6.0; báo giá cũ: phụ kiện kiểu cũ).
+
+4. Tổng cộng = (Tổng thành tiền cửa + phụ kiện + chi phí khác) × 1.10 (VAT)
                — × 1.00 nếu báo giá chọn "không xuất VAT" (mục 7.1)
 ```
 

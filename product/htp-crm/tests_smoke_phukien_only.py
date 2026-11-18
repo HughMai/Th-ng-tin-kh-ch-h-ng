@@ -124,7 +124,7 @@ import io
 from openpyxl import load_workbook
 sections = [str(x) for row in load_workbook(io.BytesIO(r.content)).active.iter_rows(values_only=True)
             for x in row if x and ("HẠNG MỤC CỬA" in str(x) or "PHỤ KIỆN" in str(x))]
-assert sections == ["I. PHỤ KIỆN"], \
+assert sections == ["I. PHỤ KIỆN & KHÁC"], \
     f"phụ-kiện-only export should be one section numbered I., got {sections}"
 
 # ---- 4d. chốt pinged the Zalo group, phụ kiện and all ----------------------

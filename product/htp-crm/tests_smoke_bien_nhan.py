@@ -28,11 +28,17 @@ from openpyxl import load_workbook
 
 import app
 import baogia
+import doc_draw
 import pricing
 import store
 import views
 
 client = TestClient(app.app)
+
+
+def money_row(label: str, amount: int) -> str:
+    """A summary row closing the document table (views._doc_table)."""
+    return f'<th colspan="9">{label}</th><td class="num">{views.fmt_vnd(amount)}</td>'
 
 # ---- family session required: it carries prices and the khách's address --------
 r = client.get("/bao-gia/1/bien-nhan", follow_redirects=False)
@@ -55,7 +61,9 @@ phone = store.get_customer(cid)["phone"]
 # ---- the paper layout, filled from the báo giá ----------------------------------
 html = client.get(f"/bao-gia/{qid}/bien-nhan").text
 for needle in ("BIÊN NHẬN", "ANH BIÊN NHẬN", "12 Trần Phú", phone, so,
-               "I. HẠNG MỤC CỬA", "2.63 x 3.5", "Màu xanh", "II. PHỤ KIỆN",
+               "Hình minh họa", "Kích thước (mm)", "(10)", "I. HẠNG MỤC CỬA",
+               '<td class="c">2630</td><td class="c">3500</td>', "Màu xanh",
+               'aria-label="Hình minh họa: Cửa cuốn"', "II. PHỤ KIỆN",
                "Bình Tích Điện", "Hệ thống tự dừng", "TỔNG CỘNG", "Bằng chữ",
                "NGƯỜI ĐẶT", "NGƯỜI VIẾT BIÊN NHẬN", "window.print()"):
     assert needle in html, f"biên nhận missing {needle!r}"
@@ -76,8 +84,8 @@ print("3. logo + paper-book header + hotline OK")
 # ---- không VAT: says so in writing and prints no tax row -------------------------
 assert "Giá chưa bao gồm thuế VAT" in html and "Thuế VAT (10%)" not in html
 # ---- no cọc yet: Đặt trước 0đ, Còn lại the whole amount — always filled in --------
-assert f"<th>Đặt trước:</th><td>{views.fmt_vnd(0)}</td>" in html
-assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(q['value_vnd'])}</td>" in html
+assert money_row("Đặt trước:", 0) in html
+assert money_row("CÒN LẠI:", q["value_vnd"]) in html
 # ...and no QR / chuyển khoản block
 _NO_PAY = ("Mã QR chuyển khoản", "THÔNG TIN CHUYỂN KHOẢN", "Nội dung CK", "1026903004")
 for needle in _NO_PAY:
@@ -93,9 +101,9 @@ print("5. Người viết biên nhận carries the signature + name OK")
 # ---- cọc recorded on the báo giá -------------------------------------------------
 client.post(f"/bao-gia/{qid}/dat-coc", data={"deposit": "4.000.000"}, follow_redirects=False)
 html = client.get(f"/bao-gia/{qid}/bien-nhan").text
-assert f"<th>Đặt trước:</th><td>{views.fmt_vnd(4_000_000)}</td>" in html
+assert money_row("Đặt trước:", 4_000_000) in html
 con_lai = q["value_vnd"] - 4_000_000
-assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(con_lai)}</td>" in html
+assert money_row("CÒN LẠI:", con_lai) in html
 print("6. cọc fills Đặt trước / Còn lại OK")
 
 # ---- VAT ticked: tax row in, and Còn lại counts it --------------------------------
@@ -103,7 +111,7 @@ client.post(f"/bao-gia/{qid}/vat", data={"apply_vat": "1"}, follow_redirects=Fal
 html = client.get(f"/bao-gia/{qid}/bien-nhan").text
 tong_tien = q["value_vnd"] + pricing.vat_amount(q["value_vnd"], True)
 assert "Thuế VAT (10%)" in html and "Giá chưa bao gồm thuế VAT" not in html
-assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(tong_tien - 4_000_000)}</td>" in html
+assert money_row("CÒN LẠI:", tong_tien - 4_000_000) in html
 assert f'href="/bao-gia/{qid}/bien-nhan"' in client.get(f"/bao-gia/{qid}").text
 print("7. VAT row + VAT-inclusive Còn lại, button on the báo giá OK")
 
@@ -116,7 +124,10 @@ assert "Hotline: 0963 021 639 | 0913 574 077" in cells, "báo giá must show the
 for line in baogia.PAPER_HEADER:
     assert line in cells, f"báo giá header missing {line!r}"
 has_sig = bool(baogia._signature_png(app.COMPANY.get("signature") or ""))
-assert len(wb.active._images) == 1 + has_sig, "báo giá carries the logo (+ signature), no VietQR"
+drawings = sum(1 for i in store.quote_items_for(qid) if doc_draw.spec_for(i))
+assert drawings == 1, "the cửa cuốn line gets its hình minh họa"
+assert len(wb.active._images) == 1 + has_sig + drawings, \
+    "báo giá carries the logo (+ signature) + one drawing per cửa, no VietQR"
 
 # ---- chốt: the báo giá hands over to the đơn hàng, same Số and Ngày nhận ---------
 oid = store.create_order_from_quote(qid)
@@ -125,15 +136,15 @@ assert r.status_code == 303 and r.headers["location"] == f"/don-hang/{oid}/bien-
 store.add_order_payment(oid, "thanh_toan", 1_000_000)  # paid more after chốt
 html = client.get(f"/don-hang/{oid}/bien-nhan").text
 assert so in html and f"<b>Ngày nhận:</b> {views.fmt_date(q['sent_date'])}" in html
-assert f"<th>Đặt trước:</th><td>{views.fmt_vnd(5_000_000)}</td>" in html, "cọc + later payments"
-assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(tong_tien - 5_000_000)}</td>" in html
+assert money_row("Đặt trước:", 5_000_000) in html, "cọc + later payments"
+assert money_row("CÒN LẠI:", tong_tien - 5_000_000) in html
 assert f'href="/don-hang/{oid}/bien-nhan"' in client.get(f"/don-hang/{oid}").text
 hoa_don = client.get(f"/don-hang/{oid}/hoa-don").text
 for needle in _NO_PAY:
     assert needle not in hoa_don, f"hóa đơn must not carry {needle!r}"
 assert "Hotline: 0963 021 639 | 0913 574 077" in hoa_don, "hóa đơn must show the current hotline"
 for needle in ('src="/static/logo-htp-door.webp"', *baogia.PAPER_HEADER, "KHÁCH HÀNG",
-               "NGƯỜI LẬP HÓA ĐƠN", 'class="bn-money"'):
+               "NGƯỜI LẬP HÓA ĐƠN", 'class="inv-tbl doc"', 'class="dw"'):
     assert needle in hoa_don, f"hóa đơn must carry the biên nhận design: {needle!r}"
 print("8. after chốt: Số / Ngày nhận kept, every payment counted; "
       "hotline on báo giá and hóa đơn, no chuyển khoản OK")
@@ -141,7 +152,7 @@ print("8. after chốt: Số / Ngày nhận kept, every payment counted; "
 # ---- paid in full: Còn lại 0đ ----------------------------------------------------------
 store.add_order_payment(oid, "thanh_toan", tong_tien - 5_000_000)
 html = client.get(f"/don-hang/{oid}/bien-nhan").text
-assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(0)}</td>" in html
+assert money_row("CÒN LẠI:", 0) in html
 print("9. paid in full: Còn lại 0đ OK")
 
 # ---- nothing to print -> 400 like the Excel export; unknown ids -> 404 -----------

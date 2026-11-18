@@ -42,7 +42,7 @@
 | `context/` | **Modular AI context** | `about-me.md`, `about-business.md`, `priorities.md`, `business-htp.md`, `infrastructure.md`, `ventures-history.md` |
 | `history/` | **Chronological session ledger** | `sessions.md` (detailed records of all development sessions, files touched, commits, outcomes) |
 | `product/` | **Active production software** | `htp-crm/` (CRM, pricing, quoting, Zalo bot), `htp-thuchi/` (daily cash flow book) |
-| `htp/` | **HTP digital growth & marketing** | `ads/` (Google Ads), `bang-gia/` (PDF generators), `catalog/` (`catalog-htp.pdf`), `brand/` (`logo-htp-door.png`), `plans/` |
+| `htp/` | **HTP digital growth & marketing** | `ads/` (Google Ads), `bang-gia/` (PDF generators), `bao-gia-nhom-kinh/` (nhôm kính quote template, .xlsx), `catalog/` (`catalog-htp.pdf`), `brand/` (`logo-htp-door.png`), `plans/` |
 | `agents/` | **AI agent architectures** | `hermes/` (Telegram assistant bot), `claude-worker/`, `session-digest/`, `onboarder/` |
 | `references/` | **Knowledge bases & runbooks** | `vps-access.md`, `hermes-setup.md`, `3ms-framework.md`, `hormozi/` (15 books/playbooks) |
 | `decisions/` | **Append-only decisions log** | `log.md` (40+ architectural and strategic decisions with rationales) |
@@ -56,11 +56,12 @@
 
 | Application | Live URL | Code Location | Technology Stack | Deployment Method |
 |---|---|---|---|---|
-| **HTP CRM** | `https://crm.hungthanhphat.vn`<br>`https://crm.187-77-133-39.sslip.io` | `product/htp-crm/` | Python 3.11, FastAPI, SQLite WAL, Vanilla JS PWA | `scp` to VPS `/opt/htp-crm/` + `docker compose up -d --build` |
+| **HTP CRM** | `https://crm.hungthanhphat.vn`<br>`https://crm.187-77-133-39.sslip.io` | `product/htp-crm/` | Python 3.12 (`python:3.12-slim` image), FastAPI, SQLite WAL, Vanilla JS PWA | `scp` to VPS `/opt/htp-crm/` + `docker compose up -d --build` |
 | **Zalo Work Bot** | Container `htp-crm-bot` (Internal port 8100) | `product/htp-crm/zalo-bot/` | Node.js, `zca-js` (headless Zalo) | Deployed alongside CRM in `/opt/htp-crm/zalo-bot` |
 | **Sổ Thu Chi** | `https://thuchi.hungthanhphat.vn`<br>`https://thuchi.187-77-133-39.sslip.io` | `product/htp-thuchi/` | Python 3.11, FastAPI, SQLite WAL, Independent Auth | `scp` to VPS `/opt/htp-thuchi/` + `docker compose up -d --build` |
 | **HTP Website** | `https://hungthanhphat.vn` | `github.com/HughMai/Website-HTP` | Next.js 14 App Router, TypeScript, Tailwind | Vercel git push auto-deploy |
-| **Ads Landing Pages** | `/lp/cua-cuon-can-tho`<br>`/lp/cua-keo-can-tho`<br>`/lp/cua-nhom-kinh-can-tho`<br>`/lp/sua-cua-cuon-can-tho` | Website repo (`lib/lp-data.ts`, `components/lp/`) | Next.js 14, 1-field Zalo lead capture | Deployed with website |
+| **NFC Danh Thiếp** | `https://hughmai.github.io/htp-danh-thiep/`<br>`/trung/` `/hai/` `/duong/` (on printed NFC chips + QR — never rename) | `github.com/HughMai/htp-danh-thiep` (public), local `C:\Users\mth97\htp-danh-thiep` | Static HTML + vCard, Python `build.py` (also print PDFs) | GitHub Pages from `main:/docs` on push |
+| **Ads Landing Pages** | `/lp/cua-cuon-can-tho`<br>`/lp/cua-keo-can-tho`<br>`/lp/cua-nhom-kinh-can-tho`<br>`/lp/sua-cua-cuon-can-tho`<br>+10 sitelink pages (list in `lib/lp-data.ts`) | Website repo (`lib/lp-data.ts`, `components/lp/`) | Next.js 14, 1-field Zalo lead capture | Deployed with website |
 | **Ads Review Intake** | `https://ads.187-77-133-39.sslip.io` | VPS `/opt/ads-review` | Python script, systemd service | Container `ads-intake` on VPS |
 | **Hermes Agent** | Telegram `@BaoBei09bot` | `agents/hermes/` | Nous Research Hermes, OpenRouter/NVIDIA API | Docker container on VPS |
 
@@ -132,6 +133,7 @@ sequenceDiagram
     
     Customer->>CRM: Confirms order -> One-tap "Chốt"
     CRM->>CRM: Converts to Đơn Hàng (locks Báo Giá)
+    CRM->>Customer: Prints Biên nhận at the counter or with the thợ (bien-nhan route, VietQR for Còn lại)
     CRM->>Group: Pings workshop item-by-item (#29.1 Cửa kéo, #29.2 Nhôm kính)
     
     Customer->>CRM: Transfers 30% advance deposit via VietQR

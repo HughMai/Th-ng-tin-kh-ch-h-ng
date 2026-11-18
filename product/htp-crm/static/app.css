@@ -23,6 +23,9 @@
   /* surfaces + lines */
   --paper:#f4f3f1; --surface:#fff; --surface-sunken:#eceae7;
   --line:#e6e4e0; --line-strong:#d3d0cb;
+  /* hình minh họa on the documents — doc_draw.py keeps the same RGB for the xlsx */
+  --dw-ink:#37474f; --dw-al:#c6cfd5; --dw-glass:#dce9f4; --dw-swing:#607d8b;
+  --dw-dim:#54626e; --dw-slat:#e4e9ed; --dw-line:#8a99a6;
   /* status pairs */
   --ok-text:#146c34; --ok-bg:#e2f0e5;
   --danger-text:#b91c1c; --danger-bg:#faeae8;
@@ -219,6 +222,25 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .acc-row-custom input.ax-price{flex:0 0 120px}
 .acc-row-custom .ux{background:none;border:0;color:var(--danger-text);font-weight:600;
  font-size:18px;cursor:pointer;padding:0 4px;flex:0 0 auto}
+/* ---- phụ kiện under each cửa (wizard blocks + the hạng mục forms) ----
+   Tên gets the full width; SL · giá · bỏ share the line under it, so a
+   390px phone never squeezes the name to a few characters. */
+.pk-box{margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px dashed var(--line-strong)}
+.pk-head{font-size:var(--fs-sm);color:var(--ink-muted);font-weight:600}
+.pk-hint{font-size:var(--fs-xs);color:var(--ink-faint);margin:2px 0 var(--sp-2)}
+/* The left rule ties a phụ kiện's tên to its SL · giá line below it. */
+.pk-row{display:grid;grid-template-columns:64px 1fr 44px;gap:var(--sp-2);margin-bottom:var(--sp-3);
+ padding-left:var(--sp-2);border-left:3px solid var(--line-strong)}
+.pk-row .pk-ten{grid-column:1/-1}
+.pk-row .pk-sl{text-align:center;font-variant-numeric:tabular-nums}
+.pk-row .pk-gia{font-variant-numeric:tabular-nums}
+.pk-row .pk-x{min-height:44px;background:none;border:1px solid var(--line-strong);
+ border-radius:var(--r-sm);color:var(--danger-text);font-size:20px;font-weight:600;cursor:pointer;padding:0}
+.pk-quick{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.pk-quick .btn{flex:1 1 auto;font-size:var(--fs-sm)}
+.pk-sum{font-size:var(--fs-sm);font-weight:600;color:var(--brand);margin-top:var(--sp-2);
+ font-variant-numeric:tabular-nums}
+.pk-sub{padding-left:var(--sp-4)}
 .grand-total{background:var(--brand);color:#fff;border-radius:var(--r-md);padding:var(--sp-4);
  margin:12px 0 4px;font-size:var(--fs-base);font-weight:600;text-align:center;
  font-variant-numeric:tabular-nums}
@@ -292,29 +314,63 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .login-sub{color:var(--ink-muted);font-size:var(--fs-sm);margin-bottom:14px}
 
 /* ---- invoice (hóa đơn) — mirrors the báo giá xlsx layout ---- */
-.wrap.doc{max-width:860px}
+/* 900, not 860: the sheet's padding leaves 770px, so the table's 760px min-width
+   fits on a desktop without hiding Thành tiền behind a sideways scroll. */
+.wrap.doc{max-width:900px}
 .inv-sheet{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
  padding:var(--sp-4);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;
  -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .inv-title{text-align:center;font-size:var(--fs-2xl);font-weight:700;color:var(--brand);
  letter-spacing:.04em;margin:var(--sp-3) 0}
 .inv-meta{display:grid;grid-template-columns:1fr;gap:2px var(--sp-4);line-height:1.6}
-.inv-sec{font-size:var(--fs-base);font-weight:700;color:var(--brand);margin:var(--sp-4) 0 var(--sp-2)}
-.inv-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.inv-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:var(--sp-3)}
 .inv-tbl{width:100%;border-collapse:collapse}
-.inv-tbl.wide{min-width:540px}
 .inv-tbl th{background:var(--brand);color:var(--surface);font-weight:600;font-size:var(--fs-xs);
  padding:7px 6px;border:1px solid var(--brand);text-align:center;line-height:1.25}
 .inv-tbl td{border:1px solid var(--line-strong);padding:7px 6px;vertical-align:middle}
 .inv-tbl td.c{text-align:center;white-space:nowrap}
 .inv-tbl td.num{text-align:right;white-space:nowrap}
 .inv-note{color:var(--ink-muted);font-size:var(--fs-xs);margin-top:2px}
-.inv-sum{margin:var(--sp-3) 0 0 auto;border-collapse:collapse}
-.inv-sum th,.inv-sum td{border:1px solid var(--line-strong);padding:6px 10px;text-align:right;white-space:nowrap}
-.inv-sum th{font-weight:700}
-.inv-sum td{font-weight:700;min-width:130px}
-.inv-sum .inv-total th,.inv-sum .inv-total td{color:var(--danger-text);font-size:var(--fs-base)}
-.inv-sum .inv-due th,.inv-sum .inv-due td{color:var(--brand)}
+/* The 10-column table of the nhôm kính template, shared with the báo giá xlsx:
+   (1)…(10) index row, group rows, totals closing the table. */
+.inv-tbl.doc{min-width:760px;font-size:var(--fs-xs)}
+.inv-tbl.doc .doc-idx td{background:var(--brand-soft);color:var(--brand);font-weight:700;
+ text-align:center;padding:2px 4px}
+.inv-tbl.doc .doc-grp td{background:var(--brand-soft);color:var(--brand);font-weight:700}
+.inv-tbl.doc .doc-pic{width:118px;padding:3px;text-align:center}
+/* Room for the door names; the money columns only need their widest figure. */
+.inv-tbl.doc .c-name{width:24%}
+.inv-tbl.doc .c-mau{width:9%}
+.inv-tbl.doc .c-dvt,.inv-tbl.doc .c-sl{width:4%}
+.inv-tbl.doc .c-mm{width:6%}
+.inv-tbl.doc .c-m2{width:7%}
+.inv-tbl.doc .c-gia{width:11%}
+.inv-tbl.doc .c-tien{width:12%}
+.inv-tbl .doc-sum th{background:none;color:var(--ink);border:1px solid var(--line-strong);
+ font-size:var(--fs-sm);font-weight:700;text-align:right;white-space:nowrap}
+.inv-tbl .doc-sum td{font-size:var(--fs-sm);font-weight:700}
+.inv-tbl .doc-sum .inv-total th,.inv-tbl .doc-sum .inv-total td{background:var(--brand-soft);
+ color:var(--danger-text);font-size:var(--fs-base)}
+.inv-tbl .doc-sum .inv-due th,.inv-tbl .doc-sum .inv-due td{color:var(--brand)}
+/* Phone: the table scrolls sideways, which would leave the totals off-screen.
+   Label at the left, amount pinned to the right edge of the scroll box. */
+@media (max-width: 599px){
+  .inv-tbl .doc-sum th{text-align:left}
+  .inv-tbl .doc-sum td:last-child{position:sticky;right:0;background:var(--surface);
+   box-shadow:-1px 0 0 var(--line-strong)}
+  .inv-tbl .doc-sum .inv-total td:last-child{background:var(--brand-soft)}
+}
+/* Hình minh họa (doc_draw.svg): mặt đứng with W / H dimension lines. */
+.dw{display:block;margin:0 auto}
+.dw rect{stroke:var(--dw-ink);stroke-width:.8}
+.dw .dw-al{fill:var(--dw-al)}
+.dw .dw-glass{fill:var(--dw-glass)}
+.dw .dw-slat{fill:var(--dw-slat)}
+.dw .dw-ink{fill:var(--dw-ink);stroke:none}
+.dw polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dw .dw-swing{stroke:var(--dw-swing)}
+.dw .dw-dim{stroke:var(--dw-dim)}
+.dw .dw-line{stroke:var(--dw-line)}
 .inv-words{text-align:right;font-style:italic;font-size:var(--fs-xs);margin-top:var(--sp-2)}
 .inv-sign-hint{font-size:var(--fs-xs);font-style:italic;color:var(--ink-faint)}
 .inv-sign-name{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-weight:700}
@@ -334,10 +390,6 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
  text-align:center;color:var(--ink-muted);font-size:var(--fs-xs);line-height:1.5}
 /* Địa chỉ + Hotline share a line on A4; each still wraps whole on a phone. */
 .bn-contact>div{display:inline-block;margin:0 .6em}
-/* Amounts on the right edge. */
-.bn-money{display:flex;flex-direction:row-reverse;flex-wrap:wrap;justify-content:space-between;
- align-items:center;gap:var(--sp-3) var(--sp-4);margin-top:var(--sp-3)}
-.bn-money .inv-sum{margin:0}
 .bn-fill{display:inline-block;width:9em;height:1em;border-bottom:1px dotted var(--ink-muted)}
 /* 2×2 grid so the date line always sits centred over "Người viết biên nhận". */
 .bn-sign{display:grid;grid-template-columns:repeat(2,minmax(0,220px));justify-content:space-between;
@@ -364,13 +416,17 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
   .inv-sheet{border:none;border-radius:0;padding:0}
   .inv-meta{grid-template-columns:3fr 2fr}
   .inv-meta>div+div{text-align:right}
-  .inv-tbl.wide{min-width:0}
-  .inv-tbl tr,.inv-sum,.bn-money,.bn-sign{break-inside:avoid}
+  .inv-tbl.doc{min-width:0}
+  .inv-tbl tr,.inv-tbl .doc-sum,.inv-tbl .doc-blk,.bn-sign{break-inside:avoid}
+  /* Smaller drawings on paper so a typical job (a few cửa + phụ kiện) still
+     keeps the signatures on page 1; the viewBox scales the SVG. */
+  .inv-tbl.doc .doc-pic{width:96px}
+  .inv-tbl.doc .dw{width:90px;height:69px}
   /* Biên nhận + hóa đơn: tighter rhythm so a typical job (a few cửa + phụ
      kiện) keeps the signatures on page 1. */
   .bn .inv-title{margin:6px 0}
-  .bn .inv-sec{margin-top:10px}
   .bn .inv-tbl th,.bn .inv-tbl td{padding-top:4px;padding-bottom:4px}
+  .bn .inv-tbl .doc-pic{padding:2px}
   .bn .bn-sign{margin-top:var(--sp-3)}
 }
 

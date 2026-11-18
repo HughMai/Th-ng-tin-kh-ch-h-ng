@@ -18,6 +18,7 @@ and treated the raw output as "nghìn đồng" shorthand (a KV380 door at
 stores true VND, so the divisor here is 1000, not 1_000_000 — confirmed with
 the business owner (line_total(1450, 3000, 2200) == 9_570_000).
 """
+import json
 import re
 
 # Most số lượng a single hạng mục may carry (đại lý batch orders). Shared so the
@@ -201,17 +202,17 @@ def vat_amount(subtotal: int, apply_vat: bool = True) -> int:
     return round(subtotal * VAT_RATE) if apply_vat else 0
 
 
-# ── Phụ kiện (accessories) — priced, ported from the Apps Script calculator ──
-# Catalog shared by the quote forms (views.py) and the price math below. Keys are
-# form-field-safe; labels are the exact strings stored in ``quotes.accessories``
-# ("<label> x<qty>", comma-joined) and parsed back out here.
-PHUKIEN_CATALOG = [
-    ("moto_rmoc",      "Moto + rmoc"),
-    ("moto_rmoc_uc",   "Moto + rmoc Úc"),
-    ("khoa_tole",      "Khóa ngang (tole)"),
-    ("khoa_uc",        "Khóa ngang (Úc)"),
-    ("binh_tich_dien", "Bình Tích Điện"),
-]
+# ── Phụ kiện của báo giá (quotes.accessories) — the pre-18/11/2026 model ──
+# One string per báo giá: "<label> x<qty>" catalog parts (priced below, ported
+# from the Apps Script calculator) and "<tên> x<qty> =<amount>" lines typed by
+# hand, comma-joined. Phụ kiện now belong to each cửa (see "Phụ kiện theo cửa"
+# at the end); this string still prices every báo giá made before that, and
+# holds the job-level chi phí khác that belong to no cửa (vận chuyển, công
+# tháo lắp, a repair with no new cửa).
+
+# Motor weight tier by the cửa cuốn's area: under 12 m² → 300kg, under 14.5 m²
+# → 400kg, else 500kg. Shared by the legacy pricing and the quick-add default.
+_MOTOR_TIERS = ((12, "300kg"), (14.5, "400kg"), (None, "500kg"))
 
 # Motor cost by resolved weight tier (full VND). Motors + their ray/rmoc track
 # are priced per Cửa Cuốn bộ; the tier is picked from that door's area.
@@ -234,11 +235,8 @@ def resolve_motor_label(item: str, area: float) -> str | None:
     if item == "Moto + rmoc Úc":
         return "Moto + rmoc Úc"
     if item == "Moto + rmoc":
-        if area < 12:
-            return "Moto + rmoc 300kg"
-        if area < 14.5:
-            return "Moto + rmoc 400kg"
-        return "Moto + rmoc 500kg"
+        return next(f"Moto + rmoc {kg}" for limit, kg in _MOTOR_TIERS
+                    if limit is None or area < limit)
     return None
 
 
@@ -331,4 +329,81 @@ def phukien_line_items(accessories_str: str, items: list, customer_type: str) ->
             continue
         uc = accessory_cost(name, customer_type)
         out.append({"name": name, "qty": qty, "unit_cost": uc, "total": uc * qty})
+    return out
+
+
+# ── Phụ kiện theo cửa (18/11/2026) ──────────────────────────────────────────
+# Every cửa carries its own phụ kiện: quote_items.phu_kien is a JSON list of
+# {"ten", "sl", "gia"} (SL and giá for the whole line, so thành tiền = SL × giá;
+# giá 0 prints "Đã bao gồm", as on the nhôm kính template). The family types
+# most of them by hand, so the price is whatever they enter. Two quick-adds
+# fill in a line they can still edit: Motor + remote (tier from that cửa's
+# area, the Úc motor on a cửa cuốn công nghệ Úc) and Bình tích điện. At chốt
+# the lines become order_items rows pointing at their cửa (parent_id).
+PK_TEN_MAX = 120  # same cap as a Khác hạng mục's name
+
+
+def phu_kien_nhanh(customer_type: str) -> dict:
+    """Quick-add defaults the item forms' JS reads (bảng giá ĐL or KH):
+    motor rows are [area limit m² or None, tên, giá] picked by the cửa's area."""
+    return {
+        "motor": [[limit, f"Motor + remote {kg}", motor_cost(f"Moto + rmoc {kg}", customer_type)]
+                  for limit, kg in _MOTOR_TIERS],
+        "motor_uc": ["Motor + remote Úc", motor_cost("Moto + rmoc Úc", customer_type)],
+        "binh": ["Bình tích điện", accessory_cost("Bình Tích Điện", customer_type)],
+    }
+
+
+def clean_phu_kien(lines) -> list[dict]:
+    """Submitted or stored lines -> [{ten, sl, gia, thanh_tien}]: name trimmed
+    and capped, SL clamped to 1…MAX_SO_LUONG, giá whole đồng ≥ 0. A line with
+    no name is dropped; junk input never raises."""
+    out = []
+    for x in lines if isinstance(lines, list) else []:
+        if not isinstance(x, dict):
+            continue
+        ten = " ".join(str(x.get("ten") or "").split())[:PK_TEN_MAX]
+        if not ten:
+            continue
+        try:
+            sl = min(MAX_SO_LUONG, max(1, int(x.get("sl") or 1)))
+        except (ValueError, TypeError):
+            sl = 1
+        try:
+            gia = max(0, int(x.get("gia") or 0))
+        except (ValueError, TypeError):
+            gia = 0
+        out.append({"ten": ten, "sl": sl, "gia": gia, "thanh_tien": sl * gia})
+    return out
+
+
+def encode_phu_kien(lines) -> str | None:
+    """Lines -> the quote_items.phu_kien JSON, or None when there are none."""
+    clean = [{"ten": x["ten"], "sl": x["sl"], "gia": x["gia"]} for x in clean_phu_kien(lines)]
+    return json.dumps(clean, ensure_ascii=False) if clean else None
+
+
+def phu_kien_of(item: dict) -> list[dict]:
+    """One báo giá cửa's phụ kiện as clean lines ([] when none or unreadable)."""
+    try:
+        return clean_phu_kien(json.loads(item.get("phu_kien") or "[]"))
+    except (ValueError, TypeError):
+        return []
+
+
+def phu_kien_total(item: dict) -> int:
+    return sum(x["thanh_tien"] for x in phu_kien_of(item))
+
+
+def with_phu_kien(items: list) -> list:
+    """Báo giá cửa lines, each followed by its phụ kiện as invoice rows (product
+    'khac', description, so_luong, don_gia, thanh_tien, parent_id) — the rows
+    chốt writes onto the đơn hàng, so the biên nhận and hợp đồng read a báo giá
+    and a đơn hàng the same way."""
+    out = []
+    for it in items:
+        out.append(it)
+        out += [{"product": "khac", "description": x["ten"], "so_luong": x["sl"],
+                 "don_gia": x["gia"], "thanh_tien": x["thanh_tien"], "parent_id": it.get("id")}
+                for x in phu_kien_of(it)]
     return out

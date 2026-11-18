@@ -1837,3 +1837,267 @@ Installed a working stopgap instead — `/opt/backup-local.sh` (`product/htp-thu
 **Why:** Ensure future AI agents instantly understand Hughie's ecosystem, business models, technical patterns, and historical context without wasting time rediscovering access or repeating previously tested work.
 
 **Owner:** Hughie & agent
+
+---
+
+## 2026-11-12 — Google Ads land on the /lp pages; đúng hẹn goes into the contract
+
+**Decision (Hughie, Dad agreed):**
+1. All 4 ads in `Werich` use their own `/lp/*` page as Final URL (utm tags unchanged).
+2. Sitelinks are rebuilt so every one lands on a page with the Zalo form (or the repair page's call bar), never on the ad's own page. Cross-links to the other `/lp/*` pages replace `/cong-trinh`, `/san-pham` and the blog post. All 19 carry `utm_content=sitelink`.
+3. `hopdong.py` Điều 3 drops "Lắp đặt chậm trễ… không thuộc trách nhiệm của bên A" and carries the page's promise: 1% of the contract value per late day, max 10%, not counting mưa bão / thiên tai days.
+
+**Why:** The `/lp` pages are built for conversion (no menu, Zalo form first). Sitelinks to `/cong-trinh` and `/san-pham` were leaks with no form above the fold. The contract had to match the guarantee before paid traffic saw it.
+
+**Trade-off:** "Công trình thật" was the most-clicked sitelink in Nhom kinh (34% CTR). It's gone, because the `/lp` pages already show real job photos and reviews. Re-add it only if `/cong-trinh` gets the Zalo card.
+
+**Owner:** Hughie & agent
+
+---
+
+## 2026-11-12 — Every sitelink gets its own /lp page; SEO pages stay as they are
+
+**Decision (Hughie):** Build a `noindex` `/lp/*` page for each of the 10 sitelinks that still land on SEO pages, instead of converting the SEO pages. Each page's H1 is the sitelink text, and the section the sitelink promised (price table, real job photos, or repair prices) sits directly under the hero. Price and product pages ask for a Zalo number; the three repair pages ask for a call.
+
+**Why:** The SEO pages need their length and internal links to rank; an ad page needs neither. Plan and sources: `htp/ads/sitelink-landing-plan-2026-11-12.md`.
+
+**Trade-off:** 14 `/lp` pages to keep true when prices or policy change. Prices are computed from `bang-gia-data.ts` or tested against the SEO page they mirror, so a mismatch fails the build or e2e.
+
+**Status:** live since 2026-11-12 (`678c786`); all 10 sitelinks repointed.
+
+**Follow-up decision (Hughie, same day):** the printed catalog (`htp/catalog/`) is the standard wherever the site disagrees. Applied to the /lp pages, the mirrored repair table and the sitelink text: motor + remote 3,3–5,5tr; bình tích điện "Liên hệ"; lan can per m²; free khảo sát/đo only in nội thành Cần Thơ; "Đài Loan" only for cửa cuốn tole.
+
+**Owner:** Hughie & agent
+
+---
+
+## 2026-11-13 — Ad landing pages follow the Value Equation, one element per lever above the fold
+
+**Decision (Hughie asked; agent built and shipped):** All 14 `/lp/*` pages share one hero structure:
+- proof line (Google score + job count);
+- H1 = search term + outcome + time;
+- one sentence on reduced effort;
+- the one ask, with ticked risk reversals directly under it.
+
+Below the fold, every real review is shown between the job photos, steps are cut to 3, and headings state the answer.
+
+**Why:** the brief (a breakdown of Hormozi's landing pages) puts most of the conversion gain above the fold. Research on home-services lead pages (Apexure teardowns, Zuko, Aagaard) agrees: third-party proof with a count, guarantees at the button, no "won't spam" line, one-field forms stay one step. Record: `htp/ads/lp-hormozi-rebuild-2026-11-13.md`.
+
+**Trade-off:** Two things change.
+- The form card is no longer "title + field + button only" (Hughie, 12/11): the guarantees sit inside it.
+- The repair H1s now lead with "trong ngày", which Dad has not confirmed.
+
+Both are one-line reversals, listed in §6 of the record. There is no A/B test at ~300 visits/month: judge on leads per page, 14 days before vs after.
+
+**Status:** live 2026-11-13 (Website-HTP `02dc893`).
+
+**Owner:** Hughie & agent
+
+---
+
+## 2026-11-13 — Row prices gated site-wide; one "từ" price per family stays public
+
+**Decision:** Every row's own price (per model, size, thickness, repair) is hidden on hungthanhphat.vn and the 14 `/lp` pages. It goes out in the Zalo catalog when a visitor leaves a number, or on the phone for repairs. Each product family keeps one "từ X" starting price. Ad copy is unchanged. Ad pages get a sticky header with the call button.
+
+**Why:** Hughie wants visitors to contact HTP instead of comparing the full list against competitors. Hormozi (*$100M Leads*, "give away the secrets, sell the implementation"; the Value Equation's effort lever) argues against hiding all prices, and the ads and sitelinks promise a bảng giá. Option A keeps enough on the page to show HTP is in range while putting row-by-row comparison behind one field. Record: `htp/ads/price-gate-2026-11-13.md`.
+
+**Trade-off:** Some price-shoppers will leave without a number. The bảng giá pages may lose organic rank they had partly earned with the full list. The ad-to-page match on the "Bảng giá" sitelinks is weaker. Undo by reverting Website-HTP `9a70d8d`; the price data was never changed.
+
+**Status:** live 2026-11-13.
+
+**Owner:** Hughie & agent
+
+**Amended same day (`74af0b9`):**
+- **Site:** row prices read "Liên hệ" as a call button.
+- **Ad pages:** no price table at all. A visitor who taps the "Bảng giá" sitelink now gets the "từ" price and the "nhận bảng giá đầy đủ" form, not a table.
+- **Risk:** Google may judge those sitelinks as a weaker match to their link text. If they get flagged or the landing-page experience drops, reword the sitelinks (e.g. "Nhận bảng giá qua Zalo").
+
+---
+
+## 2026-11-14 — GBP name changed to "Cửa cuốn, cửa kéo, nhôm kính Hưng Thành Phát"
+
+**Decision:** Hughie renamed the Google Business Profile from "Hưng Thành Phát Door" to "Cửa cuốn, cửa kéo, nhôm kính Hưng Thành Phát". Live on Maps 2026-11-14.
+
+**Why:** Maps finds businesses mostly by words in the name. Without a product word, HTP wasn't returned for any category query (07-2026 audit), while 3,7★ listings with "cửa cuốn" in their names held the map pack.
+
+**Trade-off:** The July audit and `search-domination-plan.md` advised changing the storefront sign first. Google allows only the real-world name, and the 07-21 sign shows the products as a services line, not in the name. Upside, measured the same day: HTP is now #5–8 on Maps for the short queries near the showroom. Risk: a name revert or suspension (which hides all 23 five-star reviews) if the listing is reported or reviewed while the sign doesn't match. Mitigation: a sign or banner matching the new name, plus dated photos as reinstatement evidence.
+
+**Status:** live. Tracked in `htp/gbp-maps-ranking.md`; judge on the 12-12 check.
+
+**Owner:** Hughie
+
+## 2026-11-14 — The 14 ad pages get the offer pass and a brand band, shipped before T-2026-00 closed; the homepage gets the same band
+
+**Decision:** Hughie approved the `/lp/cua-cuon-can-tho` sample and asked for it on the other 13 ad pages and on the homepage, live the same day. Shipped as Website-HTP `f33fc89`:
+- every `/lp` page opens on a brand band: the logo at a size where the name reads, "Hơn 20 năm được tin tưởng khắp miền Tây", the Google score and a call button. Then the copy from `htp/ads/lp-offer-2026-11-14.md` §3, without the Tết parts;
+- the homepage opens on the same band. The navbar stays on top, clear over the band, and shows its own logo once the band's logo has scrolled under it;
+- the storefront sign (old phone numbers retouched out) on both.
+
+**Why:**
+- Who the shop is comes before what it sells. At 44px the navbar logo's name line couldn't be read on a phone.
+- Most of the offer was already true (pay after install, 3 ĐÚNG, the late penalty in the contract). Hughie's 14/11 answers added the 30-minute total, the warranty terms, same-day repair visits and the 30-day re-fix.
+
+**Trade-offs:**
+- **T-2026-00 loses its clean "after".** The 13/11 rebuild was live alone for one day, so its own effect can't be measured. The before/after now judges the rebuild and the offer pass together, 14/11 → 28/11. Accepted for two more weeks of the offer in the busy season (offer doc §7).
+- **The first phone screen.** The band takes 225 px. Every ask still ends on the first 360×740 screen (up to 727 px on the form pages). The bảng giá pages dropped the second form line about the 30-minute total to stay inside; step 1 carries it.
+- **Promises that depend on people are now on every page:** the 30-minute total (Hughie on Zalo all day), same-day repair visits, the 30-day re-fix, nan 5 năm. The báo giá still prints "[XX] tháng" and has no install date, so the paper doesn't yet match the page (offer doc §5.3).
+- **The homepage form promises the 30-minute total too,** which adds organic leads to the same commitment.
+
+**What would change it:** leads per page or the chốt rate falling in the 14/11–28/11 window against the 14 days before 13/11, or the family missing the 30-minute or same-day promises. Then cut the promise that broke, not the band.
+
+**Status:** live 14/11, 15:25. Registry: `htp/ads/landing-pages.md` §6.2; snapshots `htp/ads/lp-snapshots/2026-11-14/`.
+
+**Owner:** Hughie
+
+## 2026-11-15 — Google Ads split: repair in its own nội thành campaign; installs miền Tây on Manual CPC
+
+**Decision:** Repair moves to `SUA-CT` (10 km around the shop, ₫50k/day extra, CPC cap ₫4k, repair keywords only). `Werich` keeps installs across the 5 post-merger delta provinces on Manual CPC: cửa cuốn ₫10k, cửa kéo and nhôm kính ₫5k.
+
+**Why:** Hughie sees competition only on cửa cuốn. Repairs are served in nội thành only, installs across the whole delta. Google sets locations per campaign and Maximize clicks ignores ad-group bids, so this needed two campaigns and manual bids.
+
+**Trade-offs:**
+- Manual CPC gives up Google's auction-time bidding for direct control per ad group.
+- At ₫5k, cửa kéo and nhôm kính sit under Google's first-page estimates (₫5–17k), so their volume will drop. That's accepted: nhôm kính spent 46% of the budget with 0 conversions.
+- SUA-CT starts without Werich's history and with 36 generic keywords paused, so its volume is lower until repair terms build up.
+- Total spend rises to ₫200k/day while the balance shows "running low".
+
+**What would change it:** cửa cuốn impressions falling at ₫10k (raise to ₫15k); conversions appearing on cửa kéo/nhôm kính (raise the floor); repair volume too thin at 10 km (widen to 15 km).
+
+**Owner:** Hughie
+
+## 2026-11-16 — Lead scout keeps unplaced asks and follows people in the trade
+
+**Decision:** The lead filter keeps install/quote asks that name no place at all, as ⚪ low priority with khu_vuc "không rõ" (repairs still need a place near Cần Thơ; anything placed outside ĐBSCL is still dropped). It also covers kính cường lực, and suggests builders, designers and middlemen as 👤 cards; one tap follows them from the staff account and every scan reads their timeline.
+
+**Why:** a 25 x 4 m kính cường lực shopfront ask from a Phú Quốc thầu was missed: a profile post with no place and no "cửa". Hughie judged that job worth the trip. Middlemen post asks for several owners, so following them is a lead source of its own.
+
+**Trade-offs:**
+- More cards to read: on the last real batch the filter kept 8 leads instead of 5. Each still needs a ✅ tap, and the comment names Bình Thủy, Cần Thơ, so far-away buyers screen themselves out.
+- Each followed timeline is a page load; capped at 20 a scan to keep the account's activity human-paced.
+- Following is approved per person (👤 tap), never automatic, in line with "nothing auto-sends".
+
+**What would change it:** "không rõ" leads that never turn into calls (drop them again), or Facebook flagging the account's activity (cut WATCH_MAX).
+
+**Owner:** Hughie
+
+## 2026-11-17 — Ads report: taps counted per landing page from all_conversions; word rollup keyed by Claude, not n-grams
+
+**Decision:** "📞 Taps by page" counts `metrics.all_conversions` per landing page, grouped by action name (call / Zalo / form). When two actions of the same kind are on one page, it takes the larger count. Only website conversion types count as page taps: Google credits Maps "Local actions" to the ad's page too (35 "other" on 17/11). Taps on the ad's call button come from the `CALLS` / `MOBILE_CALL_TRACKING` click types, not from conversions. The word rollup groups terms by a `key` that Claude names for each verdict. Verdicts cached before keys existed get their keys from a key-only prompt instead of a cache reset.
+
+**Why:** `conversions` would lose the call taps once they become Secondary before Maximize Conversions (runbook §7). Summing would double-count once the native Ads tags go live next to the GA4 imports (runbook §2b c). N-grams split Vietnamese words ("kéo đài"). A cache reset re-judged 150 terms and moved 27 promotes to keep.
+
+**Trade-offs:**
+- Max per kind under-counts if two genuinely different forms exist on one page.
+- `all_conversions` also counts any secondary website action whose name matches call/Zalo/form.
+- Keys depend on Claude naming the same word for the same reason. Keys are merged when one contains another ("nhôm xingfa" → "xingfa"); other variants split.
+
+**What would change it:** an ads-only call-tracking number (runbook §5), or a second form type on the ad pages.
+
+**Owner:** Hughie
+
+## 2026-11-17 — Biên nhận is a printable CRM page; shop account → VCB 1026903004 (Mai Trung Hiếu); hotline 0963 021 639 | 0913 574 077 on every document
+
+**Decision:** The biên nhận is a family-session HTML page printed with `window.print()`, like the hóa đơn, at `/bao-gia/{id}/bien-nhan` and `/don-hang/{id}/bien-nhan`. Số is the báo giá number and Ngày nhận the báo giá's date, so the receipt reads the same before and after chốt; after chốt the báo giá link goes to the đơn hàng's, the live record. Ngày giao prints blank, and so do Đặt trước / Còn lại until a cọc is recorded. The header is the paper book's (logo, CÔNG TY TNHH SX - TM - DV, BẢO HÀNH 01 NĂM), centred, and Người viết biên nhận carries Hughie's signature and name. The chuyển khoản account on báo giá, hóa đơn and biên nhận is now Vietcombank 1026903004, Mai Trung Hiếu (was 0111000327986, Phan Thi Hong; see the earlier bank-config entry). The hotline on all three is 0963 021 639 | 0913 574 077 (was 0945 042 345 | 0913 574 077).
+
+**Why:** Hughie's ask, approved on a sample. HTML reuses the hóa đơn's sheet and adds no PDF dependency; a phone's print dialog saves a PDF to send on Zalo. Blank boxes instead of 0đ, because a signed receipt reading "Đặt trước 0đ" says nothing was paid.
+
+**Trade-offs:**
+- "BẢO HÀNH 01 NĂM" is kept on purpose, but the CRM records 24 tháng warranty on each đơn hàng.
+- Đại lý payments live in the công nợ ledger, so an ĐL đơn hàng's biên nhận prints Đặt trước blank.
+- With the signature pre-printed, a biên nhận looks signed before any money changes hands.
+- Báo giá sent before 17/11 still carry the old account.
+
+**What would change it:** someone else writing biên nhận (a signature per person), or wanting 2 liên per A4.
+
+**Owner:** Hughie
+
+## 2026-11-17 — One document design: paper-book header on báo giá, hóa đơn and biên nhận; biên nhận always prints Đặt trước / Còn lại
+
+**Decision:** Báo giá xlsx, hóa đơn and biên nhận share one header: the HTP Door logo beside `baogia.PAPER_HEADER` (CÔNG TY TNHH SX - TM - DV / HƯNG THÀNH PHÁT / Chuyên sản xuất và Cung cấp Linh kiện: / Cửa Cuốn - Cửa Kéo Đài Loan / BẢO HÀNH 01 NĂM), centred, contact lines below. The VietQR sits beside the bank details / totals on all three, not in the header. The hóa đơn gains a Khách hàng signature space. The biên nhận prints Đặt trước from the payments on record (0đ when none) and Còn lại as the rest; this supersedes the earlier "blank until a cọc" choice.
+
+**Why:** Hughie's ask, approved on samples. One look across every document the khách receives.
+
+**Trade-offs:**
+- A biên nhận printed before the cọc is recorded says "Đặt trước 0đ": record the cọc first.
+- The header says "Cửa Cuốn - Cửa Kéo Đài Loan" although HTP also does cửa nhôm kính (the paper book's wording, kept verbatim).
+- The báo giá xlsx carries a JPEG copy of the logo (~30 KB more per file).
+
+**What would change it:** a new paper header or brand line; a product line the header should name.
+
+**Owner:** Hughie
+
+## 2026-11-17 — NFC business cards live in their own repo (`htp-danh-thiep`); the chip holds a URL to a page, not a vCard
+
+**Decision:** Danh thiếp NFC for Mai Văn Trung (Giám đốc), Hải (KTV cửa cuốn, cửa kéo) and Dương (KTV nhôm kính) are built in a new repo, `C:\Users\mth97\htp-danh-thiep`, not in Enki or Website-HTP. One `build.py` (`PEOPLE`) generates a page per person at `https://card.hungthanhphat.vn/<slug>` (Lưu danh bạ, Gọi, Zalo, Facebook, Chỉ đường, Đánh giá Google, Website), a `.vcf` with the HTP door mark as photo, and a print PDF per person (90×54 mm + 2 mm bleed, front/back, QR to the same URL). The NFC chip and the QR hold only that URL. Hosting: a `card-site` container (caddy:2, static) on Hermes behind the main Caddy, the same pattern as crm/thuchi.
+
+**Why:** Hughie's ask ("use a different repo for this"). iPhones ignore vCard records on NFC tags and only open URLs, so a page that links a `.vcf` is the only option that saves a contact on every phone. A page can also change later (new number, new button) without reprinting cards. The site has no shared code with the Next.js site and deploys on its own schedule.
+
+**Trade-offs:**
+- One more thing to keep up on the VPS (a 64 MB container) and one more DNS record (`card` at tenten.vn).
+- `BASE` and slugs are frozen the moment cards are printed; renaming the domain breaks every card handed out.
+- Contact name is stored as "Hải (Cửa cuốn HTP)" style so customers can find it later by searching "HTP"; it reads less formally than a bare name.
+- Website-HTP's brand and fonts are not reused automatically; the card repo carries its own copy of the logo and Barlow Condensed.
+
+**What would change it:** moving the cards under `hungthanhphat.vn/…` once Website-HTP can proxy them; more staff (add to `PEOPLE`, no new repo).
+
+**Owner:** Hughie
+
+## 2026-11-17 — NFC cards hosted on GitHub Pages (`hughmai.github.io/htp-danh-thiep`), not the VPS; chips NTAG215
+
+**Decision:** Supersedes the hosting part of the entry above. The card site is served by GitHub Pages from `main:/docs` of the public repo `HughMai/htp-danh-thiep`. Chips and QR hold `https://hughmai.github.io/htp-danh-thiep/<slug>/`. No DNS record, no VPS container. The print shop writes those URLs to NTAG215 chips ("in card visit NFC") and locks them.
+
+**Why:** Hughie: "no need to add record to tenten, use free domain." Of the free options, GitHub Pages was picked over the VPS's `sslip.io` host because the printed URL can never change. The sslip URL depends on the VPS IP and a third-party hobby DNS service. GitHub Pages needs nothing kept running, and if a real domain is added later as a Pages custom domain, GitHub redirects the old `github.io` links, so printed cards keep working.
+
+**Trade-offs:**
+- Free Pages needs a public repo. Everything in it is printed on the cards anyway (names, phones, address, Facebook); no secrets.
+- The URL is longer, so the QR is denser (still decodes from the 400 dpi render) and it shows the GitHub username.
+- Renaming the GitHub account or the repo breaks every printed card.
+- Pages serves `.vcf` with its own content type; no charset header can be set.
+
+**What would change it:** adding `card.hungthanhphat.vn` at tenten.vn as a Pages custom domain (old links redirect); leaving GitHub.
+
+**Owner:** Hughie
+
+## 2026-11-18 — Báo giá, hóa đơn, biên nhận share the nhôm kính template's table, with a drawing per cửa
+
+**Decision:** All three CRM customer documents use the layout of the nhôm kính quote Hughie picked (`htp/bao-gia-nhom-kinh/`):
+- (1) Hình minh họa … (10) Thành tiền, group rows, and the totals inside the table.
+- Each cửa line gets a technical elevation from `product/htp-crm/doc_draw.py`. One drawing routine has two outputs: inline SVG for the HTML pages and PNG for the xlsx.
+- Column (3) is Màu sắc. The template's "Chủng loại kính" has no CRM field behind it, so glass type goes in ghi chú, which prints under the name.
+- Phụ kiện stay their own group under the cửa, because the CRM prices them per báo giá (motors by tier across all the cửa cuốn), not per door.
+
+**Why:** Hughie: "use it in baogia, hoa don, bien nhan on the crm as well for all kind of products that we offer."
+
+**Trade-offs:**
+- The number of cánh isn't stored. The drawing reads "N cánh" from the mẫu or ghi chú, and otherwise guesses from the width, so a wrong guess shows the wrong number of leaves (the column is labelled "minh họa").
+- Door rows are taller. On a hóa đơn or biên nhận with 4+ cửa, the signatures move to page 2; typical 1–3 cửa jobs stay on one page. The xlsx always fits one page by scaling.
+- On a phone the table scrolls sideways; the totals stay pinned in view.
+- The SVG colours are `--dw-*` tokens in app.css, and the PNG repeats the same RGB in doc_draw.py: two places to keep in step.
+
+**What would change it:** storing số cánh / loại cửa per hạng mục (the drawings stop guessing); a glass field for nhôm kính (column 3 could become Chủng loại kính again on nhôm kính jobs).
+
+**Owner:** Hughie
+
+## 2026-11-18 — Phụ kiện belong to each cửa: two quick-adds, the rest typed by hand
+
+**Decision:** Phụ kiện are part of the cửa they go on, not of the báo giá.
+- Each hạng mục cửa carries its own lines, tên · SL · đơn giá, in `quote_items.phu_kien` (JSON). At chốt they become `order_items` rows whose `parent_id` is their cửa and whose `sort_order` is the cửa's, so every list reads them right under it.
+- The selection is "+ Motor + remote" and "+ Bình tích điện", plus "+ Phụ kiện khác" for hand input. A quick-add fills in a price the family can change: the motor tier comes from that cửa's area (300 / 400 / 500kg, or the Úc motor on a cửa cuốn công nghệ Úc), from the KH or ĐL table. A quick-add line nobody has typed in follows the cửa's size, số lượng and KH/ĐL.
+- The old 5-item checkbox catalog (Moto + rmoc, Moto + rmoc Úc, Khóa ngang tole / Úc, Bình Tích Điện) is gone from every form.
+- On the báo giá xlsx, the biên nhận and the hóa đơn, each phụ kiện prints as "Phụ kiện: …" in Nội dung sản phẩm, right under its cửa, with its own ĐVT / SL / đơn giá / thành tiền. The cửa's drawing spans the block. Giá 0 prints "Đã bao gồm", as on the nhôm kính template.
+- Lines that belong to no cửa (phí vận chuyển, công tháo lắp, a repair with no new cửa) stay on the báo giá as "Chi phí khác" (`quotes.accessories`), under "II. PHỤ KIỆN & KHÁC". Báo giá made before this keep pricing their quote-level phụ kiện exactly as before.
+- This replaces the line in the entry above that phụ kiện stay their own group because they're priced per báo giá.
+
+**Why:** Hughie: "change phụ kiện selection into a part under every door. keep phụ kiện selection simple, only motor + remote and bình tích điện - Mostly i will input by hand. make the phụ kiện part in the nội dung sản phẩm in bảng báo giá, hóa đơn and biên nhận." The 12/11 backup agrees. The family already typed "Motor + remote" (3.0–3.4tr), "Bình tích điện" (2.6–2.8tr) and "chống xô" by hand at their own prices. And "Moto + rmoc x1" on a job with 2–6 cửa cuốn charged a motor for every cửa cuốn, motorised or not.
+
+**Trade-offs:**
+- Phụ kiện prices are trusted as typed. The server re-prices a cửa from the bảng giá but never a phụ kiện; a quick-add's price is only a starting point.
+- SL is the whole line's: what is typed is what prints. It starts at the cửa's số lượng; later changes to the cửa only move untouched quick-adds.
+- Every phụ kiện row needs a giá (0 = đã bao gồm). A blank one can't be saved, so a forgotten price never prints "Đã bao gồm".
+- There are two places for extra money: each cửa's phụ kiện, and the báo giá's chi phí khác. Jobs with no cửa need the second.
+- On the đơn hàng, a cửa's phụ kiện edit through its "Sửa cửa" form, which replaces the list; unchanged lines keep their đã-làm tick. They also stay editable one by one as invoice lines. Deleting a cửa deletes its phụ kiện, after a confirm.
+- "Phụ kiện:" makes most names wrap in the narrow Nội dung column. Dropping it would save about 18px a document; kept for clarity.
+
+**What would change it:** wanting fixed phụ kiện prices enforced (then the server should re-price quick-adds the way it does cửa); đại lý batch lines carrying phụ kiện per cửa (then SL could become per-cửa).
+
+**Owner:** Hughie

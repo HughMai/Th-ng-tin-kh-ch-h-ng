@@ -120,7 +120,7 @@ r = client.get(f"/don-hang/{oid}")
 assert r.status_code == 200 and "×5" in r.text, "đơn hàng page should show the ×5"
 r = client.get(f"/don-hang/{oid}/hoa-don")
 assert r.status_code == 200
-assert f"<td class=\"num\">5</td>" in r.text, "hóa đơn SL column should read 5"
+assert f"<td class=\"c\">5</td>" in r.text, "hóa đơn SL column should read 5"
 
 # ---- the Zalo work order tells the xưởng it's five doors, still no VND ---------
 msg = __import__("views").production_message_no_price(store.get_order(oid),

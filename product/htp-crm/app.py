@@ -608,13 +608,20 @@ def intake_submit(request: Request, name: str = Form(...), phone: str = Form(...
             thanh_tien, is_manual = pricing.manual_line_total(dongia, ngang, cao), True
         if not thanh_tien:
             continue  # no table match and no manual price — skip junk
+        # This cửa's phụ kiện rows ({ten, sl, gia} — same rules as the item form).
+        pk = u.get("phu_kien") if isinstance(u.get("phu_kien"), list) else []
+        pk = [x for x in pk if isinstance(x, dict)]
+        phu_kien = _phu_kien_from_lists([x.get("ten") or "" for x in pk],
+                                        [x.get("sl") or 1 for x in pk],
+                                        ["" if x.get("gia") is None else str(x["gia"])
+                                         for x in pk])
         priced.append((product, cong_nghe, mau, (u.get("mau_sac") or "").strip(),
                        (u.get("ghi_chu") or "").strip(), ngang, cao,
-                       thanh_tien * so_luong, is_manual, so_luong))
+                       thanh_tien * so_luong, is_manual, so_luong, phu_kien))
     # Anything the family typed on step 3 is a real báo giá, even with no cửa —
-    # a phụ-kiện-only job (khóa, bình tích điện, chi phí khác) is ordinary work.
-    # Gating solely on `priced` silently dropped the phụ kiện, đặt cọc, ngày lắp
-    # and ghi chú, leaving a bare customer and no order anywhere.
+    # a job with only chi phí khác (công tháo lắp, thay lá, vận chuyển) is
+    # ordinary work. Gating solely on `priced` silently dropped those lines,
+    # đặt cọc, ngày lắp and ghi chú, leaving a bare customer and no order.
     deposit_vnd = _parse_vnd(deposit)
     has_header_data = bool(accessories.strip() or deposit_vnd or install_date.strip()
                            or quote_note.strip())
@@ -622,9 +629,10 @@ def intake_submit(request: Request, name: str = Form(...), phone: str = Form(...
         qid = store.create_quote_header(cid, accessories, deposit_vnd, install_date, quote_note,
                                         apply_vat=apply_vat == "1")
         for (product, cong_nghe, mau, mau_sac, ghi_chu, ngang, cao,
-             thanh_tien, is_manual, so_luong) in priced:
+             thanh_tien, is_manual, so_luong, phu_kien) in priced:
             store.add_quote_item(qid, product, cong_nghe, mau, ngang, cao,
-                                 thanh_tien, is_manual, mau_sac, ghi_chu, so_luong)
+                                 thanh_tien, is_manual, mau_sac, ghi_chu, so_luong,
+                                 phu_kien=phu_kien)
         return RedirectResponse(f"/bao-gia/{qid}", status_code=303)
     return RedirectResponse(f"/khach/{cid}", status_code=303)
 
@@ -926,9 +934,22 @@ def quote_delete(request: Request, quote_id: int):
 
 
 # ---- báo giá nhiều hạng mục (calculator-backed multi-item quotes) -----------------
-# Phụ kiện vocabulary is the priced set shared with the intake wizard and the
-# price math — see pricing.PHUKIEN_CATALOG.
-_ACCESSORY_LABELS = dict(pricing.PHUKIEN_CATALOG)
+# Phụ kiện belong to each cửa (the item forms' pk_* rows, quote_items.phu_kien);
+# quotes.accessories keeps only the báo giá's chi phí khác — lines that belong
+# to no cửa (vận chuyển, công tháo lắp, a repair with no new cửa).
+
+def _phu_kien_from_lists(names: list, qtys: list, prices: list) -> list[dict]:
+    """A cửa's phụ kiện from the parallel pk_ten / pk_sl / pk_gia fields (one
+    set per row). A row with no tên is skipped, and so is one with no giá: the
+    form requires a price (0 = đã bao gồm), so a forgotten price must never
+    print as "Đã bao gồm" on the khách's báo giá."""
+    out = []
+    for n, ten in enumerate(names or []):
+        gia = prices[n] if n < len(prices) else ""
+        if not str(ten).strip() or _parse_vnd(str(gia)) is None:
+            continue
+        out.append({"ten": ten, "sl": qtys[n] if n < len(qtys) else 1, "gia": _parse_vnd(str(gia))})
+    return pricing.clean_phu_kien(out)
 
 
 def _encode_extras(raw: str) -> list[str]:
@@ -951,12 +972,10 @@ def _encode_extras(raw: str) -> list[str]:
 
 
 def _accessories_from_form(form) -> str:
-    """quotes.accessories from a phụ-kiện form: catalog checkboxes ('<label>
-    x<qty>') plus free-form 'chi phí khác' lines ('<name> x1 =<amount>')."""
-    parts = [f"{label} x{form.get(f'{key}_qty') or 1}"
-             for key, label in pricing.PHUKIEN_CATALOG if form.get(f"{key}_chk") == "1"]
-    parts += _encode_extras(form.get("extras", ""))
-    return ", ".join(parts)
+    """quotes.accessories from the chi phí khác textarea ('<name> x<qty> =<amount>'
+    per line). The card prefills every line the báo giá already prices — an old
+    quote's catalog motors included, at their price — so a save never drops one."""
+    return ", ".join(_encode_extras(form.get("extras", "")))
 
 
 @app.get("/bao-gia/nhieu-hang-muc", response_class=HTMLResponse)
@@ -1027,7 +1046,9 @@ def quote_item_new(request: Request, quote_id: int, loai_cua: str = Form(...),
                    cong_nghe: str = Form(""), mau: str = Form(""),
                    ngang: str = Form(...), cao: str = Form(...),
                    gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
-                   manual: str = Form(""), so_luong: str = Form("1")):
+                   manual: str = Form(""), so_luong: str = Form("1"),
+                   pk_ten: list[str] = Form([]), pk_sl: list[str] = Form([]),
+                   pk_gia: list[str] = Form([])):
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
@@ -1039,7 +1060,8 @@ def quote_item_new(request: Request, quote_id: int, loai_cua: str = Form(...),
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
                                               q["customer_type"], gia_thu_cong, bool(manual), sl)
     store.add_quote_item(quote_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm, thanh_tien, is_manual,
-                         ghi_chu=ghi_chu, so_luong=sl)
+                         ghi_chu=ghi_chu, so_luong=sl,
+                         phu_kien=_phu_kien_from_lists(pk_ten, pk_sl, pk_gia))
     return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
 
 
@@ -1061,7 +1083,9 @@ def quote_item_edit(request: Request, quote_id: int, item_id: int, loai_cua: str
                     cong_nghe: str = Form(""), mau: str = Form(""),
                     ngang: str = Form(...), cao: str = Form(...),
                     gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
-                    manual: str = Form(""), so_luong: str = Form("1")):
+                    manual: str = Form(""), so_luong: str = Form("1"),
+                    pk_ten: list[str] = Form([]), pk_sl: list[str] = Form([]),
+                    pk_gia: list[str] = Form([])):
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
@@ -1074,7 +1098,8 @@ def quote_item_edit(request: Request, quote_id: int, item_id: int, loai_cua: str
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
                                               q["customer_type"], gia_thu_cong, bool(manual), sl)
     store.update_quote_item(item_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm, thanh_tien, is_manual,
-                            ghi_chu=ghi_chu, so_luong=sl)
+                            ghi_chu=ghi_chu, so_luong=sl,
+                            phu_kien=_phu_kien_from_lists(pk_ten, pk_sl, pk_gia))
     return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
 
 
@@ -1408,7 +1433,8 @@ def order_item_door_new(request: Request, order_id: int, loai_cua: str = Form(..
                         ngang: str = Form(...), cao: str = Form(...),
                         gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
                         manual: str = Form(""), so_luong: str = Form("1"),
-                        mau_sac: str = Form("")):
+                        mau_sac: str = Form(""), pk_ten: list[str] = Form([]),
+                        pk_sl: list[str] = Form([]), pk_gia: list[str] = Form([])):
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
@@ -1418,10 +1444,12 @@ def order_item_door_new(request: Request, order_id: int, loai_cua: str = Form(..
     sl = _parse_qty(so_luong)
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
                                               o["customer_type"], gia_thu_cong, bool(manual), sl)
-    store.add_order_item(order_id, product=loai_cua, cong_nghe=cong_nghe, mau=mau,
-                         ngang_mm=ngang_mm, cao_mm=cao_mm, thanh_tien=thanh_tien,
-                         so_luong=sl, don_gia=thanh_tien // sl,
-                         is_manual_price=is_manual, ghi_chu=ghi_chu, mau_sac=mau_sac.strip())
+    item_id = store.add_order_item(order_id, product=loai_cua, cong_nghe=cong_nghe, mau=mau,
+                                   ngang_mm=ngang_mm, cao_mm=cao_mm, thanh_tien=thanh_tien,
+                                   so_luong=sl, don_gia=thanh_tien // sl,
+                                   is_manual_price=is_manual, ghi_chu=ghi_chu,
+                                   mau_sac=mau_sac.strip())
+    store.set_order_item_phu_kien(item_id, _phu_kien_from_lists(pk_ten, pk_sl, pk_gia))
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 
@@ -1433,7 +1461,8 @@ def order_item_door_edit_form(request: Request, order_id: int, item_id: int):
     item = store.get_order_item(item_id)
     if not o or not item or item["order_id"] != order_id:
         raise HTTPException(status_code=404)
-    return views.page("Sửa cửa", views.order_item_form_page(o, item), active="/don-hang")
+    return views.page("Sửa cửa", views.order_item_form_page(
+        o, item, pk_lines=store.order_item_phu_kien(item_id)), active="/don-hang")
 
 
 @app.post("/don-hang/{order_id}/hang-muc/{item_id}/sua-cua")
@@ -1442,7 +1471,8 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
                          ngang: str = Form(...), cao: str = Form(...),
                          gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
                          manual: str = Form(""), so_luong: str = Form("1"),
-                         mau_sac: str = Form("")):
+                         mau_sac: str = Form(""), pk_ten: list[str] = Form([]),
+                         pk_sl: list[str] = Form([]), pk_gia: list[str] = Form([])):
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
@@ -1456,6 +1486,7 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
     store.update_order_item_door(item_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
                                  thanh_tien, is_manual, ghi_chu=ghi_chu, so_luong=sl,
                                  mau_sac=mau_sac)
+    store.set_order_item_phu_kien(item_id, _phu_kien_from_lists(pk_ten, pk_sl, pk_gia))
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 
@@ -1489,9 +1520,10 @@ def quote_bien_nhan(request: Request, quote_id: int):
     if q.get("order_id"):
         return RedirectResponse(f"/don-hang/{q['order_id']}/bien-nhan", status_code=303)
     items = store.quote_items_for(quote_id)
-    # Phụ kiện print as their own lines — the same rows chốt snapshots onto the
-    # đơn hàng (store.snapshot_order_items_from_quote).
-    lines = items + [
+    # Each cửa's phụ kiện right under it, then the báo giá's own phụ kiện /
+    # chi phí khác — the same rows chốt snapshots onto the đơn hàng
+    # (store.snapshot_order_items_from_quote).
+    lines = pricing.with_phu_kien(items) + [
         {"product": "khac", "description": p["name"], "so_luong": p["qty"],
          "don_gia": p["unit_cost"], "thanh_tien": p["total"]}
         for p in pricing.phukien_line_items(q.get("accessories") or "", items,
@@ -1648,7 +1680,9 @@ def _quote_hop_dong_source(quote_id: int) -> tuple:
     if not q:
         raise HTTPException(status_code=404)
     customer = store.get_customer(q["customer_id"])
-    return q, store.quote_items_for(quote_id), customer
+    # Each cửa's phụ kiện ride along as the per-bộ rows a đơn hàng carries, so
+    # the contract bills them under their cửa (hopdong.contract_rows).
+    return q, pricing.with_phu_kien(store.quote_items_for(quote_id)), customer
 
 
 @app.get("/bao-gia/{quote_id}/hop-dong", response_class=HTMLResponse)

@@ -106,7 +106,8 @@ or changing a color, measure it against both `--paper` and `--surface` before co
 
 - **Approach:** Grid-disciplined, mobile-first. Single column at 390px; the ≥900px sidebar shell
   is additive and must never become the design target.
-- **Content width:** 560px mobile wrap, 1240px desktop wrap, 820px forms, 520px documents.
+- **Content width:** 560px mobile wrap, 1240px desktop wrap, 820px forms, 900px documents (the
+  sheet's padding leaves 770px, enough for the 10-column table's 760px min-width on a desktop).
 - **Border radius:** `--r-sm` 6 (menu items, callouts) · `--r-md` 8 (cards, buttons, inputs) ·
   `--r-lg` 10 (board columns) · `--r-pill` 999 (chips, filters). Radius is hierarchical, never
   uniform — a chip and a card should not share a corner.
@@ -115,7 +116,7 @@ or changing a color, measure it against both `--paper` and `--surface` before co
 - **Boards:** horizontal scroll-snap at 84vw per column on phones so one swipe lands one list;
   flex columns on desktop.
 
-## The document surface (báo giá / hóa đơn)
+## The document surface (báo giá / hóa đơn / biên nhận)
 
 The only screens a customer ever sees, and the only ones that get printed. They are documents,
 not app screens with a print stylesheet bolted on.
@@ -124,6 +125,24 @@ not app screens with a print stylesheet bolted on.
   look like it came off a printer.
 - **Structure:** ruled tables with `--line-strong` borders, not borderless cards. A 2px `--ink`
   rule under the company header and above the grand total.
+- **One table for all three:** the 10 columns of the nhôm kính quote Hughie picked
+  (`htp/bao-gia-nhom-kinh/`): (1) Hình minh họa · (2) Nội dung · (3) Màu sắc · (4) ĐVT ·
+  (5)(6) Rộng × Cao mm · (7) SL · (8) Tổng diện tích · (9) Đơn giá · (10) Thành tiền, a
+  (1)…(10) index row, group rows, and the totals as the table's last rows. Under I. HẠNG MỤC
+  CỬA each cửa is a block: its row, then its own phụ kiện as "Phụ kiện: …" rows in column (2)
+  with their own ĐVT / SL / đơn giá / thành tiền (giá 0 prints "Đã bao gồm"). II. PHỤ KIỆN &
+  KHÁC holds only lines that belong to no cửa (chi phí khác, an old báo giá's phụ kiện).
+  `views._doc_table` draws it for the hóa đơn / biên nhận and `baogia.build_baogia_xlsx` for
+  the báo giá — change one, change the other. Totals sit in a second `<tbody>`, never a
+  `<tfoot>` (print repeats a tfoot on every page); each cửa block is its own `<tbody>` so print
+  keeps a cửa with its phụ kiện.
+- **Hình minh họa:** the one place this system allows illustration, because it is information,
+  not decoration: a technical elevation of each cửa (`doc_draw.py`): mặt đứng with W / H
+  dimension lines, opening lines meeting at the hinge side. Colours are the `--dw-*` tokens;
+  the xlsx PNGs mirror them. The drawing spans its cửa's block (rowspan in HTML, merged A
+  cells in the xlsx). Phụ kiện and khác lines get no drawing of their own.
+- **Phone:** the table scrolls sideways inside `.inv-scroll`; below 600px the totals' labels sit
+  left and their amounts stay pinned to the scroll box's right edge.
 - **Total:** `--fs-2xl` (27px), 700, `--brand`, tabular numerals, right-aligned. It is the
   largest element on the page.
 - **Signature block:** two 44px ruled fields at the foot — the document gets signed and stamped
@@ -164,3 +183,5 @@ Three choices that break from the category on purpose. They are the identity —
 | 2026-07-23 | R3 — added `--fs-label: 13px` | Uppercase Vietnamese with diacritics at 12.5px + `.09em` tracking was the smallest text in the app; section labels needed separating from fine print. |
 | 2026-07-23 | R4 — document surface specced | Báo giá and hóa đơn had four print rules and no design intent, despite being the only customer-facing surfaces. |
 | 2026-07-23 | No dark mode, permanently | Zero demand from the two daily users; halves the contrast surface to maintain. |
+| 2026-11-18 | Báo giá, hóa đơn, biên nhận take the nhôm kính template's 10-column table with technical drawings; added `--dw-*` tokens | Hughie picked that layout ("use it in báo giá, hóa đơn, biên nhận for all products"). A drawing per cửa shows the khách what is being quoted; it is information, so the no-illustration rule doesn't cover it. |
+| 2026-11-18 | Phụ kiện live under each cửa: on the documents as "Phụ kiện: …" rows in the cửa's block; on the forms as the `.pk-box` under every cửa (wizard block, Thêm / Sửa cửa) | Hughie: "a part under every door … in the nội dung sản phẩm". `.pk-box` rows put tên on its own full-width line and SL · giá · × (64px / 1fr / 44px) under it, tied by a 3px `--line-strong` left rule, so a 390px phone never crushes the name; quick-adds are `.btn.done` (48px). Documents widened 860 → 900px: at 860 the table's min-width hid Thành tiền on every desktop. |

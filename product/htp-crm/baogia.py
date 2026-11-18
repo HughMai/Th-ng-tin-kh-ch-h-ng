@@ -1,15 +1,19 @@
-"""Báo Giá export — renders a quote as an .xlsx laid out like the HTP branded
-quote template (``Quotation_Template_HTP.xlsx``).
+"""Báo Giá export — renders a quote as an .xlsx in the layout of the nhôm kính
+quote Hughie picked on 18/11/2026 (htp/bao-gia-nhom-kinh/), for every product.
+The hóa đơn and biên nhận draw the same table in HTML (views._doc_table).
 
-Layout (cols A–H):
-  A STT · B Nội dung · C Kích thước (m) · D SL · E Diện tích (m²)
-  F Đơn giá · G Thành tiền · H Ghi chú
+Layout (cols A–J, numbered (1)…(10) under the header):
+  A Hình minh họa · B Nội dung sản phẩm · C Màu sắc · D ĐVT ·
+  E Rộng · F Cao (mm) · G SL · H Tổng diện tích (m²) · I Đơn giá · J Thành tiền
 
-Sections: company header → customer block → I. HẠNG MỤC CỬA (door lines) →
-II. PHỤ KIỆN → summary (Cộng tiền hàng / Thuế VAT 10% / TỔNG CỘNG) → bằng chữ →
-IV. CAM KẾT & ĐIỀU KHOẢN. Door lines with a table price are recomputed here
-(đơn giá = table đ/m² + small-door surcharge; thành tiền = đơn giá×area + flat)
-so the sheet is internally consistent; manual-priced lines use the stored value.
+Sections: company header → customer block → lời chào → the table (I. HẠNG MỤC
+CỬA: one block per cửa — its row, then its own phụ kiện as "Phụ kiện: …" rows,
+the cửa's drawing from doc_draw spanning the block; II. PHỤ KIỆN & KHÁC for
+lines that belong to no cửa; then Cộng tiền hàng / Thuế VAT / TỔNG CỘNG) →
+bằng chữ → CAM KẾT & ĐIỀU KHOẢN → Khách hàng + Người báo giá. Door lines with
+a table price are recomputed here (đơn giá = table đ/m² + small-door
+surcharge; thành tiền = đơn giá×area + flat) so the sheet is internally
+consistent; manual-priced lines and phụ kiện use the stored value.
 """
 import io
 import math
@@ -31,6 +35,7 @@ from openpyxl.utils.units import pixels_to_EMU
 from openpyxl.worksheet.page import PageMargins
 from openpyxl.worksheet.properties import PageSetupProperties
 
+import doc_draw
 import pricing
 from store import bao_gia_so
 
@@ -61,26 +66,48 @@ def _logo_jpeg(max_w: int = 270, max_h: int = 118):
 # Palette echoes the branded template: navy headers, red total.
 _INK = "FF212121"
 _NAVY = "FF1A365D"
-_RED = "FFD9534F"
-_GREY = "FF666666"
+_RED = "FFC62828"
+_GREY = "FF5F6B76"
 _WHITE = "FFFFFFFF"
-_LINE = Side(style="thin", color="FFBDBDBD")
+_TINT = "FFE8EEF5"  # (1)…(10) row, group rows, TỔNG CỘNG
+_LINE = Side(style="thin", color="FF8A96A3")
 _BORDER = Border(_LINE, _LINE, _LINE, _LINE)
 _FONT = "Arial"
 
-# Sized for SCREEN reading first — the customer opens this in Zalo / Google
-# Sheets on a phone or laptop far more often than they print it. Every column
-# fits its 14pt content on one line: B a full door name ("Cửa Cuốn Đài Loan
-# 6zem"), C a size ("4.75 x 3.1") and its "Kích thước" header, F/G the largest realistic đơn giá / tổng
-# cộng ("143.400.000 ₫"), H a short ghi chú. The old 104-unit grid clipped all
-# four. On A4 fit-to-width this 136-unit grid prints at ~78% scale, so the
-# small supporting text below is sized up to stay ≥ ~9pt on paper.
-_COL_WIDTHS = {"A": 6, "B": 34, "C": 17, "D": 6, "E": 13, "F": 17, "G": 20, "H": 23}
-_VND = '#,##0" ₫"'
-# Explicit line breaks so the two long headers split at the unit, not mid-word.
-_HEADERS = ["STT", "Nội dung", "Kích thước\n(m)", "SL", "Diện tích\n(m²)",
-            "Đơn giá", "Thành tiền", "Ghi chú"]
-_INFO_H = 22  # company-info line height (12pt text)
+# The ten columns of the nhôm kính template. ~136 units print at ~75% on A4
+# portrait (one page wide), so the 12pt body lands near 9pt on paper; on a
+# phone in Zalo the khách zooms the sheet anyway. D/G stay narrow (ĐVT, SL),
+# I/J fit the largest realistic đơn giá / tổng cộng ("143,400,000").
+_COL_WIDTHS = {"A": 19, "B": 32, "C": 16, "D": 6, "E": 8, "F": 8, "G": 6.5,
+               "H": 10.5, "I": 13, "J": 15}
+_VND = "#,##0"   # the (đ) unit sits in the header
+_VND_GOM = '#,##0;-#,##0;"Đã bao gồm"'  # a phụ kiện at giá 0 is in the cửa's price
+_PIC_W = 128     # drawing width in column A, px
+_DOOR_MIN_H = 70  # pt: a cửa row is at least this tall, to give its drawing room
+_DIEU_KHOAN = (  # the CRM báo giá's terms, unchanged
+    ("Chất lượng:", "Sai vật tư đã cam kết, HTP bồi thường 100% giá trị hợp đồng. Có CO/CQ rõ ràng."),
+    ("Thanh toán:", "Đặt cọc 30%, lắp đặt xong mới thanh toán."),
+    ("Bảo hành:", "Sản phẩm được bảo hành chính hãng 12 tháng kể từ ngày bàn giao."),
+    ("Lắp đặt:", "Có mặt khảo sát trong ngày. Nghiệm thu mới thanh toán."),
+)
+_LOI_CHAO = ("Hưng Thành Phát trân trọng cảm ơn sự quan tâm của Quý khách đến sản phẩm của "
+             "xưởng chúng tôi. Căn cứ yêu cầu kỹ thuật và kích thước Quý khách đưa ra, chúng "
+             "tôi xin gửi bảng báo giá như sau:")
+
+
+def dvt(name: str) -> str:
+    """ĐVT for a line with no kích thước: 'bộ' for the catalog phụ kiện
+    (motor / mô tơ, khóa, bình tích điện), blank for a free-form chi phí khác."""
+    return ("bộ" if (name or "").strip().lower().startswith(("moto", "mô tơ", "khóa", "bình"))
+            else "")
+
+
+def pk_label(ten: str) -> str:
+    """A cửa's phụ kiện line in the Nội dung sản phẩm column: 'Phụ kiện: Motor
+    + remote 300kg'. A name already reading 'Phụ kiện …' (the nhôm kính
+    template's 'Phụ kiện đồng bộ: 4 bản lề, …') prints as typed."""
+    ten = (ten or "").strip()
+    return ten if ten.lower().startswith("phụ kiện") else f"Phụ kiện: {ten}"
 
 
 def _lines(text, width_units: float, size: float = 14) -> int:
@@ -95,11 +122,11 @@ def _lines(text, width_units: float, size: float = 14) -> int:
     return sum(max(1, math.ceil(len(part) / per_line)) for part in s.split("\n"))
 
 
-def _row_h(lines: int, size: float = 14) -> float:
+def _row_h(lines: int, size: float = 12, floor: float = 19) -> float:
     """Row height (pt) for ``lines`` of ``size``-pt text, with breathing room."""
-    return max(24, round(lines * size * 1.3 + 6))
+    return max(floor, round(lines * size * 1.3 + 5, 1))
 _HIEU_LUC = "15 ngày"  # quote validity shown in the customer block
-_SZ = 14  # base body size; table cells and customer fields
+_SZ = 12  # base body size; table cells and customer fields
 
 _DIGITS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
 _SCALE = ["", "nghìn", "triệu"]  # within one 'tỷ' block (10^0 / 10^3 / 10^6)
@@ -218,11 +245,6 @@ def _door_line(item: dict, customer_type: str) -> dict:
             "ghi_chu": ghi_chu}
 
 
-def _dim(m: float) -> str:
-    """4.5 -> '4.5', 3.0 -> '3' (trailing zeros trimmed for the size cell)."""
-    return f"{m:g}"
-
-
 def _signature_png(path: str, max_w: int = 200, max_h: int = 104):
     """Signature image -> (PNG buffer, display w, display h), trimmed to the ink
     and fitted inside max_w × max_h px. None when unset or missing — the báo
@@ -251,7 +273,11 @@ def _signature_png(path: str, max_w: int = 200, max_h: int = 104):
 def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -> tuple[bytes, str]:
     """Return (xlsx_bytes, filename) for a báo giá. ``quote`` is a store.get_quote
     row (carries customer_name / customer_type / accessories), ``items`` are its
-    quote_items, ``company`` is {name, tagline, phone, address, email, website}."""
+    quote_items, ``company`` is {name, tagline, phone, address, email, website,
+    signer, signature}; a missing field is simply left off the sheet.
+
+    Every value is written as a number, not a formula: nothing on the VPS can
+    calculate a sheet, and Zalo / phone previews never do."""
     customer_type = quote.get("customer_type") or "KH"
     today = datetime.now(_TZ)
     so = bao_gia_so(quote.get("id"), quote.get("sent_date"))
@@ -262,46 +288,63 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
     ws.sheet_view.showGridLines = False
     for col, width in _COL_WIDTHS.items():
         ws.column_dimensions[col].width = width
+    span = lambda cols: sum(_COL_WIDTHS[c] for c in cols)  # noqa: E731
+    row = 1
 
-    def band(row, text, *, size=_SZ, bold=False, italic=False, color=_INK,
-             align="left", first=1, last=8, height=None):
-        ws.merge_cells(start_row=row, start_column=first, end_row=row, end_column=last)
-        c = ws.cell(row=row, column=first, value=text)
+    def put(ref, value=None, *, size=_SZ, bold=False, italic=False, color=_INK,
+            h="center", wrap=False, fmt=None, fill=None, box=True):
+        """Write and style one cell, or the top-left of a merge ('A1:C1')."""
+        first = ref.split(":")[0]
+        if ":" in ref:
+            ws.merge_cells(ref)
+        c = ws[first]
+        c.value = value
         c.font = Font(name=_FONT, size=size, bold=bold, italic=italic, color=color)
-        c.alignment = Alignment(horizontal=align, vertical="center", wrap_text=True)
-        if height:
-            ws.row_dimensions[row].height = height
+        c.alignment = Alignment(horizontal=h, vertical="center", wrap_text=wrap)
+        if fmt:
+            c.number_format = fmt
+        for cells in (ws[ref] if ":" in ref else ((c,),)):
+            for x in cells:
+                if box:
+                    x.border = _BORDER
+                if fill:
+                    x.fill = PatternFill("solid", fgColor=fill)
         return c
 
-    def spacer(row, height=6):
-        """A blank separator row. Explicitly short — at the default height every
-        gap costs ~20px of vertical scale-to-fit budget, which shrinks the type."""
-        ws.row_dimensions[row].height = height
+    def rich(*parts):
+        """(text, bold) parts -> one rich-text cell value."""
+        return CellRichText(*(TextBlock(InlineFont(rFont=_FONT, sz=_SZ, b=b, color=_INK[2:]), t)
+                              for t, b in parts if t))
 
-    # ── Company header: the paper book's, as on the biên nhận / hóa đơn ──
-    # Logo in A–B beside PAPER_HEADER (centred across C–H), then a rule and the
-    # contact lines centred across the sheet.
-    hdr = ((12, True, False, 18), (22, True, False, 30), (12, False, True, 18),
-           (13, True, False, 20), (12, True, False, 18))  # size, bold, italic, height pt
-    for r, (text, (size, bold, italic, height)) in enumerate(zip(PAPER_HEADER, hdr), start=1):
-        band(r, text, size=size, bold=bold, italic=italic, color=_NAVY, align="center",
-             first=3, last=8, height=height)
-    if logo := _logo_jpeg():
-        buf, w, h = logo
+    def height(r, pt):
+        ws.row_dimensions[r].height = pt
+
+    def image(buf, w, h, col0, col_off, r0, row_off):
         img = XLImage(buf)
         img.width, img.height = w, h
-        a_b_px = sum(_COL_WIDTHS[c] * 7 + 5 for c in "AB")
-        hdr_px = sum(x[3] for x in hdr) * 4 / 3  # row heights are points
         img.anchor = OneCellAnchor(
-            _from=AnchorMarker(col=0, colOff=pixels_to_EMU(max(0, (a_b_px - w) // 2)),
-                               row=0, rowOff=pixels_to_EMU(max(0, round((hdr_px - h) / 2)))),
+            _from=AnchorMarker(col=col0, colOff=pixels_to_EMU(col_off), row=r0,
+                               rowOff=pixels_to_EMU(row_off)),
             ext=XDRPositiveSize2D(pixels_to_EMU(w), pixels_to_EMU(h)))
         ws.add_image(img)
+
+    # ── Company header: the paper book's, as on the biên nhận / hóa đơn ──
+    # Logo in A–B beside PAPER_HEADER (centred across C–J), then a rule and the
+    # contact lines centred across the sheet.
+    hdr = ((12, True, False, 17), (24, True, False, 31), (12, False, True, 17),
+           (13, True, False, 19), (12, True, False, 17))  # size, bold, italic, height pt
+    for r, (text, (size, bold, italic, h)) in enumerate(zip(PAPER_HEADER, hdr), start=1):
+        put(f"C{r}:J{r}", text, size=size, bold=bold, italic=italic, color=_NAVY, box=False)
+        height(r, h)
+    if logo := _logo_jpeg():
+        buf, w, h = logo
+        a_b_px = sum(_COL_WIDTHS[c] * 7 + 5 for c in "AB")
+        hdr_px = sum(x[3] for x in hdr) * 4 / 3  # row heights are points
+        image(buf, w, h, 0, max(0, (a_b_px - w) // 2), 0, max(0, round((hdr_px - h) / 2)))
     row = len(PAPER_HEADER) + 1
-    # thin rule under the header block
-    for col in range(1, 9):
-        ws.cell(row=row, column=col).border = Border(bottom=Side(style="thin", color=_NAVY))
-    ws.row_dimensions[row].height = 5
+    for col in "ABCDEFGHIJ":
+        ws[f"{col}{row}"].border = Border(bottom=Side(style="medium", color=_NAVY))
+    height(row, 5)
     row += 1
     line1 = "     ".join(p for p in (
         (f'Địa chỉ: {company["address"]}' if company.get("address") else ""),
@@ -311,231 +354,215 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
         (f'Website: {company["website"]}' if company.get("website") else "")) if p)
     for line in (line1, line2):
         if line:
-            band(row, line, size=12, color=_GREY, align="center", height=_INFO_H); row += 1
+            put(f"A{row}:J{row}", line, size=11.5, color=_GREY, box=False)
+            height(row, 17)
+            row += 1
+    height(row, 8)
+    row += 1
+    put(f"A{row}:J{row}", "BẢNG BÁO GIÁ", size=20, bold=True, color=_NAVY, box=False)
+    height(row, 30)
+    row += 1
+    height(row, 6)
+    row += 1
 
-    band(row, "BẢNG BÁO GIÁ", size=18, bold=True, color=_NAVY, align="center",
-         height=26); row += 1
-    spacer(row); row += 1
-
-    # ── Customer block (two label/value columns) ─────────────────────────
-    def field(r, label, value, *, first, last, size=_SZ, align="left"):
-        """Label and value in one merged cell — 'Kính gửi: ANH CỬA'. They used to
-        sit in separate cells a whole column apart, which stranded the value ~3cm
-        to the right of its label; inline also frees the full width for long
-        addresses. Label is bolded via rich text, value stays regular. ``size``
-        drops below _SZ for secondary blocks that sit next to smaller body text."""
-        ws.merge_cells(start_row=r, start_column=first, end_row=r, end_column=last)
-        c = ws.cell(row=r, column=first)
-        c.value = CellRichText(
-            TextBlock(InlineFont(rFont=_FONT, sz=size, b=True, color=_INK[2:]), f"{label} "),
-            TextBlock(InlineFont(rFont=_FONT, sz=size, color=_INK[2:]), str(value)),
-        )
-        c.alignment = Alignment(horizontal=align, vertical="center", wrap_text=True)
-        # Merged cells never auto-fit, so a long address would be clipped at one
-        # line. Width in char-units ≈ chars × (13pt Arial / 11pt Calibri) = 1.18,
-        # scaled by size/_SZ so a smaller block gets the wrap budget it earns.
-        avail = sum(_COL_WIDTHS[get_column_letter(i)] for i in range(first, last + 1))
-        lines = max(1, math.ceil(len(f"{label} {value}") * 1.18 * size / _SZ / avail))
-        ws.row_dimensions[r].height = max(ws.row_dimensions[r].height or 0,
-                                          21 * size / _SZ * lines)
-
-    cust_name = quote.get("customer_name") or customer.get("name") or "—"
+    # ── Customer block: khách on the left, the báo giá's own refs on the right
+    cust_name = (quote.get("customer_name") or customer.get("name") or "—").upper()
     phone = quote.get("phone") or customer.get("phone") or "—"
-    # Customer on the left edge, document refs flush to the right edge — the
-    # same right edge as the table — so the block mirrors.
-    field(row, "Kính gửi:", cust_name.upper(), first=1, last=4)
-    field(row, "Số báo giá:", so, first=5, last=8, align="right"); row += 1
-    field(row, "Địa chỉ:", customer.get("address") or "—", first=1, last=4)
-    field(row, "Ngày lập:", today.strftime("%d/%m/%Y"), first=5, last=8, align="right"); row += 1
-    field(row, "Điện thoại:", phone, first=1, last=4)
-    field(row, "Hiệu lực:", _HIEU_LUC, first=5, last=8, align="right"); row += 1
-    spacer(row); row += 1
+    for (lab, val), (lab2, val2) in zip(
+            (("Kính gửi:", cust_name), ("Địa chỉ:", customer.get("address") or "—"),
+             ("Điện thoại:", phone)),
+            (("Số báo giá:", so), ("Ngày lập:", today.strftime("%d/%m/%Y")),
+             ("Hiệu lực:", _HIEU_LUC))):
+        put(f"A{row}", lab, bold=True, h="left", box=False)
+        put(f"B{row}:E{row}", val, h="left", wrap=True, box=False)
+        put(f"G{row}:H{row}", lab2, bold=True, h="left", box=False)
+        put(f"I{row}:J{row}", val2, h="left", box=False)
+        height(row, _row_h(_lines(val, span("BCDE"), _SZ)))
+        row += 1
+    height(row, 6)
+    row += 1
+    put(f"A{row}:J{row}", _LOI_CHAO, italic=True, h="left", wrap=True, box=False)
+    height(row, _row_h(_lines(_LOI_CHAO, span("ABCDEFGHIJ"), _SZ)))
+    row += 1
+    height(row, 6)
+    row += 1
 
-    def section(r, text):
-        band(r, text, size=15, bold=True, color=_NAVY, height=22)
+    # ── Table header (Kích thước splits into Rộng / Cao) + the (1)…(10) row
+    th = dict(size=11, bold=True, color=_WHITE, wrap=True, fill=_NAVY)
+    for col, text in (("A", "Hình minh họa"), ("B", "Nội dung sản phẩm"), ("C", "Màu sắc"),
+                      ("D", "ĐVT"), ("G", "SL"), ("H", "Tổng\ndiện tích\n(m²)"),
+                      ("I", "Đơn giá\n(đ)"), ("J", "Thành tiền\n(đ)")):
+        put(f"{col}{row}:{col}{row + 1}", text, **th)
+    put(f"E{row}:F{row}", "Kích thước (mm)", **th)
+    put(f"E{row + 1}", "Rộng", **th)
+    put(f"F{row + 1}", "Cao", **th)
+    height(row, 28)  # "Kích thước (mm)" wraps to two lines over E:F
+    height(row + 1, 20)
+    row += 2
+    for n, col in enumerate("ABCDEFGHIJ", start=1):
+        put(f"{col}{row}", f"({n})", size=9.5, bold=True, color=_NAVY, fill=_TINT)
+    height(row, 15)
+    row += 1
 
-    def header_cell(r, col, text):
-        c = ws.cell(row=r, column=col, value=text)
-        # 13pt, a notch under the body: "Kích thước" fits one line of C with
-        # room to spare even in viewers that render wider than Excel or drop
-        # the explicit "\n" — then "(m)" just wraps to the second line.
-        c.font = Font(name=_FONT, size=13, bold=True, color=_WHITE)
-        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-        c.fill = PatternFill("solid", fgColor=_NAVY)
-        c.border = _BORDER
-        ws.row_dimensions[r].height = 46  # two 13pt lines + padding
-        return c
-
-    def money(r, col, value):
-        c = ws.cell(row=r, column=col, value=value)
-        c.number_format = _VND
-        c.alignment = Alignment(horizontal="right", vertical="center")
-        c.font = Font(name=_FONT, size=_SZ, color=_INK)
-        c.border = _BORDER
-        return c
-
-    def cell(r, col, value, *, align="center"):
-        c = ws.cell(row=r, column=col, value=value)
-        c.alignment = Alignment(horizontal=align, vertical="center", wrap_text=(col in (2, 8)))
-        c.font = Font(name=_FONT, size=_SZ, color=_INK)
-        c.border = _BORDER
-        return c
-
-    # ── I. HẠNG MỤC CỬA ──────────────────────────────────────────────────
-    # Skipped entirely on a phụ-kiện-only báo giá (khóa, bình tích điện, chi phí
-    # khác — no cửa): printing the header with no rows under it looks broken on
-    # a document the customer actually receives.
-    door_total = 0
-    if items:
-        section(row, "I. HẠNG MỤC CỬA"); row += 1
-        for col, title in enumerate(_HEADERS, start=1):
-            header_cell(row, col, title)
+    def group(text):
+        nonlocal row
+        put(f"A{row}:J{row}", text, bold=True, color=_NAVY, h="left", fill=_TINT)
+        height(row, 20)
         row += 1
 
-        for idx, item in enumerate(items, start=1):
+    # ── I. HẠNG MỤC CỬA: one block per cửa — its row, then its own phụ kiện
+    # ("Phụ kiện: …" in B, priced per line), its drawing merged down A across
+    # the block, as on the nhôm kính template. Skipped entirely on a báo giá
+    # with no cửa (chi phí khác only): a header with no rows under it looks
+    # broken on a document the khách receives.
+    door_total, m2 = 0, 0.0
+    if items:
+        group("I. HẠNG MỤC CỬA")
+        for item in items:
             d = _door_line(item, customer_type)
-            door_total += d["thanh_tien"]
-            cell(row, 1, idx)
-            cell(row, 2, d["desc"], align="left")
-            cell(row, 3, f'{_dim(d["ngang_m"])} x {_dim(d["cao_m"])}')
-            cell(row, 4, d["so_luong"])
-            cell(row, 5, round(d["area"], 2))
-            money(row, 6, d["don_gia"])
-            money(row, 7, d["thanh_tien"])
-            cell(row, 8, d["ghi_chu"], align="left")
-            ws.row_dimensions[row].height = _row_h(max(
-                _lines(d["desc"], _COL_WIDTHS["B"]),
-                _lines(d["ghi_chu"], _COL_WIDTHS["H"])))
+            pk = pricing.phu_kien_of(item)
+            area = d["area"] * d["so_luong"]  # tổng diện tích: every cửa on the line
+            m2 += area
+            door_total += d["thanh_tien"] + sum(x["thanh_tien"] for x in pk)
+            note, mau_sac = item.get("ghi_chu") or "", item.get("mau_sac") or ""
+            lines = max(_lines(d["desc"], _COL_WIDTHS["B"], _SZ)
+                        + (_lines(note, _COL_WIDTHS["B"], _SZ) if note else 0),
+                        _lines(mau_sac, _COL_WIDTHS["C"], _SZ))
+            pk_h = [_row_h(_lines(pk_label(x["ten"]), _COL_WIDTHS["B"], _SZ), floor=21)
+                    for x in pk]
+            # The whole block is at least _DOOR_MIN_H tall, to give the drawing room.
+            h_pt = max(_DOOR_MIN_H - sum(pk_h), _row_h(lines))
+            height(row, h_pt)
+            put(f"A{row}:A{row + len(pk)}" if pk else f"A{row}")
+            pic_h = round((h_pt + sum(pk_h)) * 4 / 3) - 8
+            if pic := doc_draw.png(item, _PIC_W, pic_h):
+                image(pic, _PIC_W, pic_h, 0, 5, row - 1, 4)
+            put(f"B{row}", rich((d["desc"], True), (f"\n{note}" if note else "", False)),
+                h="left", wrap=True)
+            put(f"C{row}", mau_sac, h="left", wrap=True)
+            put(f"D{row}", "m²")
+            put(f"E{row}", item["ngang_mm"], fmt=_VND)
+            put(f"F{row}", item["cao_mm"], fmt=_VND)
+            put(f"G{row}", d["so_luong"])
+            put(f"H{row}", round(area, 2), fmt="0.00")
+            put(f"I{row}", d["don_gia"], h="right", fmt=_VND)
+            put(f"J{row}", d["thanh_tien"], h="right", fmt=_VND)
+            for x, pk_pt in zip(pk, pk_h):
+                row += 1
+                height(row, pk_pt)
+                for col in "CEFH":
+                    put(f"{col}{row}")
+                put(f"B{row}", pk_label(x["ten"]), h="left", wrap=True)
+                put(f"D{row}", dvt(x["ten"]))
+                put(f"G{row}", x["sl"])
+                put(f"I{row}", x["gia"] or None, h="right", fmt=_VND)
+                put(f"J{row}", x["thanh_tien"], h="right", fmt=_VND_GOM)
             row += 1
-        spacer(row); row += 1
 
-    # ── II. PHỤ KIỆN ─────────────────────────────────────────────────────
+    # ── II. PHỤ KIỆN & KHÁC: the báo giá's own lines that belong to no cửa
+    # (an old quote's motors by tier across the cửa cuốn and khóa / bình once;
+    # chi phí khác such as vận chuyển), so they follow the cửa blocks.
     pk_items = pricing.phukien_line_items(quote.get("accessories") or "", items, customer_type)
     pk_total = pricing.calc_phukien(quote.get("accessories") or "", items, customer_type)
     if pk_items:
-        # Numbering follows whether the cửa table was drawn — a phụ-kiện-only
-        # quote shouldn't open at "II." with no "I." above it.
-        section(row, "II. PHỤ KIỆN" if items else "I. PHỤ KIỆN"); row += 1
-        header_cell(row, 1, "STT")
-        ws.merge_cells(start_row=row, start_column=2, end_row=row, end_column=3)
-        header_cell(row, 2, "Nội dung")
-        ws.merge_cells(start_row=row, start_column=4, end_row=row, end_column=6)
-        header_cell(row, 4, "SL")
-        header_cell(row, 7, "Thành tiền")
-        header_cell(row, 8, "Ghi chú")
-        for col in (3, 5, 6):  # border the cells absorbed by the merges
-            ws.cell(row=row, column=col).border = _BORDER
-        row += 1
-        for i, pk in enumerate(pk_items, start=1):
-            cell(row, 1, i)
-            ws.merge_cells(start_row=row, start_column=2, end_row=row, end_column=3)
-            cell(row, 2, pk["name"], align="left")
-            ws.merge_cells(start_row=row, start_column=4, end_row=row, end_column=6)
-            cell(row, 4, pk["qty"])
-            money(row, 7, pk["total"])
-            cell(row, 8, "")
-            for col in (3, 5, 6):
-                ws.cell(row=row, column=col).border = _BORDER
-            ws.row_dimensions[row].height = _row_h(
-                _lines(pk["name"], _COL_WIDTHS["B"] + _COL_WIDTHS["C"]))
+        # Numbering follows whether the cửa rows were drawn — a báo giá with no
+        # cửa shouldn't open at "II." with no "I." above it.
+        group("II. PHỤ KIỆN & KHÁC" if items else "I. PHỤ KIỆN & KHÁC")
+        for pk in pk_items:
+            for col in "ACEFH":
+                put(f"{col}{row}")
+            put(f"B{row}", pk["name"], h="left", wrap=True)
+            put(f"D{row}", dvt(pk["name"]))
+            put(f"G{row}", pk["qty"])
+            put(f"I{row}", pk["unit_cost"], h="right", fmt=_VND)
+            put(f"J{row}", pk["total"], h="right", fmt=_VND)
+            height(row, _row_h(_lines(pk["name"], _COL_WIDTHS["B"], _SZ), floor=21))
             row += 1
-        spacer(row); row += 1
 
-    # ── Summary ──────────────────────────────────────────────────────────
+    # ── Totals, inside the table. Báo giá không xuất VAT: no tax row at all
+    # rather than 0đ — this file goes straight to the customer.
     tong_cong = door_total + pk_total
     apply_vat = bool(quote.get("apply_vat", 1))
     vat = pricing.vat_amount(tong_cong, apply_vat)
     tong_tien = tong_cong + vat
-    # Báo giá không xuất VAT: omit the tax row rather than showing 0đ — this file
-    # goes straight to the customer, same reasoning as the hóa đơn.
-    summary = [
-        ("Cộng tiền hàng:", tong_cong, _INK, _SZ),
-        *([("Thuế VAT (10%):", vat, _INK, _SZ)] if apply_vat else []),
-        ("TỔNG CỘNG:", tong_tien, _RED, 15),
-    ]
-    for label, value, color, size in summary:
-        ws.merge_cells(start_row=row, start_column=5, end_row=row, end_column=6)
-        lc = ws.cell(row=row, column=5, value=label)
-        lc.font = Font(name=_FONT, size=size, bold=True, color=color)
-        lc.alignment = Alignment(horizontal="right", vertical="center")
-        lc.border = _BORDER
-        ws.cell(row=row, column=6).border = _BORDER
-        vc = ws.cell(row=row, column=7, value=value)
-        vc.number_format = _VND
-        vc.font = Font(name=_FONT, size=size, bold=True, color=color)
-        vc.alignment = Alignment(horizontal="right", vertical="center")
-        vc.border = _BORDER
-        ws.row_dimensions[row].height = 24
+    put(f"A{row}:G{row}", "CỘNG TIỀN HÀNG", bold=True, h="left")
+    put(f"H{row}", round(m2, 2) if m2 else None, bold=True, fmt="0.00")
+    put(f"I{row}")
+    put(f"J{row}", tong_cong, bold=True, h="right", fmt=_VND)
+    height(row, 21)
+    row += 1
+    if apply_vat:
+        put(f"A{row}:H{row}", "THUẾ VAT", bold=True, h="left")
+        put(f"I{row}", pricing.VAT_RATE, fmt="0%")
+        put(f"J{row}", vat, h="right", fmt=_VND)
+        height(row, 21)
         row += 1
-    spacer(row); row += 1
-
-    # 12pt, not _SZ: a large total spells out to ~90 chars and this row is a
-    # merged band, which never auto-fits — height follows the wrapped length.
+    put(f"A{row}:I{row}", "TỔNG CỘNG", size=13, bold=True, color=_NAVY, h="left", fill=_TINT)
+    put(f"J{row}", tong_tien, size=14, bold=True, color=_RED, h="right", fmt=_VND, fill=_TINT)
+    height(row, 25)
+    row += 1
+    # A large total spells out to ~90 chars; a merged band never auto-fits.
     bang_chu = f"(Bằng chữ: {doc_so_tien(tong_tien)})"
-    band(row, bang_chu, size=12, italic=True, color=_INK, align="right",
-         height=_lines(bang_chu, sum(_COL_WIDTHS.values()), 12) * 17 + 3); row += 1
-    spacer(row); row += 1
+    put(f"A{row}:J{row}", bang_chu, italic=True, h="right", wrap=True, box=False)
+    height(row, _row_h(_lines(bang_chu, span("ABCDEFGHIJ"), _SZ)))
+    row += 1
+    height(row, 6)
+    row += 1
 
-    # ── IV. CAM KẾT & ĐIỀU KHOẢN ─────────────────────────────────────────
-    section(row, "IV. CAM KẾT & ĐIỀU KHOẢN"); row += 1
-    for line in (
-        "- Chất lượng: Sai vật tư đã cam kết, HTP bồi thường 100% giá trị hợp đồng. Có CO/CQ rõ ràng.",
-        "- Thanh toán: Đặt cọc 30%, lắp đặt xong mới thanh toán.",
-        "- Bảo hành: Sản phẩm được bảo hành chính hãng 12 tháng kể từ ngày bàn giao.",
-        "- Lắp đặt: Có mặt khảo sát trong ngày. Nghiệm thu mới thanh toán.",
-    ):
-        # The longest term runs 98 chars — one line at 12pt across the 136-unit
-        # band; the height still follows the estimate in case terms grow.
-        band(row, line, size=12, color=_INK,
-             height=_lines(line, sum(_COL_WIDTHS.values()), 12) * 17 + 3); row += 1
+    # ── CAM KẾT & ĐIỀU KHOẢN
+    put(f"A{row}:J{row}", "CAM KẾT & ĐIỀU KHOẢN", bold=True, color=_NAVY, h="left", box=False)
+    height(row, 19)
+    row += 1
+    for label, text in _DIEU_KHOAN:
+        put(f"A{row}:J{row}", rich(("• ", False), (label, True), (f" {text}", False)),
+            h="left", wrap=True, box=False)
+        height(row, _row_h(_lines(f"• {label} {text}", span("ABCDEFGHIJ"), _SZ), floor=17))
+        row += 1
 
-    # ── Signature block ──────────────────────────────────────────────────
-    # Sits bottom-right like the wet-signed paper báo giá: title, "ký ghi rõ
-    # họ tên", blank height for the signature and stamp, then the signer name.
-    spacer(row); row += 1
-    band(row, "NGƯỜI BÁO GIÁ", size=_SZ, bold=True, color=_INK, align="center",
-         first=6, last=8, height=21); row += 1
-    band(row, "(Ký, ghi rõ họ tên)", size=11, italic=True, color=_GREY,
-         align="center", first=6, last=8, height=18); row += 1
-    ws.merge_cells(start_row=row, start_column=6, end_row=row + 2, end_column=8)
+    # ── Signatures: khách on the left, người báo giá on the right, like the
+    # wet-signed paper báo giá — blank height for the signature and stamp.
+    height(row, 8)
+    row += 1
+    put(f"G{row}:J{row}", f"Cần Thơ, ngày {today.day:02d} tháng {today.month:02d} năm {today.year}",
+        italic=True, box=False)
+    height(row, 18)
+    row += 1
+    for first_col, last_col, title in (("A", "C", "KHÁCH HÀNG"), ("G", "J", "NGƯỜI BÁO GIÁ")):
+        put(f"{first_col}{row}:{last_col}{row}", title, bold=True, box=False)
+        put(f"{first_col}{row + 1}:{last_col}{row + 1}", "(Ký, ghi rõ họ tên)", size=11,
+            italic=True, color=_GREY, box=False)
+    height(row, 18)
+    height(row + 1, 16)
+    row += 2
     for r in range(row, row + 3):
-        ws.row_dimensions[r].height = 28  # room to sign and stamp
-    sig = _signature_png(company.get("signature") or "")
-    if sig:
-        # Centred in F–H over the three signing rows (84pt = 112px), 4px
-        # top margin. One-cell anchor with an explicit size, walked to the
-        # column the centring offset actually lands in — Excel ignores a
-        # colOff wider than its own column.
+        height(r, 28)  # room to sign and stamp
+    if sig := _signature_png(company.get("signature") or ""):
+        # Centred in G–J over the three signing rows, 4px from the top. One-cell
+        # anchor walked to the column the centring offset lands in — Excel
+        # ignores a colOff wider than its own column.
         buf, w, h = sig
-        img = XLImage(buf)
-        img.width, img.height = w, h
-        col0, off = 5, (sum(_COL_WIDTHS[c] * 7 + 5 for c in "FGH") - w) / 2
+        col0, off = 6, (sum(_COL_WIDTHS[c] * 7 + 5 for c in "GHIJ") - w) / 2
         while off >= _COL_WIDTHS[get_column_letter(col0 + 1)] * 7 + 5:
             off -= _COL_WIDTHS[get_column_letter(col0 + 1)] * 7 + 5
             col0 += 1
-        img.anchor = OneCellAnchor(
-            _from=AnchorMarker(col=col0, colOff=pixels_to_EMU(off), row=row - 1,
-                               rowOff=pixels_to_EMU(4)),
-            ext=XDRPositiveSize2D(pixels_to_EMU(w), pixels_to_EMU(h)))
-        ws.add_image(img)
+        image(buf, w, h, col0, off, row - 1, 4)
     row += 3
-    band(row, company.get("signer") or "", size=_SZ, bold=True, color=_INK,
-         align="center", first=6, last=8, height=21); row += 1
+    put(f"G{row}:J{row}", company.get("signer") or "", bold=True, box=False)
+    height(row, 18)
 
     # ── Print setup: one A4 page ─────────────────────────────────────────
-    # Without this, Excel prints with its default page setup and the 8 columns
+    # Without this, Excel prints with its default page setup and the columns
     # spill onto a 2nd/3rd sheet. Scale-to-fit (1 page wide × 1 tall) keeps the
     # whole báo giá on a single page whatever the door count.
-    ws.print_area = f"A1:H{row - 1}"
+    ws.print_area = f"A1:J{row}"
     ws.page_setup.orientation = "portrait"
     ws.page_setup.paperSize = 9  # A4
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 1
     ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
-    # Narrow side margins widen the printable band to ~7.87", so the 136-unit
-    # grid only shrinks to ~78% — 14pt body still prints at ~11pt.
     ws.page_margins = PageMargins(left=0.2, right=0.2, top=0.35, bottom=0.35,
                                   header=0.15, footer=0.15)
+    ws.print_options.horizontalCentered = True
 
     buf = io.BytesIO()
     wb.save(buf)

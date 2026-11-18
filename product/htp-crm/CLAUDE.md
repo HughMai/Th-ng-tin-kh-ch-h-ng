@@ -21,7 +21,7 @@ Log in with `FAMILY_PASSWORD` (from `.env`). Review pages at a **390×844** view
 
 ### Tests
 
-Smoke tests are `tests_smoke*.py` (23 files, one per phase/feature). Run with the venv Python and UTF-8 forced, or Vietnamese output crashes on Windows:
+Smoke tests are `tests_smoke*.py` (39 files, one per phase/feature). Run with the venv Python and UTF-8 forced, or Vietnamese output crashes on Windows:
 
 ```bash
 PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe tests_smoke.py
@@ -51,7 +51,8 @@ Non-interactive SSH from this Windows box: see [`references/vps-access.md`](../.
 | `app.py` | FastAPI routes, auth (HMAC-SHA256 session cookie, one shared family password), per-IP login throttle |
 | `views.py` | All server-rendered Vietnamese HTML (132KB — the UI lives here) |
 | `store.py` | SQLite data layer (89KB) |
-| `baogia.py` / `pricing.py` | Multi-item quote calculator — door-model config, KH/ĐL price tables |
+| `baogia.py` / `pricing.py` | Multi-item quote calculator — door-model config, KH/ĐL price tables, phụ kiện theo cửa (`quote_items.phu_kien`; on orders, rows with `parent_id`); `baogia.py` also builds the báo giá .xlsx |
+| `doc_draw.py` | Hình minh họa on the customer documents: one elevation per cửa (cuốn, kéo, nhôm kính cửa đi / sổ / vách / bản lề sàn / lan can) as SVG for the hóa đơn / biên nhận and PNG for the báo giá xlsx |
 | `hopdong.py` | Hợp đồng kinh tế (.docx) for công ty customers — boilerplate is verbatim from the family's signed template; only parties, table and money vary |
 | `templates_vi.py` | Vietnamese message templates |
 | `zalo_client.py` | Posts to the Zalo group bot |

@@ -368,8 +368,10 @@ def build_hop_dong_docx(ctx: dict) -> tuple[bytes, str]:
     _dieu(doc, 3, "THỜI GIAN LẮP ĐẶT VÀ BÀN GIAO")
     _p(doc, f'Bên A lắp đặt xong trong vòng {ctx["so_ngay"]} ngày kể từ ngày '
             f'hợp đồng có hiệu lực.', align=J)
-    _p(doc, "Lắp đặt chậm trễ, kéo dài thời gian thi công sẽ không thuộc trách "
-            "nhiệm của bên A.", align=J)
+    # Đúng hẹn guarantee, same wording as the website's /lp pages (Hughie + Dad, 12/11/2026).
+    _p(doc, "Nếu bên A lắp đặt chậm trễ so với thời hạn trên, bên A giảm cho bên B "
+            "1% giá trị hợp đồng cho mỗi ngày chậm trễ, tối đa 10% giá trị hợp đồng. "
+            "Không tính những ngày mưa bão, thiên tai.", align=J)
     _p(doc, "Sản phẩm sau khi được bên A vận chuyển đến nơi lắp đặt, bên B phải "
             "ký phiếu xuất hàng của bên A.", align=J)
     _p(doc, "Phát sinh những trường hợp bất khả kháng như thiên tai, đình công, "

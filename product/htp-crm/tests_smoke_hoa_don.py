@@ -1,7 +1,9 @@
 """Smoke test: the hóa đơn mirrors the báo giá xlsx layout.
 
-Door lines carry Kích thước / SL / Diện tích / Đơn giá (đ/m²) / Thành tiền;
-phụ kiện sit in their own table; no VietQR or thông tin chuyển khoản.
+One 10-column table (the nhôm kính template): door lines carry their drawing,
+Rộng / Cao (mm), SL, Tổng diện tích, Đơn giá (đ/m²), Thành tiền; phụ kiện
+follow under their own group row; the totals close the table. No VietQR or
+thông tin chuyển khoản.
 
 Runs against a throwaway temp SQLite DB — never touches data/htp.db.
 
@@ -42,10 +44,13 @@ door = next(i for i in store.order_items_for(oid) if i["ngang_mm"])
 # ---- layout: báo giá columns, phụ kiện table, summary, bằng chữ ---------------
 html = client.get(f"/don-hang/{oid}/hoa-don").text
 for needle in ("HÓA ĐƠN", "ANH HÓA ĐƠN", "I. HẠNG MỤC CỬA", "II. PHỤ KIỆN",
-               "Kích thước (m)", "Diện tích (m²)", "Đơn giá", "Thành tiền",
-               "3 x 2.2", "6.6", "Cộng tiền hàng", "TỔNG CỘNG", "Bằng chữ",
+               "Hình minh họa", "Màu sắc", "Kích thước (mm)", "Tổng diện tích (m²)",
+               "Đơn giá", "Thành tiền", '<td class="c">3000</td><td class="c">2200</td>',
+               '<td class="c">13.2</td>',  # tổng diện tích: 2 cửa × 6.6 m²
+               "Cộng tiền hàng", "TỔNG CỘNG", "Bằng chữ",
                "Bình Tích Điện", "NGƯỜI LẬP HÓA ĐƠN", f"HĐ-{o['chot_date'][:4]}-{oid:04d}"):
     assert needle in html, f"hóa đơn missing {needle!r}"
+assert html.count('<svg class="dw"') == 1, "one drawing for the one cửa line, none for phụ kiện"
 per_m2 = round(door["thanh_tien"] / 2 / 6.6)
 assert views.fmt_vnd(per_m2) in html, "door đơn giá must be per m², like the báo giá"
 assert "Thuế VAT" not in html, "không-VAT đơn must not print a tax row"
@@ -68,7 +73,7 @@ print("3. partial payment shows Đã thanh toán / CÒN LẠI OK")
 # ---- paid in full: CÒN LẠI 0đ ------------------------------------------------------
 store.add_order_payment(oid, "thanh_toan", o["value_vnd"] - 1_000_000)
 html = client.get(f"/don-hang/{oid}/hoa-don").text
-assert f"<th>CÒN LẠI:</th><td>{views.fmt_vnd(0)}</td>" in html
+assert f'<th colspan="9">CÒN LẠI:</th><td class="num">{views.fmt_vnd(0)}</td>' in html
 print("4. fully-paid hóa đơn: CÒN LẠI 0đ OK")
 
 # ---- VAT ticked on the đơn hàng: tax row appears -------------------------------

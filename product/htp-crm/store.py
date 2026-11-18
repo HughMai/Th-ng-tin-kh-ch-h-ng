@@ -161,6 +161,7 @@ def configure(db_path: str) -> None:
                 mau_sac         TEXT,
                 ghi_chu         TEXT,
                 so_luong        INTEGER NOT NULL DEFAULT 1,
+                phu_kien        TEXT,
                 thanh_tien      INTEGER NOT NULL,
                 is_manual_price INTEGER NOT NULL DEFAULT 0,
                 sort_order      INTEGER NOT NULL DEFAULT 0
@@ -198,6 +199,9 @@ def configure(db_path: str) -> None:
         # is the source of truth for orders.value_vnd (recompute_order_value).
         # ngang_mm/cao_mm are nullable and product allows 'khac' because phụ kiện
         # and generic/lump lines are also invoice rows here, unlike quote_items.
+        # parent_id ties a phụ kiện row to its cửa (NULL for a cửa or a line that
+        # belongs to no cửa); it shares the cửa's sort_order, so every
+        # ORDER BY sort_order, id list reads it right under the cửa.
         db.execute(
             """
             CREATE TABLE IF NOT EXISTS order_items (
@@ -217,6 +221,7 @@ def configure(db_path: str) -> None:
                 thanh_tien      INTEGER NOT NULL,
                 is_manual_price INTEGER NOT NULL DEFAULT 0,
                 sort_order      INTEGER NOT NULL DEFAULT 0,
+                parent_id       INTEGER REFERENCES order_items(id),
                 created_at      TEXT NOT NULL DEFAULT (datetime('now'))
             )
             """
@@ -482,7 +487,8 @@ def _migrate_quote_items_columns(db: sqlite3.Connection) -> None:
     ghi_chu (free-text note per door) — carried onto order_items on chốt.
     so_luong (số lượng cửa giống hệt nhau) — a đại lý ordering 5 identical doors
     files them as ONE line ×5 instead of five re-typed lines. Existing rows are
-    single doors, hence DEFAULT 1."""
+    single doors, hence DEFAULT 1. phu_kien — this cửa's phụ kiện, JSON
+    [{ten, sl, gia}] (pricing.encode_phu_kien); NULL = none."""
     existing = {row["name"] for row in db.execute("PRAGMA table_info(quote_items)")}
     if "mau_sac" not in existing:
         db.execute("ALTER TABLE quote_items ADD COLUMN mau_sac TEXT")
@@ -490,6 +496,8 @@ def _migrate_quote_items_columns(db: sqlite3.Connection) -> None:
         db.execute("ALTER TABLE quote_items ADD COLUMN ghi_chu TEXT")
     if "so_luong" not in existing:
         db.execute("ALTER TABLE quote_items ADD COLUMN so_luong INTEGER NOT NULL DEFAULT 1")
+    if "phu_kien" not in existing:
+        db.execute("ALTER TABLE quote_items ADD COLUMN phu_kien TEXT")
 
 
 def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
@@ -517,6 +525,7 @@ def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
             mau_sac         TEXT,
             ghi_chu         TEXT,
             so_luong        INTEGER NOT NULL DEFAULT 1,
+            phu_kien        TEXT,
             thanh_tien      INTEGER NOT NULL,
             is_manual_price INTEGER NOT NULL DEFAULT 0,
             sort_order      INTEGER NOT NULL DEFAULT 0
@@ -525,9 +534,10 @@ def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
     )
     db.execute(
         "INSERT INTO quote_items (id, quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-        "mau_sac, ghi_chu, so_luong, thanh_tien, is_manual_price, sort_order) "
+        "mau_sac, ghi_chu, so_luong, phu_kien, thanh_tien, is_manual_price, sort_order) "
         "SELECT id, quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-        "mau_sac, ghi_chu, so_luong, thanh_tien, is_manual_price, sort_order FROM quote_items_old"
+        "mau_sac, ghi_chu, so_luong, phu_kien, thanh_tien, is_manual_price, sort_order "
+        "FROM quote_items_old"
     )
     db.execute("DROP TABLE quote_items_old")
     db.execute("CREATE INDEX IF NOT EXISTS idx_quote_items_quote ON quote_items(quote_id)")
@@ -537,12 +547,15 @@ def _migrate_order_items_columns(db: sqlite3.Connection) -> None:
     """Additive: ghi_chu (free-text note per door), snapshotted from the quote
     item on chốt — same field as quote_items.ghi_chu. made_at marks a single
     hạng mục as produced ("xong 3.2" in the group, or the tick list on the đơn
-    hàng page) — the order's stage only moves when the last one is ticked."""
+    hàng page) — the order's stage only moves when the last one is ticked.
+    parent_id — the cửa a phụ kiện row belongs to (NULL for everything older)."""
     existing = {row["name"] for row in db.execute("PRAGMA table_info(order_items)")}
     if "ghi_chu" not in existing:
         db.execute("ALTER TABLE order_items ADD COLUMN ghi_chu TEXT")
     if "made_at" not in existing:
         db.execute("ALTER TABLE order_items ADD COLUMN made_at TEXT")
+    if "parent_id" not in existing:
+        db.execute("ALTER TABLE order_items ADD COLUMN parent_id INTEGER REFERENCES order_items(id)")
 
 
 def _migrate_debt_entries_columns(db: sqlite3.Connection) -> None:
@@ -918,10 +931,13 @@ def create_quote_header(customer_id: int, accessories: str = "", deposit_vnd: Op
 
 def add_quote_item(quote_id: int, product: str, cong_nghe: str, mau: str,
                    ngang_mm: int, cao_mm: int, thanh_tien: int, is_manual_price: bool,
-                   mau_sac: str = "", ghi_chu: str = "", so_luong: int = 1) -> int:
+                   mau_sac: str = "", ghi_chu: str = "", so_luong: int = 1,
+                   phu_kien: list = None) -> int:
     """``thanh_tien`` is the LINE total (đơn giá một cửa × so_luong) — callers
     price one door and multiply, so every SUM(thanh_tien) total stays right
-    without knowing about quantities."""
+    without knowing about quantities. ``phu_kien`` = this cửa's phụ kiện lines
+    [{ten, sl, gia}]; they price on top of thanh_tien (see
+    recompute_quote_derived_fields)."""
     with _connect() as db:
         next_sort = db.execute(
             "SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM quote_items WHERE quote_id = ?",
@@ -929,10 +945,11 @@ def add_quote_item(quote_id: int, product: str, cong_nghe: str, mau: str,
         ).fetchone()["n"]
         cur = db.execute(
             "INSERT INTO quote_items (quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-            "mau_sac, ghi_chu, so_luong, thanh_tien, is_manual_price, sort_order) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "mau_sac, ghi_chu, so_luong, phu_kien, thanh_tien, is_manual_price, sort_order) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (quote_id, product, cong_nghe or None, mau or None, ngang_mm, cao_mm,
-             (mau_sac or None), (ghi_chu or "").strip() or None, max(1, so_luong), thanh_tien,
+             (mau_sac or None), (ghi_chu or "").strip() or None, max(1, so_luong),
+             pricing.encode_phu_kien(phu_kien), thanh_tien,
              1 if is_manual_price else 0, next_sort),
         )
         item_id = cur.lastrowid
@@ -948,10 +965,11 @@ def get_quote_item(item_id: int) -> Optional[dict]:
 
 def update_quote_item(item_id: int, product: str, cong_nghe: str, mau: str,
                       ngang_mm: int, cao_mm: int, thanh_tien: int, is_manual_price: bool,
-                      ghi_chu: str = "", so_luong: int = 1) -> None:
+                      ghi_chu: str = "", so_luong: int = 1, phu_kien: list = None) -> None:
     """Edit an already-added bộ cửa (wrong kích thước, đổi màu, đổi số lượng…).
     Leaves mau_sac untouched — this form doesn't collect it, same as
-    add_quote_item's caller in quote_item_new."""
+    add_quote_item's caller in quote_item_new. ``phu_kien`` replaces the
+    cửa's lines — the form always posts the whole list."""
     with _connect() as db:
         r = db.execute("SELECT quote_id FROM quote_items WHERE id = ?", (item_id,)).fetchone()
         if not r:
@@ -959,9 +977,10 @@ def update_quote_item(item_id: int, product: str, cong_nghe: str, mau: str,
         quote_id = r["quote_id"]
         db.execute(
             "UPDATE quote_items SET product=?, cong_nghe=?, mau=?, ngang_mm=?, cao_mm=?, "
-            "so_luong=?, thanh_tien=?, is_manual_price=?, ghi_chu=? WHERE id=?",
+            "so_luong=?, thanh_tien=?, is_manual_price=?, ghi_chu=?, phu_kien=? WHERE id=?",
             (product, cong_nghe or None, mau or None, ngang_mm, cao_mm, max(1, so_luong),
-             thanh_tien, 1 if is_manual_price else 0, (ghi_chu or "").strip() or None, item_id),
+             thanh_tien, 1 if is_manual_price else 0, (ghi_chu or "").strip() or None,
+             pricing.encode_phu_kien(phu_kien), item_id),
         )
     recompute_quote_derived_fields(quote_id)
 
@@ -991,7 +1010,8 @@ def recompute_quote_derived_fields(quote_id: int) -> None:
     """Single source of truth for keeping quotes.value_vnd/product/description
     in sync with quote_items, called after every add/delete. Nowhere else
     derives these fields. value_vnd is the pre-VAT Tổng cộng: door line totals
-    plus priced phụ kiện (motors tiered per Cửa Cuốn area + locks/battery)."""
+    with each cửa's own phụ kiện, plus the báo giá's quotes.accessories (old
+    quotes' motors tiered per Cửa Cuốn area + locks/battery, and chi phí khác)."""
     items = quote_items_for(quote_id)
     with _connect() as db:
         r = db.execute(
@@ -1001,7 +1021,7 @@ def recompute_quote_derived_fields(quote_id: int) -> None:
         ).fetchone()
     accessories = (r["accessories"] if r else "") or ""
     customer_type = (r["customer_type"] if r else "KH")
-    door_total = sum(i["thanh_tien"] for i in items)
+    door_total = sum(i["thanh_tien"] + pricing.phu_kien_total(i) for i in items)
     value_vnd = door_total + pricing.calc_phukien(accessories, items, customer_type)
     distinct = {i["product"] for i in items}
     if len(distinct) == 1 and next(iter(distinct)) in _SINGLE_TYPE_PRODUCTS:
@@ -1228,11 +1248,61 @@ def create_order_from_quote(quote_id: int) -> Optional[int]:
 # ------------------------------------------------- order items (hạng mục hóa đơn)
 
 def order_items_for(order_id: int) -> list:
+    # id breaks the tie a cửa and its phụ kiện share on sort_order: the cửa
+    # is always inserted first, so its rows follow it.
     with _connect() as db:
         rows = db.execute(
-            "SELECT * FROM order_items WHERE order_id = ? ORDER BY sort_order", (order_id,)
+            "SELECT * FROM order_items WHERE order_id = ? ORDER BY sort_order, id", (order_id,)
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+def _insert_phu_kien(db: sqlite3.Connection, order_id: int, parent_id: int, sort: int,
+                     lines: list) -> None:
+    """A cửa's phụ kiện as invoice rows under it: same sort_order as the cửa,
+    parent_id pointing at it. ``lines`` are pricing.clean_phu_kien lines."""
+    db.executemany(
+        "INSERT INTO order_items (order_id, product, description, so_luong, don_gia, "
+        "thanh_tien, sort_order, parent_id) VALUES (?, 'khac', ?, ?, ?, ?, ?, ?)",
+        [(order_id, x["ten"], x["sl"], x["gia"], x["thanh_tien"], sort, parent_id)
+         for x in lines],
+    )
+
+
+def order_item_phu_kien(item_id: int) -> list:
+    """One đơn hàng cửa's phụ kiện rows as clean lines [{ten, sl, gia, thanh_tien}]
+    — prefills the Sửa cửa form."""
+    with _connect() as db:
+        rows = db.execute(
+            "SELECT description, so_luong, don_gia, thanh_tien FROM order_items "
+            "WHERE parent_id = ? ORDER BY id", (item_id,)
+        ).fetchall()
+    return pricing.clean_phu_kien([
+        {"ten": r["description"], "sl": r["so_luong"],
+         "gia": r["don_gia"] if r["don_gia"] is not None else r["thanh_tien"] // max(1, r["so_luong"])}
+        for r in rows])
+
+
+def set_order_item_phu_kien(item_id: int, lines: list) -> bool:
+    """Replace a đơn hàng cửa's phụ kiện with ``lines`` (the Sửa cửa / Thêm cửa
+    form posts the whole list). Unchanged lines are left alone, so re-saving a
+    cửa for its màu doesn't reset the phụ kiện's đã-làm ticks."""
+    new = pricing.clean_phu_kien(lines)
+    with _connect() as db:
+        r = db.execute("SELECT order_id, sort_order FROM order_items WHERE id = ?",
+                       (item_id,)).fetchone()
+        if not r:
+            return False
+    if [(x["ten"], x["sl"], x["gia"]) for x in order_item_phu_kien(item_id)] == \
+            [(x["ten"], x["sl"], x["gia"]) for x in new]:
+        return True
+    with _connect() as db:
+        db.execute("DELETE FROM bot_digest_items WHERE order_item_id IN "
+                   "(SELECT id FROM order_items WHERE parent_id = ?)", (item_id,))
+        db.execute("DELETE FROM order_items WHERE parent_id = ?", (item_id,))
+        _insert_phu_kien(db, r["order_id"], item_id, r["sort_order"], new)
+    recompute_order_value(r["order_id"])
+    return True
 
 
 def add_order_item(order_id: int, description: str = "", thanh_tien: int = 0, so_luong: int = 1,
@@ -1313,13 +1383,16 @@ def update_order_item(item_id: int, description: str, so_luong: int, thanh_tien:
 
 
 def delete_order_item(item_id: int) -> None:
+    """Delete one line; a cửa takes its phụ kiện with it, so they can't stay
+    billed under no cửa."""
     with _connect() as db:
         r = db.execute("SELECT order_id FROM order_items WHERE id = ?", (item_id,)).fetchone()
         if not r:
             return
         order_id = r["order_id"]
-        db.execute("DELETE FROM bot_digest_items WHERE order_item_id = ?", (item_id,))
-        db.execute("DELETE FROM order_items WHERE id = ?", (item_id,))
+        db.execute("DELETE FROM bot_digest_items WHERE order_item_id IN "
+                   "(SELECT id FROM order_items WHERE id = ? OR parent_id = ?)", (item_id, item_id))
+        db.execute("DELETE FROM order_items WHERE id = ? OR parent_id = ?", (item_id, item_id))
     recompute_order_value(order_id)
 
 
@@ -1353,10 +1426,11 @@ def recompute_order_value(order_id: int) -> None:
 
 
 def snapshot_order_items_from_quote(order_id: int, quote_id: int) -> None:
-    """Copy the won quote's line items (+ priced phụ kiện) onto the order as
-    invoice lines, so the đơn hàng keeps per-door detail even if the quote is
-    edited later. DELETE-then-insert = idempotent (re-chốt, startup backfill).
-    Quick quotes (no items, lump value_vnd) become one generic line."""
+    """Copy the won quote's line items onto the order as invoice lines — each
+    cửa followed by its own phụ kiện (parent_id), then the báo giá-level phụ
+    kiện / chi phí khác — so the đơn hàng keeps per-door detail even if the
+    quote is edited later. DELETE-then-insert = idempotent (re-chốt, startup
+    backfill). Quick quotes (no items, lump value_vnd) become one generic line."""
     q = get_quote(quote_id)
     if not q:
         return
@@ -1370,7 +1444,7 @@ def snapshot_order_items_from_quote(order_id: int, quote_id: int) -> None:
             # so_luong rides across so a "5 cửa giống nhau" quote line stays one
             # ×5 invoice line; don_gia is the per-door price the hóa đơn prints.
             sl = max(1, it.get("so_luong") or 1)
-            db.execute(
+            cur = db.execute(
                 "INSERT INTO order_items (order_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
                 "mau_sac, ghi_chu, so_luong, don_gia, thanh_tien, is_manual_price, sort_order) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1378,6 +1452,7 @@ def snapshot_order_items_from_quote(order_id: int, quote_id: int) -> None:
                  it["cao_mm"], it["mau_sac"], it["ghi_chu"], sl,
                  it["thanh_tien"] // sl, it["thanh_tien"], it["is_manual_price"], sort),
             )
+            _insert_phu_kien(db, order_id, cur.lastrowid, sort, pricing.phu_kien_of(it))
             sort += 1
         for p in phukien:
             db.execute(
