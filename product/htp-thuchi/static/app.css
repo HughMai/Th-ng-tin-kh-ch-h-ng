@@ -113,6 +113,16 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);
 .quick .amount::placeholder{color:var(--line-strong);font-weight:600}
 .quick label{margin-top:14px}
 .quick .hint{font-size:var(--fs-xs);color:var(--ink-faint);margin-top:6px;line-height:1.4}
+/* Nói để nhập: the mic sits beside the amount at the same 64px, so the row reads
+   "gõ số, hoặc nói". Hidden until app.js finds speech recognition on the phone.
+   Listening fills it with brand, never red/green — those mean money here. */
+.amount-row{display:flex;gap:var(--sp-2)}
+.amount-row .amount{flex:1;min-width:0}
+.mic{flex:0 0 64px;height:64px;padding:0;border:1px solid var(--line-strong);
+ border-radius:var(--r-md);background:var(--brand-soft);color:var(--brand-deep);cursor:pointer;
+ transition:background var(--speed) ease-out,border-color var(--speed) ease-out}
+.mic svg{vertical-align:middle}
+.mic.on{background:var(--brand);border-color:var(--brand);color:#fff}
 
 /* ---- totals ----
    Two-up (Thu | Chi) with Còn lại full-width beneath. Three columns of full VND
@@ -162,6 +172,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);
  letter-spacing:.02em;margin-right:6px;vertical-align:1px}
 .empty{text-align:center;color:var(--ink-faint);padding:28px 10px;font-size:15px}
 
+/* ---- thu tiền khách: pick whose nợ it comes off ---- */
+.pay-amt{font-size:var(--fs-2xl);font-weight:700;color:var(--ok-text);text-align:center;
+ font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.line .pick{flex:0 0 auto;align-self:center;background:var(--brand);color:#fff;padding:10px 16px}
+.line .pick:hover{background:var(--brand-deep)}
+.more{display:block;color:var(--brand);font-size:var(--fs-sm);font-weight:600;padding:4px 2px 14px}
+
 /* ---- tháng: calendar-ish ledger ---- */
 .ledger{width:100%;border-collapse:collapse;font-size:var(--fs-sm);
  font-variant-numeric:tabular-nums;background:var(--surface);
@@ -193,6 +210,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);
 
 /* ---- utilities ---- */
 .dim{color:var(--ink-faint)}
+.center{text-align:center}
+.wide{width:100%}
 .mt-2{margin-top:var(--sp-2)}
 .mt-3{margin-top:var(--sp-3)}
 .mt-4{margin-top:var(--sp-4)}

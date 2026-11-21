@@ -13,16 +13,21 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import time
+import unicodedata
 from collections import deque
+from decimal import Decimal
 from pathlib import Path
+from urllib.parse import urlencode
 
 import requests
 from dotenv import load_dotenv
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.gzip import GZipMiddleware
 
 HERE = Path(__file__).parent
@@ -44,6 +49,9 @@ START_DATE = os.environ.get("START_DATE", "").strip()
 # CRM money-in feed. Either blank -> the app runs fine, just with no "từ CRM" rows.
 CRM_URL = os.environ.get("CRM_URL", "").strip().rstrip("/")
 THUCHI_TOKEN = os.environ.get("THUCHI_TOKEN", "")
+# Speech-to-text for the mic. Blank -> the phone's own recognizer (Apple's on an
+# iPhone, which garbled the short "Chi"); set -> the page records, Deepgram listens.
+DEEPGRAM_API_KEY = os.environ.get("DEEPGRAM_API_KEY", "").strip()
 
 
 def _parse_users(raw: str) -> dict:
@@ -183,6 +191,169 @@ def _clean_method(s: str) -> str:
     return s if s in store.METHODS else "tien_mat"
 
 
+# ---- nói để nhập --------------------------------------------------------------
+# The phone's own speech recognition turns speech into text in the browser
+# (static/app.js); this turns that text into the quick form's fields. The form is
+# sent back filled in and is never saved from here: "13 triệu" misheard as
+# "30 triệu" must get a human glance and a tap on Lưu.
+_KINDS = {"thu": "thu", "chi": "chi", "chí": "chi"}
+# What a phone's engine makes of the short word "chi" or "thu" (seen live: "Chị chỉ
+# 100.000 …", "Thi 900.000 …"): chị, chỉ, thủ, thư. Judged by the letters without
+# dấu, and only with a number right after, so "thù lao 500k" and "chị Lan" aren't
+# read as a direction. thi/tri sit between the two: the person picks, nothing is guessed.
+_KIND_SOUNDS = {"thu": "thu", "chi": "chi", "thi": None, "tri": None}
+_SCALES = {"tỷ": 10**9, "tỉ": 10**9, "triệu": 10**6, "tr": 10**6,
+           "nghìn": 1000, "ngàn": 1000, "k": 1000}
+_CURRENCY = {"đồng", "đ", "vnd", "vnđ"}
+_WORDS = re.compile(r"[0-9]+(?:[.,][0-9]+)*|[^\W\d_]+")
+_METHOD_SAID = re.compile(r"\b(?:(tiền mặt|tm)|(chuyển khoản|ck))\b", re.I)
+# Deepgram writes amounts as words ("hai mươi lăm triệu", "chín trăm nghìn").
+_NUM_WORDS = {"không": 0, "một": 1, "mốt": 1, "hai": 2, "ba": 3, "bốn": 4, "tư": 4, "năm": 5,
+              "lăm": 5, "nhăm": 5, "sáu": 6, "bảy": 7, "bẩy": 7, "tám": 8, "chín": 9, "mười": 10,
+              "mươi": None, "trăm": None, "linh": None, "lẻ": None}
+
+
+def _words_value(run: list) -> int:
+    """['hai', 'mươi', 'lăm'] -> 25, ['một', 'trăm', 'linh', 'năm'] -> 105."""
+    total = cur = 0
+    for w in run:
+        if w == "trăm":
+            total, cur = total + (cur or 1) * 100, 0
+        elif w == "mươi":
+            total, cur = total + cur * 10, 0
+        elif w == "mười":
+            total, cur = total + 10, 0
+        elif _NUM_WORDS[w] is not None:
+            cur = _NUM_WORDS[w]
+    return total + cur
+
+
+def _say_digits(text: str) -> str:
+    """'thu hai mươi lăm triệu' -> 'thu 25 triệu', so the amount reader sees digits.
+    Only a run that is clearly a number becomes one: it has mười/mươi/trăm, or sits
+    next to nghìn/triệu/tỷ ("một triệu hai" -> "1 triệu 2"). "năm nay", "một cái"
+    and "bán lẻ" stay words."""
+    words = [(m.group().lower(), m.start(), m.end()) for m in _WORDS.finditer(text)]
+    out, last, i = [], 0, 0
+    while i < len(words):
+        j = i
+        while j < len(words) and words[j][0] in _NUM_WORDS:
+            j += 1
+        run = [w[0] for w in words[i:j]]
+        near_unit = (j < len(words) and words[j][0] in _SCALES) or (i and words[i - 1][0] in _SCALES)
+        if run and any(_NUM_WORDS[w] is not None or w in ("mươi", "trăm") for w in run) \
+                and (near_unit or {"mười", "mươi", "trăm"} & set(run)):
+            out += [text[last:words[i][1]], str(_words_value(run))]
+            last = words[j - 1][2]
+        i = max(j, i + 1)
+    return "".join(out) + text[last:]
+
+
+def _num(s: str) -> Decimal:
+    """'25.000.000' -> 25000000, '1,5' -> 1.5: a single separator not followed by
+    exactly three digits is a decimal point, not thousands grouping."""
+    parts = re.split(r"[.,]", s)
+    if len(parts) == 2 and len(parts[1]) != 3:
+        return Decimal(".".join(parts))
+    return Decimal("".join(parts))
+
+
+def _amount_at(words: list, text: str, i: int) -> tuple:
+    """Money said from words[i] on -> (đồng, index past it, whether a unit was said).
+    Reads '25 triệu', '500k', '25.000.000đ', '1 triệu 250 nghìn', '1 triệu rưỡi'
+    and the spoken '1 triệu 2' (= 1.200.000)."""
+    def next_to(k):  # words[k] follows words[k-1] with only spaces between
+        return 0 < k < len(words) and not text[words[k - 1][2]:words[k][1]].strip()
+
+    total, scale, j = Decimal(0), 0, i
+    while j < len(words) and words[j][0][0].isdecimal() and (j == i or next_to(j)):
+        w = words[j][0]
+        if next_to(j + 1) and words[j + 1][0] in _SCALES:
+            scale = _SCALES[words[j + 1][0]]
+            total += _num(w) * scale
+            j += 2
+            if next_to(j) and words[j][0] == "rưỡi":
+                total += scale // 2
+                j += 1
+            continue
+        if not scale:  # a bare number: '500', '25.000.000'
+            total, j = _num(w), j + 1
+        # Only after triệu/tỷ: '500 nghìn 3 cái bản lề' is a count, not 500.300đ.
+        elif scale >= 10**6 and w.isdecimal() and len(w) <= 3:
+            total, j = total + int(w) * scale // 10 ** len(w), j + 1
+        break
+    if next_to(j) and words[j][0] in _CURRENCY:
+        j += 1
+    return total, j, bool(scale)
+
+
+def _lead_kind(words: list) -> tuple:
+    """The thu/chi word a sentence starts with -> (kind, sure, words it took).
+    kind None = a word between the two was heard; sure False = no such word, so
+    the form's default (chi) stands."""
+    if not words:
+        return "chi", False, 0
+    if words[0][0] in _KINDS:
+        return _KINDS[words[0][0]], True, 1
+    sound = _fold(words[0][0])
+    n = 1
+    while n < len(words) and _fold(words[n][0]) == sound:  # "chị chỉ" = one word said once
+        n += 1
+    if sound in _KIND_SOUNDS and n < len(words) and words[n][0][0].isdecimal():
+        kind = _KIND_SOUNDS[sound]
+        return kind, kind is not None, n
+    return "chi", False, 0
+
+
+def _best_noi(heard: list) -> dict | None:
+    """The phone offers several readings of one sentence, best first. Take the
+    first with a thu/chi word it is sure of and an amount, else the first with an
+    amount, else the first: "Thi 900.000 …" often has "Chi 900.000 …" behind it."""
+    tries = [_parse_noi(h) for h in heard[:5] if h.strip()]
+    for want in (lambda t: t["sure"] and t["amount"], lambda t: t["amount"], lambda t: True):
+        for t in tries:
+            if want(t):
+                return t
+    return None
+
+
+def _parse_noi(noi: str) -> dict:
+    """'Thu 25 triệu chuyển khoản Tuấn Cái Răng' -> kind 'thu', amount 25000000,
+    method 'chuyen_khoan', description 'Tuấn Cái Răng'. A leading thu/chi sets
+    the kind (else chi, the form's default; None when the engine's reading sits
+    between thu and chi, see _lead_kind); "tiền mặt"/"chuyển khoản" (or tm/ck)
+    anywhere sets hình thức (else tiền mặt). The amount is the first number said
+    with a unit, else the first number, and a bare one under 1000 means nghìn
+    ('đổ xăng 200'). The rest is the nội dung. amount is None when no number
+    was heard."""
+    heard = unicodedata.normalize("NFC", " ".join((noi or "").split()))
+    text = _say_digits(heard)
+    words = [(m.group().lower(), m.start(), m.end()) for m in _WORDS.finditer(text)]
+    kind, sure, used = _lead_kind(words)
+    method, cuts = "tien_mat", ([(words[0][1], words[used - 1][2])] if used else [])
+    if m := _METHOD_SAID.search(text):
+        method = "tien_mat" if m.group(1) else "chuyen_khoan"
+        cuts.append(m.span())
+    best = None
+    for i, w in enumerate(words):
+        if w[0][0].isdecimal():
+            total, end, said_unit = _amount_at(words, text, i)
+            if best is None or said_unit:
+                best = (total, w[1], words[end - 1][2])
+            if said_unit:
+                break
+    amount = None
+    if best:
+        amount = int(best[0] * 1000 if best[0] < 1000 else best[0]) or None
+        cuts.append(best[1:])
+    desc = text
+    for start, end in sorted(cuts, reverse=True):
+        desc = desc[:start] + " " + desc[end:]
+    desc = " ".join(desc.split()).strip(" ,.;:-")
+    return {"kind": kind, "sure": sure, "amount": amount, "method": method,
+            "description": desc[:1].upper() + desc[1:], "heard": heard}
+
+
 def crm_thu(start: str, end: str) -> tuple:
     """Tiền khách trả from the CRM for a VN date range -> (rows, error).
 
@@ -210,6 +381,69 @@ def crm_thu(start: str, end: str) -> tuple:
         return resp.json().get("thu", []), ""
     except Exception:
         return [], "Chưa lấy được tiền đã thu bên CRM — phần nhập tay vẫn ghi bình thường."
+
+
+# ---- thu tiền khách -> công nợ CRM -------------------------------------------
+# A khách's money is written to the CRM (their đơn, or a đại lý's sổ nợ), never
+# to entries: it comes back through /api/thu like every other CRM payment, so
+# the two books can't disagree and nothing counts twice.
+def crm_no() -> tuple:
+    """Everyone still owing, from the CRM -> (rows, error). Same contract as
+    crm_thu: never raises; the picker says what failed and "ghi vào sổ thường"
+    keeps working."""
+    try:
+        resp = requests.get(f"{CRM_URL}/api/no", headers={"X-Thuchi-Token": THUCHI_TOKEN},
+                            timeout=4)
+        resp.raise_for_status()
+        return resp.json().get("no", []), ""
+    except Exception:
+        return [], "Chưa lấy được danh sách còn nợ bên CRM."
+
+
+def crm_tra(form: dict) -> tuple:
+    """Take one payment off a đơn / đại lý in the CRM -> (result, error code).
+    Re-sending the same ``ref`` is safe — the CRM answers {"duplicate": True}
+    instead of writing it again — which is what makes "bấm lại" OK after a
+    timeout that may or may not have gone through."""
+    try:
+        resp = requests.post(f"{CRM_URL}/api/no/tra", data=form,
+                             headers={"X-Thuchi-Token": THUCHI_TOKEN}, timeout=8)
+    except Exception:
+        return None, "mang"
+    if resp.status_code == 404:
+        return None, "het-no"
+    if resp.status_code != 200:
+        return None, "crm"
+    return resp.json(), ""
+
+
+# Said around a name but never part of one: xưng hô and money words. Exact,
+# with dấu, so "tiền" goes but the name "Tiến" stays.
+_NOT_NAMES = {"anh", "chị", "chú", "cô", "em", "bác", "ông", "bà", "dì", "cậu", "a", "c",
+              "tiền", "cọc", "trả", "nợ", "của", "cho", "khách", "đơn"}
+
+
+def _fold(s: str) -> str:
+    """'Tuấn' -> 'tuan', like the CRM's strip_diacritics."""
+    s = unicodedata.normalize("NFD", s.lower().replace("đ", "d"))
+    return "".join(c for c in s if unicodedata.category(c) != "Mn")
+
+
+def _rank_no(rows: list, q: str) -> list:
+    """The open debts whose name or address has words of ``q``, best first. Same
+    dấu scores 2, same letters without dấu 1, so for "Tuấn" a "Tuân" still shows,
+    below every real Tuấn. "thanh toán"/"đặt cọc" go as phrases: Thanh is a name."""
+    q = re.sub(r"thanh toán|đặt cọc", " ", unicodedata.normalize("NFC", q.lower()))
+    said = [w for w in _WORDS.findall(q) if w not in _NOT_NAMES and not w[0].isdecimal()]
+    out = []
+    for row in rows:
+        hay = set(_WORDS.findall(unicodedata.normalize(
+            "NFC", f"{row.get('name') or ''} {row.get('address') or ''}".lower())))
+        folded = {_fold(w) for w in hay}
+        score = sum(2 if w in hay else 1 if _fold(w) in folded else 0 for w in said)
+        if score:
+            out.append({**row, "match": score})
+    return sorted(out, key=lambda r: -r["match"])
 
 
 # ---- login / logout -----------------------------------------------------------
@@ -266,8 +500,10 @@ def home(request: Request):
 
 
 @app.get("/ngay", response_class=HTMLResponse)
-def day_view(request: Request, ngay: str = "", loi: str = ""):
-    """Màn hình chính — nhập nhanh ở trên, sổ của ngày ở dưới."""
+def day_view(request: Request, ngay: str = "", loi: str = "", noi: list[str] = Query([])):
+    """Màn hình chính — nhập nhanh ở trên, sổ của ngày ở dưới. ``noi`` is what the
+    mic heard (one reading, or the phone's several, best first): it fills the form
+    in, it never saves anything."""
     if r := _guard(request):
         return r
     day = ngay if _valid_day(ngay) else store.today_vn()
@@ -282,7 +518,43 @@ def day_view(request: Request, ngay: str = "", loi: str = ""):
         methods=store.by_method(entries, crm_rows),
         user=_user(request),
         error=loi,
+        voice=_best_noi(noi),
+        stt=bool(DEEPGRAM_API_KEY),
     )
+
+
+def deepgram_listen(audio: bytes, content_type: str) -> list:
+    """Recorded audio -> what was said, by Deepgram nova-3 in Vietnamese. One
+    reading (nova-3 offers no alternatives); raises on any failure."""
+    resp = requests.post(
+        "https://api.deepgram.com/v1/listen",
+        params={"model": "nova-3", "language": "vi"},
+        headers={"Authorization": f"Token {DEEPGRAM_API_KEY}", "Content-Type": content_type},
+        data=audio, timeout=20,
+    )
+    resp.raise_for_status()
+    return [a["transcript"] for a in resp.json()["results"]["channels"][0]["alternatives"]]
+
+
+@app.post("/nghe")
+async def listen(request: Request):
+    """The page's recording -> {"noi": [...]}, which it sends on to /ngay?noi=
+    exactly like the phone's own recognizer did. JSON errors, not redirects: the
+    caller is fetch()."""
+    if not _user(request):
+        raise HTTPException(status_code=401)
+    if not DEEPGRAM_API_KEY:
+        raise HTTPException(status_code=404)
+    audio = await request.body()
+    if not audio or len(audio) > 5_000_000:  # 20 s of phone audio is a few hundred KB
+        raise HTTPException(status_code=400)
+    ctype = request.headers.get("content-type", "").split(";")[0].strip()
+    try:
+        said = await run_in_threadpool(deepgram_listen, audio,
+                                       ctype if ctype.startswith("audio/") else "audio/mp4")
+    except Exception:
+        raise HTTPException(status_code=502)
+    return {"noi": said}
 
 
 @app.get("/thang", response_class=HTMLResponse)
@@ -307,7 +579,8 @@ def month_view(request: Request, thang: str = ""):
 # ---- ghi sổ -------------------------------------------------------------------
 @app.post("/them")
 def entry_add(request: Request, kind: str = Form("chi"), so_tien: str = Form(""),
-              ngay: str = Form(""), mo_ta: str = Form(""), hinh_thuc: str = Form("tien_mat")):
+              ngay: str = Form(""), mo_ta: str = Form(""), hinh_thuc: str = Form("tien_mat"),
+              khong_tru: str = Form("")):
     if r := _guard(request):
         return r
     day = ngay if _valid_day(ngay) else store.today_vn()
@@ -316,8 +589,64 @@ def entry_add(request: Request, kind: str = Form("chi"), so_tien: str = Form("")
         # Back to the same day with the message inline — a family phone should
         # never see a raw 400 page for a mistyped number.
         return RedirectResponse(f"/ngay?ngay={day}&loi=so-tien", status_code=303)
+    if _clean_kind(kind) == "thu" and CRM_URL and THUCHI_TOKEN and not khong_tru:
+        # Thu is usually a khách paying: pick whose nợ it comes off first. The
+        # ref rides in the URL so a reload or Back keeps it, and a repeat tap
+        # can't take the money off twice.
+        return RedirectResponse("/tru-no?" + urlencode({
+            "ngay": day, "so_tien": amount, "hinh_thuc": _clean_method(hinh_thuc),
+            "mo_ta": mo_ta, "ref": secrets.token_urlsafe(12)}), status_code=303)
     store.add_entry(_clean_kind(kind), amount, day, mo_ta,
                     _clean_method(hinh_thuc), _user(request))
+    return RedirectResponse(f"/ngay?ngay={day}", status_code=303)
+
+
+@app.get("/tru-no", response_class=HTMLResponse)
+def tru_no_form(request: Request, ngay: str = "", so_tien: str = "", hinh_thuc: str = "",
+                mo_ta: str = "", ref: str = "", q: str | None = None, loi: str = ""):
+    """Thu tiền khách: the person picks the exact đơn / đại lý before anything
+    is written, with name, khu vực, số cuối SĐT and còn nợ to tell two "anh
+    Tuấn" apart."""
+    if r := _guard(request):
+        return r
+    day = ngay if _valid_day(ngay) else store.today_vn()
+    amount = _parse_vnd(so_tien)
+    if not amount:
+        return RedirectResponse(f"/ngay?ngay={day}&loi=so-tien", status_code=303)
+    rows, crm_error = crm_no()
+    # Nội dung may be the whole spoken line ("Thu 25 triệu … Tuấn"): search on what
+    # is left after thu/chi, số tiền and hình thức, or "Thu" would match chị Thu.
+    q = _parse_noi(mo_ta)["description"] if q is None else q
+    return views.tru_no_page(
+        day=day, amount=amount, method=_clean_method(hinh_thuc), mo_ta=mo_ta, q=q,
+        matches=_rank_no(rows, q) if q.strip() else [], everyone=rows, crm_error=crm_error,
+        coc="cọc" in mo_ta.lower(), ref=ref or secrets.token_urlsafe(12),
+        user=_user(request), error=loi,
+    )
+
+
+@app.post("/tru-no")
+def tru_no(request: Request, target: str = Form(""), loai: str = Form("thanh_toan"),
+           so_tien: str = Form(""), ngay: str = Form(""), hinh_thuc: str = Form("tien_mat"),
+           mo_ta: str = Form(""), ref: str = Form("")):
+    if r := _guard(request):
+        return r
+    day = ngay if _valid_day(ngay) else store.today_vn()
+    amount = _parse_vnd(so_tien)
+    if not amount:
+        return RedirectResponse(f"/ngay?ngay={day}&loi=so-tien", status_code=303)
+    method = _clean_method(hinh_thuc)
+    note = f"Sổ Thu Chi · {_user(request)}" + (f" · {mo_ta.strip()}" if mo_ta.strip() else "")
+    _, err = crm_tra({"target": target, "kind": "coc" if loai == "coc" else "thanh_toan",
+                      "amount_vnd": amount, "method": store.METHOD_LABELS[method],
+                      "pay_date": day, "note": note, "ref": ref})
+    if err:
+        # Same picker, same ref: tapping again after a timeout is a no-op if
+        # the first one did go through.
+        return RedirectResponse("/tru-no?" + urlencode({
+            "ngay": day, "so_tien": amount, "hinh_thuc": method, "mo_ta": mo_ta,
+            "ref": ref, "loi": err}), status_code=303)
+    # The payment shows on the day as a CRM row, read back through /api/thu.
     return RedirectResponse(f"/ngay?ngay={day}", status_code=303)
 
 

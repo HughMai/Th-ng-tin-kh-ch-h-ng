@@ -78,6 +78,7 @@ field; self-hosted fonts only, never a CDN; light mode only. Flag any code that 
 2. **One shared family password.** No per-user accounts, no roles. 30-day sessions so the parents don't retype it. Do not "improve" this into a real auth system.
 3. **No JS framework.** Server-rendered HTML by design — the parents' phones are slow and the network is worse.
 4. Public routes are exactly `/yeu-cau`, `/yeu-cau/cam-on`, `/login`, `/health`. Everything else requires the family session. Adding a public route is a security decision, not a refactor.
+   Server-to-server routes check a header instead: `/api/yeu-cau` (`X-Web-Token`); `/api/thu`, `/api/no`, `/api/no/tra` (`X-Thuchi-Token`, for Sổ Thu Chi). The two `/api/no` routes also refuse anything that came through Caddy (`X-Forwarded-For`), so only the Docker network reaches them — `/api/no/tra` takes money off a khách's nợ. Payments it writes carry a unique `ref` (`tests_smoke_api_no.py`).
 
 ---
 

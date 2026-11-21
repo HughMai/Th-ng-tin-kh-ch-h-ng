@@ -2380,6 +2380,44 @@ def api_thu(request: Request, tu: str = "", den: str = ""):
     return {"thu": store.thu_between(tu, den)}
 
 
+def _thuchi_gate(request: Request) -> None:
+    """Gate for the routes that let Sổ Thu Chi see who owes and take a payment off
+    them: the token AND a direct call over the Docker network. Caddy adds
+    X-Forwarded-For to everything from the internet, so a leaked token alone
+    still can't read the debt list or move money from outside."""
+    token = request.headers.get("x-thuchi-token", "")
+    if (not THUCHI_TOKEN or not secrets.compare_digest(token, THUCHI_TOKEN)
+            or request.headers.get("x-forwarded-for")):
+        raise HTTPException(status_code=403)
+
+
+@app.get("/api/no")
+def api_no(request: Request):
+    """Everyone still owing (KH đơn + ĐL) for Sổ Thu Chi's "trừ nợ" picker."""
+    _thuchi_gate(request)
+    return {"no": store.open_debts()}
+
+
+_REF_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+
+
+@app.post("/api/no/tra")
+def api_no_tra(request: Request, target: str = Form(""), kind: str = Form("thanh_toan"),
+               amount_vnd: str = Form(""), method: str = Form(""), pay_date: str = Form(""),
+               note: str = Form(""), ref: str = Form("")):
+    """Sổ Thu Chi records a khách's payment here after a person picked the right
+    đơn / đại lý on its "trừ nợ" screen. Same rows as the CRM's own forms."""
+    _thuchi_gate(request)
+    amount = _parse_vnd(amount_vnd)
+    if not (amount and _DATE_RE.match(pay_date) and _REF_RE.match(ref)):
+        raise HTTPException(status_code=400, detail="Thiếu số tiền, ngày hoặc ref")
+    done = store.pay_from_thuchi(target, kind if kind in ("coc", "thanh_toan") else "thanh_toan",
+                                 amount, pay_date, method[:40], note[:300], ref)
+    if done is None:
+        raise HTTPException(status_code=404, detail="Không còn khoản nợ này")
+    return done
+
+
 @app.get("/zalo/bot/qr")
 def zalo_bot_qr(request: Request):
     if r := _guard(request):

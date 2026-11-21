@@ -5,8 +5,9 @@
 **Stack**: FastAPI · Uvicorn · SQLite · server-rendered HTML (`views.py`) · **no JS framework**
 **Repo**: a subdirectory of the Enki repo, not its own repo.
 
-Sibling app: [`../htp-crm`](../htp-crm/CLAUDE.md). This app **reads** money-in from it; it never
-writes to the CRM. Full access map — VPS, secrets: [`htp/ACCESS.md`](../../htp/ACCESS.md).
+Sibling app: [`../htp-crm`](../htp-crm/CLAUDE.md). This app reads money-in from it and writes
+exactly one thing back: a khách's payment, after a person picks whose nợ it comes off (see
+"Thu tiền khách" below). Full access map — VPS, secrets: [`htp/ACCESS.md`](../../htp/ACCESS.md).
 
 ---
 
@@ -25,8 +26,8 @@ Log in with any password from `USERS` in `.env`. Review pages at a **390×844** 
 PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe tests_smoke.py
 ```
 
-`tests_smoke.py` stubs the CRM feed, so it needs no live CRM. The CRM endpoint has its own
-test on the other side: `../htp-crm/tests_smoke_api_thu.py`.
+`tests_smoke.py` stubs the CRM feed, so it needs no live CRM. The CRM endpoints have their own
+tests on the other side: `../htp-crm/tests_smoke_api_thu.py` and `tests_smoke_api_no.py`.
 
 ### Deploy
 
@@ -63,6 +64,46 @@ Money customers pay is **never stored here**. On every page render the app calls
 - The CRM side (`store.thu_between`) gates on `c.type = 'KH'` for order payments. That gate is
   the dealer double-count guard — a ĐL's money is counted once, from `debt_entries`. There's a
   test for it; don't "simplify" it away.
+
+## Thu tiền khách → công nợ CRM
+
+A khách's money is written to the CRM, **never to `entries`**, so it shows here once, as a CRM
+row read back through `/api/thu`.
+
+- Saving a Thu (`/them`) opens `/tru-no` instead of saving: the CRM's open debts
+  (`GET /api/no`: KH đơn still owing + ĐL with a balance), ranked by the nội dung's words
+  against name + address (`_rank_no`; same dấu beats same letters). Each card shows name, khu
+  vực, SĐT's last 3 digits, the đơn, còn nợ and what's left after. The person taps "Trừ nợ" on
+  the exact one and confirms; `POST /api/no/tra` writes an `order_payments` (KH, cọc or thanh
+  toán) or `debt_entries` (ĐL) row. "Không phải khách nợ" saves a plain manual Thu.
+- **One `ref` per payment**, made in `/them` and kept in the picker URL. The CRM's unique index
+  on it turns a double tap, Back + tap, or a retry after a timeout into a no-op.
+- `/api/no*` refuse anything that came through Caddy (X-Forwarded-For), so they only work over
+  the Docker network: `CRM_URL` must stay `http://htp-crm-app:8000`.
+- Chi never goes near the CRM. With `CRM_URL` blank (local dev, tests) Thu saves directly.
+
+## Nói để nhập (voice)
+
+Mic beside the amount → the phone's own speech recognition (`vi-VN`, Web Speech API) →
+`GET /ngay?noi=<what was heard>` → `app._parse_noi` fills the quick form (thu/chi, số tiền,
+"tiền mặt"/"chuyển khoản", nội dung) → the person taps Lưu.
+
+The phone's engine garbles the short opening word: the live log (`docker logs thuchi-app | grep noi=`;
+every voice attempt is a GET, so what the phone heard is in the access log) showed "Chi" coming back
+as `Chị chỉ` and `Thi`. So the mic asks for 5 alternative readings and `_best_noi` takes the first with
+a sure thu/chi and an amount; `_lead_kind` reads sound-alikes (chị, chỉ, thủ, thư) only with a number
+right after, and `thi`/`tri` leave Thu/Chi **unchosen** (warning + a JS guard on submit) instead of
+guessing a direction. When it still mishears, read that log before changing anything.
+
+**With `DEEPGRAM_API_KEY` set (production), the phone's recognizer isn't used.** The mic button
+carries `data-stt`; the page records (MediaRecorder; stops 1.5 s after you stop talking, on a
+second tap, or at 20 s), POSTs the audio to `/nghe`, and `deepgram_listen` sends it to Deepgram
+nova-3, `language=vi` (one reading: nova-3 refuses `alternatives`). Its answer goes to
+`/ngay?noi=` like before. Deepgram writes amounts as words ("hai mươi lăm triệu"), which
+`_say_digits` turns into digits first. Blank key → the phone's own recognizer, as above.
+The key was copied from the decommissioned speed-to-lead `.env`, so Deepgram bills that account.
+**It never saves by itself**: a misheard amount in a money book needs a human glance. The parser
+cases live in `tests_smoke.py`; when a real phrase parses wrong, add it there first.
 
 ## Locked decisions (do not change without asking)
 

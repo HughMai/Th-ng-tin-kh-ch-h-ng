@@ -13,6 +13,7 @@ Run with: PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe tests_smoke.py
 """
 import os
 import tempfile
+import unicodedata
 from pathlib import Path
 
 _tmp_dir = tempfile.mkdtemp(prefix="htp_thuchi_test_")
@@ -36,6 +37,7 @@ client = TestClient(app.app)
 # Kept aside before the stub below replaces it — the real one is exercised at the
 # end of this file (START_DATE window + CRM-outage path).
 _REAL_CRM_THU = app.crm_thu
+_REAL_CRM_NO, _REAL_CRM_TRA = app.crm_no, app.crm_tra
 
 DAY = "2026-07-20"
 MONTH = "2026-07"
@@ -177,10 +179,231 @@ assert store.get_entry(eid) == {}, "row should be gone"
 r = client.post("/xoa/999999", follow_redirects=False)
 assert r.status_code == 404, "deleting a row that doesn't exist should 404, not 500"
 
+# ---- nói để nhập: a spoken line fills the quick form, and never saves ---------
+def said(text):
+    v = app._parse_noi(text)
+    return v["kind"], v["amount"], v["description"]
+
+
+for text, want in (
+    ("Thu 25 triệu, Tuấn Cái Răng", ("thu", 25_000_000, "Tuấn Cái Răng")),
+    ("Chí 13 triệu tiền kính...", ("chi", 13_000_000, "Tiền kính")),
+    # phone speech engines can hand back decomposed dấu; "Chí" must still read as chi
+    (unicodedata.normalize("NFD", "Chí 13 triệu tiền kính"), ("chi", 13_000_000, "Tiền kính")),
+    ("Chi 13.000.000đ tiền kính", ("chi", 13_000_000, "Tiền kính")),
+    ("chi 13 triệu đồng tiền kính", ("chi", 13_000_000, "Tiền kính")),
+    ("chi 1 triệu rưỡi tiền công", ("chi", 1_500_000, "Tiền công")),
+    ("chi 1 triệu 2 tiền điện", ("chi", 1_200_000, "Tiền điện")),
+    ("chi 1 triệu 250 nghìn sơn", ("chi", 1_250_000, "Sơn")),
+    ("chi 1,5 triệu", ("chi", 1_500_000, "")),
+    ("chi 500k đổ xăng", ("chi", 500_000, "Đổ xăng")),
+    ("thu 2 tỷ công trình", ("thu", 2_000_000_000, "Công trình")),
+    ("đổ xăng 200", ("chi", 200_000, "Đổ xăng")),  # bare < 1000 = nghìn; no thu/chi = chi
+    ("chi 3 cái bản lề 450 nghìn", ("chi", 450_000, "3 cái bản lề")),  # the number with a unit wins
+    ("chi 500 nghìn 3 cái bản lề", ("chi", 500_000, "3 cái bản lề")),  # a count, not 500.300đ
+    ("thuê xe 2 triệu", ("chi", 2_000_000, "Thuê xe")),  # "thuê" is not "thu"
+    ("thu tiền anh Tuấn", ("thu", None, "Tiền anh Tuấn")),  # no number: amount left blank
+    ("", ("chi", None, "")),
+    # what the phone's engine really returned (from the live log, 21/11) for "Chi …":
+    ("Chị chỉ 100.000 hay dây nhôm lắp bóng đèn", ("chi", 100_000, "Hay dây nhôm lắp bóng đèn")),
+    ("Thi 900.000 dây nhôm lắp bóng đèn", (None, 900_000, "Dây nhôm lắp bóng đèn")),  # thu or chi? ask
+    ("chỉ 13 triệu tiền kính", ("chi", 13_000_000, "Tiền kính")),
+    ("thủ 25 triệu anh Hùng", ("thu", 25_000_000, "Anh Hùng")),
+    ("tri 200k đổ xăng", (None, 200_000, "Đổ xăng")),
+    # a sound-alike is a direction only with a number right after it
+    ("chị Lan 5 triệu", ("chi", 5_000_000, "Chị Lan")),
+    ("thù lao thợ 500k", ("chi", 500_000, "Thù lao thợ")),
+    ("thư ký 3 triệu", ("chi", 3_000_000, "Thư ký")),  # a secretary's pay is not a Thu
+    ("thư 3 triệu", ("thu", 3_000_000, "")),  # but "thư" straight before a number is a garbled thu
+    # Deepgram writes amounts as words (its real output on the 21/11 test phrases):
+    ("chi một trăm nghìn mua dây nhôm lắp bóng đèn", ("chi", 100_000, "Mua dây nhôm lắp bóng đèn")),
+    ("thu hai mươi lăm triệu chuyển khoản anh tuấn cái răng", ("thu", 25_000_000, "Anh tuấn cái răng")),
+    ("chi mười ba triệu tiền kính", ("chi", 13_000_000, "Tiền kính")),
+    ("thu năm triệu đặt cọc chị lan ninh kiều", ("thu", 5_000_000, "Đặt cọc chị lan ninh kiều")),
+    ("chi chín trăm nghìn tiền mặt dây nhôm lắp bóng đèn", ("chi", 900_000, "Dây nhôm lắp bóng đèn")),
+    ("chi hai trăm nghìn đổ xăng", ("chi", 200_000, "Đổ xăng")),
+    ("chi một triệu rưỡi tiền công", ("chi", 1_500_000, "Tiền công")),
+    ("chi một triệu hai tiền điện", ("chi", 1_200_000, "Tiền điện")),
+    ("chi hai triệu năm trăm nghìn sơn", ("chi", 2_500_000, "Sơn")),
+    ("chi ba trăm năm mươi nghìn", ("chi", 350_000, "")),
+    ("chi một trăm linh năm nghìn", ("chi", 105_000, "")),
+    ("chi hai trăm", ("chi", 200_000, "")),  # trăm makes it a number; bare under 1000 = nghìn
+    # number words that aren't an amount stay words
+    ("chi 200k mua một cái bản lề", ("chi", 200_000, "Mua một cái bản lề")),
+    ("thu 3 triệu bán lẻ năm nay", ("thu", 3_000_000, "Bán lẻ năm nay")),
+):
+    assert said(text) == want, f"{text!r} -> {said(text)}, want {want}"
+
+# hình thức is said every time; it sets the toggle and leaves the nội dung
+for text, method, desc in (
+    ("Thu 25 triệu chuyển khoản Tuấn Cái Răng", "chuyen_khoan", "Tuấn Cái Răng"),
+    ("chi 500k tiền mặt đổ xăng", "tien_mat", "Đổ xăng"),
+    ("thu 3 triệu CK anh Hùng", "chuyen_khoan", "Anh Hùng"),
+    ("chi 200 đổ xăng", "tien_mat", "Đổ xăng"),  # not said = tiền mặt, the form default
+):
+    v = app._parse_noi(text)
+    assert (v["method"], v["description"]) == (method, desc), f"{text!r} -> {v}"
+
+before = len(store.entries_between(DAY, DAY))
+r = client.get("/ngay", params={"ngay": DAY, "noi": "Thu 25 triệu chuyển khoản Tuấn Cái Răng"})
+assert r.status_code == 200
+assert 'value="25.000.000"' in r.text, "spoken amount should fill the amount field, grouped"
+assert 'value="thu" checked' in r.text, "spoken 'thu' should flip the toggle to Thu"
+assert 'value="chuyen_khoan" checked' in r.text, "spoken hình thức should be picked"
+assert 'value="Thu 25 triệu chuyển khoản Tuấn Cái Răng"' in r.text, \
+    "what was heard goes in Nội dung, editable, so a mishearing can be fixed there"
+r = client.get("/ngay", params={"ngay": DAY, "noi": "chi tám triệu sáu trăm lẻ năm nghìn đồng"})
+assert 'value="8.605.000"' in r.text and 'value="Chi tám triệu sáu trăm lẻ năm nghìn đồng"' in r.text, \
+    "a line that is only an amount still lands in Nội dung (real Deepgram output, 21/11)"
+assert len(store.entries_between(DAY, DAY)) == before, "a spoken line must never save by itself"
+
+# ---- /nghe: the page's recording -> Deepgram -> readings for /ngay?noi= ----------
+assert "data-stt" not in client.get(f"/ngay?ngay={DAY}").text, "no key: the phone's recognizer"
+assert client.post("/nghe", content=b"x").status_code == 404, "no key: /nghe is off"
+_real_post, got = app.requests.post, {}
+
+
+def _fake_deepgram(url, params=None, headers=None, data=None, timeout=None):
+    got.update(url=url, params=params, ctype=headers["Content-Type"], auth=headers["Authorization"])
+
+    class R:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"results": {"channels": [{"alternatives": [{"transcript": "chi hai trăm nghìn đổ xăng"}]}]}}
+    return R()
+
+
+app.DEEPGRAM_API_KEY, app.requests.post = "dg-key", _fake_deepgram
+assert "data-stt" in client.get(f"/ngay?ngay={DAY}").text, "key set: the page records instead"
+r = client.post("/nghe", content=b"\x00audio", headers={"Content-Type": "audio/mp4"})
+assert r.status_code == 200 and r.json() == {"noi": ["chi hai trăm nghìn đổ xăng"]}, r.text
+assert got["params"] == {"model": "nova-3", "language": "vi"} and got["ctype"] == "audio/mp4"
+assert got["auth"] == "Token dg-key"
+client.post("/nghe", content=b"\x00", headers={"Content-Type": "text/html"})
+assert got["ctype"] == "audio/mp4", "a non-audio content type must not be passed through"
+assert client.post("/nghe", content=b"").status_code == 400, "empty recording"
+assert client.post("/nghe", content=b"\x00" * 5_000_001).status_code == 400, "oversized recording"
+app.requests.post = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("dg down"))
+assert client.post("/nghe", content=b"\x00").status_code == 502, "Deepgram down -> 502, not a crash"
+saved_cookies = dict(client.cookies)
+client.cookies.clear()
+assert client.post("/nghe", content=b"\x00").status_code == 401, "no session, no Deepgram spend"
+client.cookies.update(saved_cookies)
+app.DEEPGRAM_API_KEY, app.requests.post = "", _real_post
+
+# the phone's other readings: the first with a sure thu/chi and an amount wins
+r = client.get("/ngay", params=[("ngay", DAY), ("noi", "Thi 900.000 dây nhôm"),
+                                ("noi", "Chị chỉ 900.000 mua dây nhôm"), ("noi", "Thu 9 triệu")])
+assert 'value="chi" checked' in r.text and 'value="900.000"' in r.text, "should take the 2nd reading"
+assert 'value="Chị chỉ 900.000 mua dây nhôm"' in r.text and "Thu 9 triệu" not in r.text
+
+# nothing sure in any reading: Thu/Chi is left for the person, never guessed
+r = client.get("/ngay", params=[("ngay", DAY), ("noi", "Thi 900.000 dây nhôm lắp bóng đèn")])
+assert 'value="900.000"' in r.text and "Chưa rõ Thu hay Chi" in r.text and "callout-warn" in r.text
+assert 'value="chi" checked' not in r.text and 'value="thu" checked' not in r.text, \
+    "an unclear thu/chi must leave both buttons off"
+assert 'value="chi" checked' in client.get(f"/ngay?ngay={DAY}").text, "a typed entry still defaults to Chi"
+assert "name=\"noi\"" not in r.text and len(store.entries_between(DAY, DAY)) == before
+
+r = client.get("/ngay", params={"ngay": DAY, "noi": '<b>chi</b> 5 triệu "x"'})
+assert r.status_code == 200 and "<b>chi</b>" not in r.text, "what was heard must be escaped"
+assert 'id="mic"' in client.get(f"/ngay?ngay={DAY}").text, "the day view should carry the mic"
+
+# ---- thu tiền khách: pick whose nợ it comes off; the money goes to the CRM -----
+# (CRM_URL is blank in this test, so every Thu above saved straight to the sổ.)
+app.CRM_URL, app.THUCHI_TOKEN = "http://crm.test", "tok"
+OPEN = [
+    {"target": "o1", "type": "KH", "name": "Anh Tuấn", "address": "Cái Răng", "phone_tail": "639",
+     "description": "Cửa cuốn 2 bộ", "chot_date": "2026-07-01", "value_vnd": 30_000_000,
+     "paid_vnd": 10_000_000, "balance_vnd": 20_000_000},
+    {"target": "d3", "type": "DL", "name": "Đại lý Phát", "address": "Bình Thủy", "phone_tail": "222",
+     "description": "", "chot_date": None, "value_vnd": None, "paid_vnd": None,
+     "balance_vnd": 30_000_000},
+    {"target": "o2", "type": "KH", "name": "Anh Tuân", "address": "Ninh Kiều", "phone_tail": "777",
+     "description": "Cửa kéo", "chot_date": "2026-07-05", "value_vnd": 15_000_000,
+     "paid_vnd": 0, "balance_vnd": 15_000_000},
+]
+app.crm_no = lambda: (OPEN, "")
+sent: list = []
+app.crm_tra = lambda form: (sent.append(form), "")
+
+ranked = [r["target"] for r in app._rank_no(OPEN, "Đặt cọc anh Tuấn Cái Răng")]
+assert ranked == ["o1", "o2"], f"exact Tuấn + Cái Răng first, Tuân (no dấu match) after: {ranked}"
+assert [r["target"] for r in app._rank_no(OPEN, "chị Thanh")] == [], "chị alone matches no one"
+assert app._rank_no(OPEN, "tiền") == [], "'tiền' is a money word, not a name"
+
+before = len(store.entries_between(DAY, DAY))
+r = client.post("/them", data={"kind": "thu", "so_tien": "20.000.000", "ngay": DAY,
+                               "mo_ta": "Đặt cọc Tuấn Cái Răng", "hinh_thuc": "chuyen_khoan"},
+                follow_redirects=False)
+assert r.status_code == 303 and r.headers["location"].startswith("/tru-no?"), \
+    f"a Thu should go to the trừ nợ picker first, went to {r.headers.get('location')}"
+assert len(store.entries_between(DAY, DAY)) == before, "nothing may be written before a person is picked"
+pick_url = r.headers["location"]
+ref = dict(p.split("=", 1) for p in pick_url.split("?", 1)[1].split("&"))["ref"]
+assert len(ref) >= 12, "the picker URL must carry its own ref, so a reload keeps it"
+
+r = client.get(pick_url)
+assert r.status_code == 200
+assert "Anh Tuấn" in r.text and "Cái Răng" in r.text and "SĐT …639" in r.text
+# Nội dung holding the whole spoken line still searches on the name only
+whole = client.get("/tru-no", params={"ngay": DAY, "so_tien": "5000000", "ref": "ref-test-0002",
+                                      "mo_ta": "Thu 5 triệu chuyển khoản Tuấn Cái Răng"}).text
+assert "Khớp với “Tuấn Cái Răng”" in whole and whole.index("Cái Răng") < whole.index("Ninh Kiều")
+assert r.text.index("Cái Răng") < r.text.index("Ninh Kiều"), "best match first"
+assert "Đại lý Phát" not in r.text, "someone who doesn't match isn't offered"
+assert 'value="coc" checked' in r.text, "'đặt cọc' said -> the cọc toggle is on"
+assert "còn 0đ" in r.text, "the card shows what is left after this payment"
+assert 'data-confirm="Trừ 20.000.000đ vào nợ của Anh Tuấn — Cái Răng?"' in r.text
+assert client.get(pick_url).text.count(ref) >= 3, "a reload keeps the same ref"
+
+r = client.post("/tru-no", data={"target": "o1", "loai": "coc", "so_tien": "20000000", "ngay": DAY,
+                                 "hinh_thuc": "chuyen_khoan", "mo_ta": "Đặt cọc Tuấn Cái Răng",
+                                 "ref": ref}, follow_redirects=False)
+assert r.status_code == 303 and r.headers["location"] == f"/ngay?ngay={DAY}", r.headers
+assert sent[-1] == {"target": "o1", "kind": "coc", "amount_vnd": 20_000_000, "method": "Chuyển khoản",
+                    "pay_date": DAY, "note": "Sổ Thu Chi · Ba Mẹ · Đặt cọc Tuấn Cái Răng",
+                    "ref": ref}, sent[-1]
+assert len(store.entries_between(DAY, DAY)) == before, \
+    "a khách's money lives in the CRM only — a copy here would count it twice"
+
+# the CRM unreachable / refusing -> back to the same picker, same ref, a message
+for code, words in (("mang", "Chưa chắc đã ghi được"), ("het-no", "không còn bên CRM")):
+    app.crm_tra = lambda form, code=code: (None, code)
+    r = client.post("/tru-no", data={"target": "o1", "so_tien": "20000000", "ngay": DAY,
+                                     "ref": ref}, follow_redirects=False)
+    loc = r.headers["location"]
+    assert loc.startswith("/tru-no?") and f"ref={ref}" in loc and f"loi={code}" in loc, loc
+    assert words in client.get(loc).text, f"{code} should explain itself on the picker"
+
+# nobody matches -> everyone who owes is listed to pick from
+r = client.get("/tru-no", params={"ngay": DAY, "so_tien": "500000", "mo_ta": "Bán sắt vụn",
+                                  "ref": "ref-test-0001"})
+assert "Không thấy ai tên" in r.text and "Đại lý Phát" in r.text and "Anh Tuân" in r.text
+
+# not a khách: one tap saves it as a plain Thu in this sổ
+r = client.post("/them", data={"kind": "thu", "so_tien": "500000", "ngay": DAY,
+                               "mo_ta": "Bán sắt vụn", "khong_tru": "1"}, follow_redirects=False)
+assert r.headers["location"] == f"/ngay?ngay={DAY}"
+assert store.entries_between(DAY, DAY)[0]["description"] == "Bán sắt vụn"
+
+# Chi never goes near the CRM
+r = client.post("/them", data={"kind": "chi", "so_tien": "100000", "ngay": DAY, "mo_ta": "Nước"},
+                follow_redirects=False)
+assert r.headers["location"] == f"/ngay?ngay={DAY}"
+
+# a CRM that can't list debts still lets the money be written down
+app.crm_no = lambda: ([], "Chưa lấy được danh sách còn nợ bên CRM.")
+r = client.get(pick_url)
+assert "Chưa lấy được danh sách" in r.text and "ghi vào sổ thường" in r.text
+app.CRM_URL, app.THUCHI_TOKEN = "", ""
+
 # ---- the real crm_thu: START_DATE gating + outage handling --------------------
 # Everything above stubbed crm_thu; this exercises the real one against a fake
 # requests.get so the START_DATE window and the failure path are both covered.
-app.crm_thu = _REAL_CRM_THU
+app.crm_thu, app.crm_no, app.crm_tra = _REAL_CRM_THU, _REAL_CRM_NO, _REAL_CRM_TRA
 assert app.crm_thu("2026-07-20", "2026-07-20") == ([], ""), \
     "with no CRM configured the app should stay quiet, not error"
 
@@ -225,6 +448,27 @@ def _boom(*a, **k):
 app.requests.get = _boom
 rows, err = app.crm_thu(DAY, DAY)
 assert rows == [] and "Chưa lấy được" in err, "a CRM outage should degrade to a message"
+assert app.crm_no()[0] == [] and "Chưa lấy được" in app.crm_no()[1], "same for the debt list"
+
+
+class _Resp:
+    def __init__(self, code):
+        self.status_code = code
+
+    def json(self):
+        return {"name": "Anh Tuấn", "balance_vnd": 0}
+
+
+# crm_tra: a timeout is "maybe written" (retry with the same ref), a 404 is "owes nothing"
+for code, want in ((200, ({"name": "Anh Tuấn", "balance_vnd": 0}, "")),
+                   (404, (None, "het-no")), (500, (None, "crm"))):
+    def _post(url, data=None, headers=None, timeout=None, code=code):
+        assert url == "http://crm.test/api/no/tra" and headers["X-Thuchi-Token"] == "tok"
+        return _Resp(code)
+    app.requests.post = _post
+    assert app.crm_tra({"ref": "x"}) == want, (code, app.crm_tra({}))
+app.requests.post = _boom
+assert app.crm_tra({}) == (None, "mang")
 
 # ---- helpers ------------------------------------------------------------------
 assert app._parse_vnd("12.000.000") == 12_000_000

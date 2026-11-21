@@ -10,6 +10,7 @@ import hashlib
 import html
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlencode
 
 from store import METHOD_LABELS, METHODS
 
@@ -188,24 +189,46 @@ def _seg_method(name: str, current: str) -> str:
     return "".join(out)
 
 
-def _quick_form(day: str, error: str = "") -> str:
-    """The hero. Amount first and autofocused, one tap to save."""
+# Microphone glyph for "nói để nhập", inline so it costs no request.
+_MIC = ('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"'
+        ' stroke-width="2" stroke-linecap="round" aria-hidden="true">'
+        '<rect x="9" y="3" width="6" height="11" rx="3"/>'
+        '<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>')
+
+
+def _quick_form(day: str, error: str = "", voice: dict | None = None, stt: bool = False) -> str:
+    """The hero. Amount first and autofocused, one tap to save. ``voice`` is a
+    spoken line already parsed (app._parse_noi): the form comes back filled in
+    and waits for a glance and a tap on Lưu — it never saves itself. The mic
+    stays hidden until app.js finds speech recognition on the phone."""
     err = ('<div class="callout callout-danger">Chưa nhập số tiền — gõ số rồi lưu nhé.</div>'
            if error == "so-tien" else "")
+    v = voice or {}
+    amount = f"{v['amount']:,}".replace(",", ".") if v.get("amount") else ""
+    # What was heard goes in Nội dung as said, for the person to trim or fix there.
+    said = v.get("heard", "")
+    said = said[:1].upper() + said[1:]
+    heard = "Chưa rõ Thu hay Chi: bấm chọn rồi Lưu." if v and not v.get("kind") else ""
+    warn = " callout-warn" if heard else ""
     return f"""
 <form class="quick" method="post" action="/them">
   <input type="hidden" name="ngay" value="{esc(day)}">
   {err}
-  <input class="amount money" name="so_tien" inputmode="numeric" autocomplete="off"
-         placeholder="0" autofocus aria-label="Số tiền">
-  {_seg_kind("kind", "chi")}
+  <div class="amount-row">
+    <input class="amount money" name="so_tien" inputmode="numeric" autocomplete="off"
+           placeholder="0" value="{esc(amount)}"{'' if amount else ' autofocus'} aria-label="Số tiền">
+    <button type="button" id="mic" class="mic" hidden aria-label="Nói để nhập"{' data-stt' if stt else ''}>{_MIC}</button>
+  </div>
+  <div id="mic-msg" class="callout{warn}" aria-live="polite"{'' if heard else ' hidden'}>{heard}</div>
+  {_seg_kind("kind", v.get("kind", "chi"))}
   <label for="mo_ta">Nội dung</label>
-  <input id="mo_ta" name="mo_ta" autocomplete="off" placeholder="Mua tôn, đổ xăng, ứng lương…">
+  <input id="mo_ta" name="mo_ta" autocomplete="off" value="{esc(said)}"
+         placeholder="Mua tôn, đổ xăng, ứng lương…">
   <label>Hình thức</label>
-  {_seg_method("hinh_thuc", "tien_mat")}
+  {_seg_method("hinh_thuc", v.get("method", "tien_mat"))}
   <button class="btn big mt-4">Lưu vào sổ</button>
-  <div class="hint">Tiền khách trả (cọc, thanh toán, công nợ đại lý) tự chảy vào Thu
-  từ CRM — không cần nhập lại ở đây.</div>
+  <div class="hint">Thu tiền khách: bấm Lưu rồi chọn đúng người còn nợ — tiền trừ thẳng
+  vào công nợ bên CRM. Tiền ghi bên CRM cũng tự hiện ở đây, không cần nhập lại.</div>
 </form>"""
 
 
@@ -261,7 +284,8 @@ def _crm_line(p: dict) -> str:
 
 
 def day_page(day: str, entries: list, crm_rows: list, crm_error: str, totals: dict,
-             methods: list, user: str, error: str = "") -> str:
+             methods: list, user: str, error: str = "", voice: dict | None = None,
+             stt: bool = False) -> str:
     prev_d, next_d = _shift_day(day, -1), _shift_day(day, 1)
     nav = f"""
 <div class="daynav">
@@ -278,7 +302,7 @@ def day_page(day: str, entries: list, crm_rows: list, crm_error: str, totals: di
     if not lines:
         lines = '<div class="empty">Chưa ghi gì cho ngày này.</div>'
     body = f"""
-{_quick_form(day, error)}
+{_quick_form(day, error, voice, stt)}
 {nav}
 <h2>{esc(_day_title(day))}</h2>
 {_totals_html(totals)}
@@ -286,6 +310,100 @@ def day_page(day: str, entries: list, crm_rows: list, crm_error: str, totals: di
 {warn}
 {lines}"""
     return page("Sổ Thu Chi", body, active="/ngay", user=user, doc_title="Hôm nay")
+
+
+_TRU_NO_ERRORS = {
+    "mang": "Chưa chắc đã ghi được (mạng chập chờn). Bấm lại đúng người đó — nếu lần "
+            "trước đã vào CRM thì không bị trừ hai lần.",
+    "het-no": "Khoản nợ đó không còn bên CRM (đã trả đủ hoặc vừa bị xoá). Chọn lại nhé.",
+    "crm": "CRM chưa nhận khoản này. Thử lại sau, hoặc ghi vào sổ thường.",
+}
+
+
+def _hidden(**fields) -> str:
+    return "".join(f'<input type="hidden" name="{k}" value="{esc(v)}">' for k, v in fields.items())
+
+
+def _debtor(row: dict, amount: int) -> str:
+    """One đơn / đại lý to pick. Everything that tells two "anh Tuấn" apart is on
+    the card, and the button names the person again in its confirm."""
+    place = " · ".join(x for x in (esc(row.get("address") or ""),
+                                   f"SĐT …{esc(row['phone_tail'])}" if row.get("phone_tail") else "")
+                       if x)
+    if row.get("type") == "DL":
+        what = "Công nợ đại lý"
+    else:
+        what = f"Đơn {fmt_date(row.get('chot_date'))}"
+        what += f": {esc(row['description'])}" if row.get("description") else ""
+        what += f" · tổng {fmt_vnd(row.get('value_vnd'))}, đã trả {fmt_vnd(row.get('paid_vnd'))}"
+    after = row["balance_vnd"] - amount
+    rest = f"còn {fmt_vnd(after)}" if after >= 0 else f"trả dư {fmt_vnd(-after)}"
+    ask = f"Trừ {fmt_vnd(amount)} vào nợ của {row.get('name')}"
+    ask += f" — {row['address']}?" if row.get("address") else "?"
+    tag = '<span class="tag">ĐL</span>' if row.get("type") == "DL" else ""
+    return f"""
+<div class="line">
+  <div class="body">
+    <div class="desc">{tag}{esc(row.get("name") or "Khách")}</div>
+    <div class="meta">{place}</div>
+    <div class="meta">{what}</div>
+    <div class="meta">Còn nợ <b>{fmt_vnd(row["balance_vnd"])}</b> → {rest}</div>
+  </div>
+  <button class="btn pick" name="target" value="{esc(row["target"])}"
+          data-confirm="{esc(ask)}">Trừ nợ</button>
+</div>"""
+
+
+def tru_no_page(day: str, amount: int, method: str, mo_ta: str, q: str, matches: list,
+                everyone: list, crm_error: str, coc: bool, ref: str, user: str,
+                error: str = "") -> str:
+    """Thu tiền khách: pick whose nợ this comes off. Nothing is written yet —
+    "Trừ nợ" writes it to the CRM, "ghi vào sổ thường" keeps it in this sổ."""
+    keep = {"ngay": day, "so_tien": amount, "hinh_thuc": method, "mo_ta": mo_ta, "ref": ref}
+    err = (f'<div class="callout callout-danger">{_TRU_NO_ERRORS[error]}</div>'
+           if error in _TRU_NO_ERRORS else "")
+    warn = f'<div class="callout callout-warn">{esc(crm_error)}</div>' if crm_error else ""
+    if matches:
+        head = f"Khớp với “{esc(q)}”"
+    elif q.strip() and everyone:
+        head = f"Không thấy ai tên “{esc(q)}” — tất cả người còn nợ"
+    else:
+        head = "Tất cả người còn nợ"
+    cards = ("".join(_debtor(r, amount) for r in (matches or everyone))
+             or '<div class="empty">Không ai còn nợ bên CRM.</div>')
+    see_all = (f'<a class="more" href="/tru-no?{esc(urlencode({**keep, "q": ""}))}">'
+               f"Xem tất cả người còn nợ ({len(everyone)})</a>"
+               if matches and len(everyone) > len(matches) else "")
+    loai = "".join(
+        f'<label><input type="radio" name="loai" value="{v}"{" checked" if (v == "coc") == coc else ""}>'
+        f"<span>{label}</span></label>"
+        for v, label in (("thanh_toan", "Thanh toán"), ("coc", "Đặt cọc")))
+    said = f" · “{esc(mo_ta)}”" if mo_ta else ""
+    body = f"""
+<div class="quick">
+  <div class="pay-amt">+{fmt_vnd(amount)}</div>
+  <div class="hint center">{esc(METHOD_LABELS.get(method, ""))} · {fmt_date(day)}{said}</div>
+</div>
+{err}{warn}
+<form method="post" action="/tru-no">
+  {_hidden(**keep)}
+  <label>Khoản này là</label>
+  <div class="seg small">{loai}</div>
+  <h2>{head}</h2>
+  {cards}
+</form>
+{see_all}
+<form class="row" method="get" action="/tru-no">
+  {_hidden(**keep)}
+  <input name="q" value="{esc(q)}" placeholder="Tìm tên, khu vực…" aria-label="Tìm người còn nợ">
+  <button class="btn done" style="flex:0 0 auto">Tìm</button>
+</form>
+<form method="post" action="/them" class="mt-4">
+  {_hidden(kind="thu", so_tien=amount, ngay=day, hinh_thuc=method, mo_ta=mo_ta, khong_tru=1)}
+  <button class="btn done wide">Không phải khách nợ — ghi vào sổ thường</button>
+</form>
+<a class="btn done wide mt-2" href="/ngay?ngay={esc(day)}">Huỷ, không ghi gì</a>"""
+    return page("Thu tiền khách", body, active="/ngay", user=user)
 
 
 def month_page(month: str, rows: list, totals: dict, methods: list, crm_error: str,

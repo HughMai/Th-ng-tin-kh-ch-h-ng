@@ -290,6 +290,7 @@ def configure(db_path: str) -> None:
             "CREATE INDEX IF NOT EXISTS idx_debt_customer ON debt_entries(customer_id, entry_date)"
         )
         _migrate_debt_entries_columns(db)
+        _migrate_payment_refs(db)
         # Raw Zalo OA webhook events (follows, inbound messages). Kept even after
         # a customer is linked — it's the audit trail for figuring out who's who.
         db.execute(
@@ -565,6 +566,17 @@ def _migrate_debt_entries_columns(db: sqlite3.Connection) -> None:
     existing = {row["name"] for row in db.execute("PRAGMA table_info(debt_entries)")}
     if "method" not in existing:
         db.execute("ALTER TABLE debt_entries ADD COLUMN method TEXT")
+
+
+def _migrate_payment_refs(db: sqlite3.Connection) -> None:
+    """Additive: ``ref`` is Sổ Thu Chi's key for a payment it recorded (POST
+    /api/no/tra). Unique, so a double tap or a retry after a timeout can never
+    take the same money off a customer twice. NULL for everything typed here."""
+    for table in ("order_payments", "debt_entries"):
+        if "ref" not in {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN ref TEXT")
+        db.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS idx_{table}_ref ON {table}(ref) "
+                   "WHERE ref IS NOT NULL")
 
 
 @contextmanager
@@ -1478,15 +1490,16 @@ def snapshot_order_items_from_quote(order_id: int, quote_id: int) -> None:
 # ------------------------------------------------- order payments (thanh toán)
 
 def add_order_payment(order_id: int, kind: str = "thanh_toan", amount_vnd: int = 0,
-                      pay_date: str = "", method: str = "", note: str = "") -> int:
+                      pay_date: str = "", method: str = "", note: str = "",
+                      ref: Optional[str] = None) -> int:
     """Record a cọc/thanh toán against an order. Balance is derived at read time
     (value_vnd - SUM payments), same contract as dealer_balance()."""
     with _connect() as db:
         cur = db.execute(
-            "INSERT INTO order_payments (order_id, kind, amount_vnd, pay_date, method, note) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO order_payments (order_id, kind, amount_vnd, pay_date, method, note, ref) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
             (order_id, kind, amount_vnd, pay_date or today_vn(),
-             (method or "").strip() or None, (note or "").strip() or None),
+             (method or "").strip() or None, (note or "").strip() or None, ref),
         )
         return cur.lastrowid
 
@@ -2090,14 +2103,14 @@ def reminders_for_customer(customer_id: int) -> list:
 
 def add_debt_entry(customer_id: int, entry_type: str, amount_vnd: int,
                    entry_date: str = "", note: str = "", order_id: Optional[int] = None,
-                   method: str = "") -> int:
+                   method: str = "", ref: Optional[str] = None) -> int:
     """Append-only ledger. Corrections are offsetting entries, like a paper sổ nợ."""
     with _connect() as db:
         cur = db.execute(
-            "INSERT INTO debt_entries (customer_id, entry_type, amount_vnd, entry_date, note, order_id, method) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO debt_entries (customer_id, entry_type, amount_vnd, entry_date, note, order_id, method, ref) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (customer_id, entry_type, amount_vnd, entry_date or today_vn(),
-             note.strip() or None, order_id, (method or "").strip() or None),
+             note.strip() or None, order_id, (method or "").strip() or None, ref),
         )
         return cur.lastrowid
 
@@ -2319,6 +2332,58 @@ def thu_between(start: str, end: str) -> list:
     rows = [dict(r) for r in kh] + [dict(r) for r in dl]
     rows.sort(key=lambda r: (r["date"], -r["amount_vnd"]))
     return rows
+
+
+def open_debts() -> list:
+    """Everyone who still owes, for Sổ Thu Chi's "trừ nợ" picker (GET /api/no):
+    one row per KH đơn with a balance and one per ĐL with a balance, biggest
+    first. Only the last 3 phone digits leave the CRM — enough to tell two
+    "anh Tuấn" apart, not a contact list for the kế toán."""
+    rows = [{"target": f"o{o['id']}", "type": "KH", "name": o["customer_name"],
+             "address": o["address"] or "", "phone_tail": (o["phone"] or "")[-3:],
+             "description": o["description"] or "", "chot_date": o["chot_date"],
+             "value_vnd": o["value_vnd"] or 0, "paid_vnd": o["paid_vnd"],
+             "balance_vnd": o["balance_vnd"]} for o in customer_debts()]
+    for d in dealer_balances():
+        c = get_customer(d["id"]) or {}
+        rows.append({"target": f"d{d['id']}", "type": "DL", "name": d["name"],
+                     "address": c.get("address") or "", "phone_tail": (d["phone"] or "")[-3:],
+                     "description": "", "chot_date": None, "value_vnd": None,
+                     "paid_vnd": None, "balance_vnd": d["balance"]})
+    rows.sort(key=lambda r: -r["balance_vnd"])
+    return rows
+
+
+def pay_from_thuchi(target: str, kind: str, amount_vnd: int, pay_date: str,
+                    method: str, note: str, ref: str) -> Optional[dict]:
+    """A khách's payment that Sổ Thu Chi matched to a đơn KH ('o12') or an đại lý
+    ('d7'), written to the same rows the đơn and Nợ pages write, so it reads back
+    through /api/thu like any other payment. ``ref`` is thu chi's key for this one
+    payment: a double tap or a retry after a timeout finds the first row
+    ({"duplicate": True}) instead of taking the money off twice. None when the
+    target is gone, the wrong kind of customer, or owes nothing any more."""
+    with _connect() as db:
+        for table in ("order_payments", "debt_entries"):
+            if db.execute(f"SELECT 1 FROM {table} WHERE ref = ?", (ref,)).fetchone():
+                return {"duplicate": True}
+    num = int(target[1:]) if target[1:].isdigit() else 0
+    try:
+        if target[:1] == "o":
+            o = get_order(num)
+            # ĐL orders stay out: dealer money lives in debt_entries (see thu_between)
+            if not o or o["customer_type"] != "KH" or o["balance_vnd"] <= 0:
+                return None
+            add_order_payment(num, kind, amount_vnd, pay_date, method, note, ref=ref)
+            return {"name": o["customer_name"], "balance_vnd": o["balance_vnd"] - amount_vnd}
+        if target[:1] == "d":
+            c = get_customer(num)
+            if not c or c["type"] != "DL" or dealer_balance(num) <= 0:
+                return None
+            add_debt_entry(num, "payment", amount_vnd, pay_date, note, method=method, ref=ref)
+            return {"name": c["name"], "balance_vnd": dealer_balance(num)}
+    except sqlite3.IntegrityError:  # the same ref raced in from a double tap
+        return {"duplicate": True}
+    return None
 
 
 def daily_report(day: str = "") -> dict:
