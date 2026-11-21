@@ -1,0 +1,13 @@
+{
+  "chat_id": -1003929442040,
+  "topics": {
+    "board": 5,
+    "researcher": 6,
+    "strategist": 7,
+    "writer": 8,
+    "checker": 21,
+    "analyst": 22,
+    "leads": 32,
+    "ads": 83
+  }
+}

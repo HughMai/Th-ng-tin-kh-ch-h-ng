@@ -1,0 +1,35 @@
+{
+  "voice": "vi-VN-HoaiMyNeural",
+  "rate": "+8%",
+  "tag": "HƯNG THÀNH PHÁT DOOR · CẦN THƠ TỪ 2005",
+  "logo": "../../catalog/anh/logo-tron.png",
+  "scenes": [
+    {
+      "photos": ["../../content-machine/library/m0003.jpg"],
+      "voiceover": "Lắp cửa nhôm kính, sợ nhất là bị tráo vật tư.",
+      "caption": ["Lắp cửa nhôm kính,", "sợ nhất là bị tráo vật tư"]
+    },
+    {
+      "photos": ["../../content-machine/library/m0001.jpg", "../../content-machine/library/m0002.jpg"],
+      "voiceover": "Công trình ở Rạch Bà Se, Ô Môn. Ảnh thật, có giờ, có định vị.",
+      "caption": ["Rạch Bà Se, Ô Môn", "Ảnh thật — có giờ, có định vị"]
+    },
+    {
+      "photos": ["../../content-machine/library/m0005.jpg", "../../content-machine/library/m0003.jpg"],
+      "voiceover": "Cửa đi, cửa phòng, vách kính, cửa sổ kèm khung bảo vệ. Một đầu mối, từ đo tới lắp.",
+      "caption": ["Cửa đi · cửa phòng · vách kính", "Cửa sổ kèm khung bảo vệ"]
+    },
+    {
+      "photos": ["../../content-machine/library/m0002.jpg", "../../content-machine/library/m0001.jpg"],
+      "voiceover": "Lắp xong, chạy thử, nghiệm thu rồi anh chị mới trả tiền.",
+      "caption": ["Lắp xong, nghiệm thu", "rồi mới trả tiền"]
+    }
+  ],
+  "end": {
+    "voiceover": "Hưng Thành Phát, Cần Thơ, từ hai ngàn không trăm lẻ năm. Gọi không chín bốn năm, không bốn hai, ba bốn năm.",
+    "products": "Cửa cuốn · Cửa kéo · Cửa nhôm kính",
+    "phone": "0945 042 345",
+    "address": "235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ",
+    "web": "hungthanhphat.vn"
+  }
+}

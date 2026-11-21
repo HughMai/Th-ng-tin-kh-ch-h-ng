@@ -1,0 +1,98 @@
+{
+  "tempo": 1.12,
+  "brand_tag": "HƯNG THÀNH PHÁT · TỪ 2005",
+  "logo": "../../catalog/anh/logo-tron.png",
+  "hooks": {
+    "A": {
+      "audio": "audio/{hook}-15/hook.wav",
+      "caption": [
+        "Làm cửa ở Cần Thơ",
+        "Sợ cọc xong thợ lặn mất"
+      ],
+      "shots": [
+        {
+          "video": "../veo/omni-shutter-up.mp4",
+          "start": 1.5,
+          "dur": 2.6,
+          "label": "Minh họa AI"
+        },
+        {
+          "photo": "../../cong-trinh/projects/p19-cc-trang-san-da/m046.jpg",
+          "motion": "in"
+        }
+      ]
+    },
+    "B": {
+      "photo": "../../cong-trinh/projects/nk07-rach-ba-se-o-mon/n014.jpg",
+      "crop": [
+        0.4,
+        0.0,
+        1.0,
+        0.8
+      ],
+      "blur": [
+        [
+          0,
+          0.68,
+          0.75,
+          1.0
+        ],
+        [
+          0.95,
+          0.2,
+          1.0,
+          0.8
+        ]
+      ],
+      "audio": "audio/{hook}-15/hook.wav",
+      "caption": [
+        "Làm cửa ở Cần Thơ",
+        "Sợ báo nhôm dày, lắp mỏng"
+      ]
+    },
+    "C": {
+      "photo": "../../cong-trinh/projects/p42-lieu-van-garage/m095.jpg",
+      "crop": [
+        0.125,
+        0.0,
+        0.875,
+        1.0
+      ],
+      "audio": "audio/{hook}-15/hook.wav",
+      "caption": [
+        "Lắp xong, nghiệm thu",
+        "rồi mới trả tiền"
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "photo": "../../cong-trinh/projects/p42-lieu-van-garage/m095.jpg",
+      "crop": [
+        0.125,
+        0.0,
+        0.875,
+        1.0
+      ],
+      "motion": "out",
+      "audio": "audio/{hook}-15/beat2.wav",
+      "caption": [
+        "Cửa cuốn + cửa nhôm kính",
+        "Một đầu mối từ đo tới lắp"
+      ]
+    }
+  ],
+  "end": {
+    "audio": "audio/{hook}-15/end.wav",
+    "min": 4.5,
+    "headline": [
+      "Lắp xong, nghiệm thu",
+      "rồi mới trả tiền"
+    ],
+    "products": "Cửa cuốn · Cửa nhôm kính · Cần Thơ từ 2005",
+    "phone": "0945 042 345",
+    "address": "235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ",
+    "web": "hungthanhphat.vn",
+    "cta": "Nhắn tin hoặc gọi"
+  }
+}

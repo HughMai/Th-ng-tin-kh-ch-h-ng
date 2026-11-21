@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>HTP — Thẻ đánh giá Google (in A4)</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: #111; background: #eee; }
+
+  .sheet {
+    width: 210mm; height: 297mm; background: #fff;
+    margin: 0 auto 10mm; padding: 0;
+    display: grid; page-break-after: always;
+  }
+  .sheet.cards { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+
+  /* ---- A6 card (105 x 148.5mm), 4 per A4 ---- */
+  .card {
+    border: 1px dashed #bbb;
+    padding: 9mm 7mm;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .kicker { font-size: 8pt; letter-spacing: .18em; color: #8a6a1f; text-transform: uppercase; }
+  .brand  { font-size: 19pt; font-weight: 800; letter-spacing: .02em; margin-top: 1.5mm; }
+  .rule   { width: 26mm; height: 2px; background: #c8a24a; margin: 3mm 0 4mm; }
+  .thanks { font-size: 10.5pt; line-height: 1.45; color: #333; }
+  .cta    { font-size: 13.5pt; font-weight: 700; line-height: 1.35; margin-top: 4mm; }
+  .stars  { font-size: 15pt; letter-spacing: .12em; color: #f5a623; margin-top: 1.5mm; }
+  .qr     { width: 46mm; height: 46mm; margin: 4mm 0 3mm; }
+  .steps  { font-size: 9.5pt; line-height: 1.5; color: #333; }
+  .steps b { color: #111; }
+  .link   { margin-top: auto; padding-top: 3mm; font-size: 7.5pt; color: #777; word-break: break-all; }
+
+  /* ---- Big counter / door sign (full A4) ---- */
+  .sheet.sign {
+    display: flex; align-items: center; justify-content: center;
+    padding: 18mm 20mm; text-align: center;
+  }
+  .sign .brand  { font-size: 34pt; }
+  .sign .rule   { width: 46mm; height: 3px; margin: 6mm 0 7mm; }
+  .sign .cta    { font-size: 26pt; line-height: 1.3; }
+  .sign .stars  { font-size: 30pt; margin-top: 3mm; }
+  .sign .qr     { width: 105mm; height: 105mm; margin: 8mm 0 6mm; }
+  .sign .steps  { font-size: 15pt; }
+  .sign .link   { font-size: 10pt; padding-top: 8mm; }
+
+  @media screen { .sheet { box-shadow: 0 2px 14px rgba(0,0,0,.18); margin-top: 10mm; } }
+  @media print  { body { background: #fff; } .card { border-color: #ddd; } }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 — 4 thẻ A6, phát cho khách sau khi lắp xong -->
+<section class="sheet cards">
+
+  <!-- card ×4 -->
+  <div class="card">
+    <div class="kicker">Cửa cuốn · Cửa kéo · Nhôm kính</div>
+    <div class="brand">HƯNG THÀNH PHÁT</div>
+    <div class="rule"></div>
+    <div class="thanks">Cảm ơn anh/chị đã tin tưởng<br>và để Hưng Thành Phát phục vụ.</div>
+    <div class="cta">Quét mã, đánh giá giúp<br>tiệm một câu nhé!</div>
+    <div class="stars">★★★★★</div>
+    <img class="qr" src="qr-app.svg" alt="Mã QR đánh giá Google cho Hưng Thành Phát">
+    <div class="steps">Quét mã → mở thẳng app Google Maps<br><b>Chạm 5 sao → bấm Đăng.</b> Chỉ 15 giây.</div>
+    <div class="link">Hưng Thành Phát trên Google Maps</div>
+  </div>
+
+  <div class="card">
+    <div class="kicker">Cửa cuốn · Cửa kéo · Nhôm kính</div>
+    <div class="brand">HƯNG THÀNH PHÁT</div>
+    <div class="rule"></div>
+    <div class="thanks">Cảm ơn anh/chị đã tin tưởng<br>và để Hưng Thành Phát phục vụ.</div>
+    <div class="cta">Quét mã, đánh giá giúp<br>tiệm một câu nhé!</div>
+    <div class="stars">★★★★★</div>
+    <img class="qr" src="qr-app.svg" alt="Mã QR đánh giá Google cho Hưng Thành Phát">
+    <div class="steps">Quét mã → mở thẳng app Google Maps<br><b>Chạm 5 sao → bấm Đăng.</b> Chỉ 15 giây.</div>
+    <div class="link">Hưng Thành Phát trên Google Maps</div>
+  </div>
+
+  <div class="card">
+    <div class="kicker">Cửa cuốn · Cửa kéo · Nhôm kính</div>
+    <div class="brand">HƯNG THÀNH PHÁT</div>
+    <div class="rule"></div>
+    <div class="thanks">Cảm ơn anh/chị đã tin tưởng<br>và để Hưng Thành Phát phục vụ.</div>
+    <div class="cta">Quét mã, đánh giá giúp<br>tiệm một câu nhé!</div>
+    <div class="stars">★★★★★</div>
+    <img class="qr" src="qr-app.svg" alt="Mã QR đánh giá Google cho Hưng Thành Phát">
+    <div class="steps">Quét mã → mở thẳng app Google Maps<br><b>Chạm 5 sao → bấm Đăng.</b> Chỉ 15 giây.</div>
+    <div class="link">Hưng Thành Phát trên Google Maps</div>
+  </div>
+
+  <div class="card">
+    <div class="kicker">Cửa cuốn · Cửa kéo · Nhôm kính</div>
+    <div class="brand">HƯNG THÀNH PHÁT</div>
+    <div class="rule"></div>
+    <div class="thanks">Cảm ơn anh/chị đã tin tưởng<br>và để Hưng Thành Phát phục vụ.</div>
+    <div class="cta">Quét mã, đánh giá giúp<br>tiệm một câu nhé!</div>
+    <div class="stars">★★★★★</div>
+    <img class="qr" src="qr-app.svg" alt="Mã QR đánh giá Google cho Hưng Thành Phát">
+    <div class="steps">Quét mã → mở thẳng app Google Maps<br><b>Chạm 5 sao → bấm Đăng.</b> Chỉ 15 giây.</div>
+    <div class="link">Hưng Thành Phát trên Google Maps</div>
+  </div>
+
+</section>
+
+<!-- PAGE 2 — bảng lớn dán quầy / cửa tiệm -->
+<section class="sheet sign">
+  <div>
+    <div class="kicker">Cửa cuốn · Cửa kéo · Nhôm kính</div>
+    <div class="brand">HƯNG THÀNH PHÁT</div>
+    <div class="rule" style="margin-left:auto;margin-right:auto"></div>
+    <div class="cta">Anh/chị hài lòng?<br>Quét mã đánh giá giúp tiệm nhé!</div>
+    <div class="stars">★★★★★</div>
+    <img class="qr" src="qr-app.svg" alt="Mã QR đánh giá Google cho Hưng Thành Phát">
+    <div class="steps">Quét mã bằng camera điện thoại<br><b>Chạm 5 sao → bấm Đăng.</b> Chỉ mất 15 giây.</div>
+    <div class="link">Hưng Thành Phát trên Google Maps</div>
+  </div>
+</section>
+
+</body>
+</html>

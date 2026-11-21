@@ -1,0 +1,147 @@
+folder,label,id
+p01-cc-nan-bac,Cửa cuốn nan nhôm bạc (lẻ),m001
+p02-cc-kem-tiled,Shophouse cửa cuốn kem đục lỗ,m002
+p02-cc-kem-tiled,Shophouse cửa cuốn kem đục lỗ,m003
+p03-xuong-khung-thep,Nhà xưởng khung thép mái (carport),m004
+p03-xuong-khung-thep,Nhà xưởng khung thép mái (carport),m005
+p03-xuong-khung-thep,Nhà xưởng khung thép mái (carport),m006
+p04-nha-3tang-bat-soc,"Nhà 3 tầng, bạt sọc (06/2026)",m007
+p04-nha-3tang-bat-soc,"Nhà 3 tầng, bạt sọc (06/2026)",m008
+p04-nha-3tang-bat-soc,"Nhà 3 tầng, bạt sọc (06/2026)",m009
+p04-nha-3tang-bat-soc,"Nhà 3 tầng, bạt sọc (06/2026)",m010
+p05-cc-kem-tuong-xam,Cửa cuốn kem tường xám (06/2026),m011
+p05-cc-kem-tuong-xam,Cửa cuốn kem tường xám (06/2026),m012
+p06-shop-vang-0966653334,"Shop vàng, cửa kéo (ĐT 0966653334)",m013
+p07-cc-kem-san-gach,Cửa cuốn kem sân gạch (lẻ),m014
+p08-nha-2tang-cong-den,"Nhà 2 tầng, cổng đen (06/2026)",m015
+p08-nha-2tang-cong-den,"Nhà 2 tầng, cổng đen (06/2026)",m016
+p09-bap-kids,Shop BẮP KIDS (cửa kéo xanh + kính),m017
+p09-bap-kids,Shop BẮP KIDS (cửa kéo xanh + kính),m018
+p09-bap-kids,Shop BẮP KIDS (cửa kéo xanh + kính),m019
+p09-bap-kids,Shop BẮP KIDS (cửa kéo xanh + kính),m020
+p10-nha-2tang-keo-xanh,"Nhà 2 tầng, cửa kéo xanh (05/2026)",m021
+p11-nha-nhom-kinh-nt,Nhà — cửa/cửa sổ nhôm kính (nội thất),m022
+p11-nha-nhom-kinh-nt,Nhà — cửa/cửa sổ nhôm kính (nội thất),m023
+p11-nha-nhom-kinh-nt,Nhà — cửa/cửa sổ nhôm kính (nội thất),m024
+p11-nha-nhom-kinh-nt,Nhà — cửa/cửa sổ nhôm kính (nội thất),m025
+p12-xuong-cc-trang-gach,Nhà xưởng cửa cuốn trắng (gạch),m026
+p12-xuong-cc-trang-gach,Nhà xưởng cửa cuốn trắng (gạch),m027
+p12-xuong-cc-trang-gach,Nhà xưởng cửa cuốn trắng (gạch),m028
+p13-tung-lam-binh-thuy,"TÙNG LAM — P. Bình Thủy, Cần Thơ",m029
+p14-xuong-cc-trang-xe452,Nhà xưởng cửa cuốn trắng (xe tải 452),m030
+p14-xuong-cc-trang-xe452,Nhà xưởng cửa cuốn trắng (xe tải 452),m031
+p14-xuong-cc-trang-xe452,Nhà xưởng cửa cuốn trắng (xe tải 452),m032
+p15-431-mau-than,"431 Mậu Thân, P. Xuân Khánh, Cần Thơ",m033
+p15-431-mau-than,"431 Mậu Thân, P. Xuân Khánh, Cần Thơ",m034
+p16-shop-tru-do-gas,"Shop trụ đỏ (GAS), cửa cuốn kem",m035
+p16-shop-tru-do-gas,"Shop trụ đỏ (GAS), cửa cuốn kem",m036
+p17-xuong-cc-xanh-build,"Nhà xưởng, cửa cuốn xanh (đang xây)",m037
+p17-xuong-cc-xanh-build,"Nhà xưởng, cửa cuốn xanh (đang xây)",m038
+p17-xuong-cc-xanh-build,"Nhà xưởng, cửa cuốn xanh (đang xây)",m039
+p17-xuong-cc-xanh-build,"Nhà xưởng, cửa cuốn xanh (đang xây)",m040
+p17-xuong-cc-xanh-build,"Nhà xưởng, cửa cuốn xanh (đang xây)",m041
+p18-cc-trang-vach-ton,"Cửa cuốn trắng, vách tôn (06/2026)",m042
+p18-cc-trang-vach-ton,"Cửa cuốn trắng, vách tôn (06/2026)",m043
+p18-cc-trang-vach-ton,"Cửa cuốn trắng, vách tôn (06/2026)",m044
+p19-cc-trang-san-da,"Nội thất cửa cuốn trắng, sàn đá",m045
+p19-cc-trang-san-da,"Nội thất cửa cuốn trắng, sàn đá",m046
+p19-cc-trang-san-da,"Nội thất cửa cuốn trắng, sàn đá",m047
+p19-cc-trang-san-da,"Nội thất cửa cuốn trắng, sàn đá",m048
+p19-cc-trang-san-da,"Nội thất cửa cuốn trắng, sàn đá",m049
+p20-cc-kem-dap-pha,Cửa cuốn kem — công trình đập phá,m050
+p20-cc-kem-dap-pha,Cửa cuốn kem — công trình đập phá,m051
+p20-cc-kem-dap-pha,Cửa cuốn kem — công trình đập phá,m052
+p20-cc-kem-dap-pha,Cửa cuốn kem — công trình đập phá,m053
+p20-cc-kem-dap-pha,Cửa cuốn kem — công trình đập phá,m054
+p21-nha-cong-luoi-trang,Nhà cổng lưới trắng (lẻ),m055
+p22-cc-kem-xe-hong,"Cửa cuốn kem, xe máy hồng (lẻ)",m056
+p23-keo-xanh-vlxd-linh,Cửa kéo xanh — VLXD Linh (lẻ),m057
+p24-cc-xam-duc-lo,Cửa cuốn xám đục lỗ (lẻ),m058
+p25-xuong-trong-1225,Nhà xưởng trống (12/2025) (lẻ),m059
+p26-shop-kinh-cai-tao,Shopfront kính cải tạo (lẻ),m060
+p27-xuong-khung-thep-dat,"Nhà xưởng khung thép, nền đất (lẻ)",m061
+p28-cc-kem-duc-lo-nt,"Cửa cuốn kem đục lỗ, nội thất (lẻ)",m062
+p29-shop-vang-khai-truong-28-1,"Shop cửa cuốn vàng, khai trương 28-1-2026",m063
+p30-cc-kem-0126,Cửa cuốn kem (01/2026) (lẻ),m064
+p31-xuong-cc-xanh,Nhà xưởng cửa cuốn xanh,m065
+p31-xuong-cc-xanh,Nhà xưởng cửa cuốn xanh,m066
+p31-xuong-cc-xanh,Nhà xưởng cửa cuốn xanh,m067
+p32-xuong-build-ton,Nhà xưởng đang xây (xanh/tôn),m068
+p32-xuong-build-ton,Nhà xưởng đang xây (xanh/tôn),m069
+p32-xuong-build-ton,Nhà xưởng đang xây (xanh/tôn),m070
+p33-shophouse-be-tong-build,Shophouse bê tông (đang xây),m071
+p33-shophouse-be-tong-build,Shophouse bê tông (đang xây),m072
+p33-shophouse-be-tong-build,Shophouse bê tông (đang xây),m073
+p33-shophouse-be-tong-build,Shophouse bê tông (đang xây),m074
+p33-shophouse-be-tong-build,Shophouse bê tông (đang xây),m075
+p34-cc-kem-cong-luoi,Cửa cuốn kem + cổng lưới trắng (lẻ),m076
+p35-banh-kem-uyen-u,"Bánh Kem Uyên Ú — QL80, H. Vĩnh Thạnh",m077
+p36-nha-bep-nhom-kinh,Nhà — bếp + cửa nhôm kính,m078
+p36-nha-bep-nhom-kinh,Nhà — bếp + cửa nhôm kính,m079
+p36-nha-bep-nhom-kinh,Nhà — bếp + cửa nhôm kính,m080
+p36-nha-bep-nhom-kinh,Nhà — bếp + cửa nhôm kính,m081
+p37-nha-be-tong-cong-vom,"Nhà bê tông (đang xây, cổng vòm)",m082
+p37-nha-be-tong-cong-vom,"Nhà bê tông (đang xây, cổng vòm)",m083
+p38-nha-tho-gach-cc-kem,"Nhà thô gạch, cửa cuốn kem",m084
+p38-nha-tho-gach-cc-kem,"Nhà thô gạch, cửa cuốn kem",m085
+p39-shop-keo-kem-oto,Shop cửa kéo kem + ô tô (lẻ),m086
+p40-xuong-cc-xanh-toys,Nhà xưởng cửa cuốn xanh,m087
+p40-xuong-cc-xanh-toys,Nhà xưởng cửa cuốn xanh,m088
+p40-xuong-cc-xanh-toys,Nhà xưởng cửa cuốn xanh,m089
+p41-xuong-cot-thep-ruong,"Nhà xưởng cột thép, đồng ruộng (lẻ)",m090
+p42-lieu-van-garage,"LIỄU VĂN — garage ô tô, Cần Thơ",m091
+p42-lieu-van-garage,"LIỄU VĂN — garage ô tô, Cần Thơ",m092
+p42-lieu-van-garage,"LIỄU VĂN — garage ô tô, Cần Thơ",m093
+p42-lieu-van-garage,"LIỄU VĂN — garage ô tô, Cần Thơ",m094
+p42-lieu-van-garage,"LIỄU VĂN — garage ô tô, Cần Thơ",m095
+p42-lieu-van-garage,"LIỄU VĂN — garage ô tô, Cần Thơ",m096
+p43-nt-tho-thang,Nội thất — thợ trên thang (lẻ),m097
+p44-cc-kem-tuong-xam2,"Nhà cửa cuốn kem, tường xám (lẻ)",m098
+p45-soc-trang-937b,"Nhà xưởng — ĐT 937B, Thạnh Trị, Sóc Trăng",m099
+p45-soc-trang-937b,"Nhà xưởng — ĐT 937B, Thạnh Trị, Sóc Trăng",m100
+p45-soc-trang-937b,"Nhà xưởng — ĐT 937B, Thạnh Trị, Sóc Trăng",m101
+p46-luong-dinh-cua,"8 & 10 Lương Định Của, Cần Thơ",m102
+p46-luong-dinh-cua,"8 & 10 Lương Định Của, Cần Thơ",m103
+p46-luong-dinh-cua,"8 & 10 Lương Định Của, Cần Thơ",m104
+p47-tra-noc-2-duong-so-10,"KCN Trà Nóc 2 — Đường Số 10, Cần Thơ",m105
+p47-tra-noc-2-duong-so-10,"KCN Trà Nóc 2 — Đường Số 10, Cần Thơ",m106
+p47-tra-noc-2-duong-so-10,"KCN Trà Nóc 2 — Đường Số 10, Cần Thơ",m107
+p47-tra-noc-2-duong-so-10,"KCN Trà Nóc 2 — Đường Số 10, Cần Thơ",m108
+p48-nguyen-van-linh,"Nguyễn Văn Linh, Cần Thơ",m109
+p48-nguyen-van-linh,"Nguyễn Văn Linh, Cần Thơ",m110
+p48-nguyen-van-linh,"Nguyễn Văn Linh, Cần Thơ",m111
+p48-nguyen-van-linh,"Nguyễn Văn Linh, Cần Thơ",m112
+p48-nguyen-van-linh,"Nguyễn Văn Linh, Cần Thơ",m113
+p48-nguyen-van-linh,"Nguyễn Văn Linh, Cần Thơ",m114
+p49-duong-so-1-0924,"Đường Số 1(?), Cần Thơ (09/2024)",m115
+p50-vinh-long-binh-minh-keo-vang,"Vĩnh Long, H. Bình Minh — cửa kéo vàng",m116
+p50-vinh-long-binh-minh-keo-vang,"Vĩnh Long, H. Bình Minh — cửa kéo vàng",m117
+p50-vinh-long-binh-minh-keo-vang,"Vĩnh Long, H. Bình Minh — cửa kéo vàng",m118
+p51-vinh-long-tx-binh-minh,"Vĩnh Long, TX. Bình Minh — cửa cuốn xám",m119
+p52-cong-nhom-duc,Cổng nhôm đúc — nhà sang,m120
+p52-cong-nhom-duc,Cổng nhôm đúc — nhà sang,m121
+p52-cong-nhom-duc,Cổng nhôm đúc — nhà sang,m122
+p53-keo-xanh-kinh,Cửa kéo xanh + kính (lẻ),m123
+p54-nha-xanh-keo-xanh,"Nhà xanh, cửa kéo xanh, chậu hoa",m124
+p54-nha-xanh-keo-xanh,"Nhà xanh, cửa kéo xanh, chậu hoa",m125
+p55-keo-trang-chau-cay,"Cửa kéo trắng, chậu cây (lẻ)",m126
+p56-keo-xanh-via-he,"Cửa kéo xanh, vỉa hè",m127
+p56-keo-xanh-via-he,"Cửa kéo xanh, vỉa hè",m128
+p57-keo-kem-cong-do,Cửa kéo kem + cổng đỏ (lẻ),m129
+p58-cc-xanh-hem,"Cửa cuốn xanh, hẻm",m130
+p58-cc-xanh-hem,"Cửa cuốn xanh, hẻm",m131
+p59-service-cc-xanh,SERVICE — cửa cuốn xanh (lẻ),m132
+p60-garage-cc-tan,Garage — cửa cuốn tan đục lỗ (lẻ),m133
+p61-di-ghe-cong-trinh,Đi ghe tới công trình (ảnh khác),m134
+p61-di-ghe-cong-trinh,Đi ghe tới công trình (ảnh khác),m135
+p62-nha-trang-cc-kem,"Nhà trắng, cửa cuốn kem (lẻ)",m136
+p63-nha-be-tong-cc-kem,"Nhà bê tông, cửa cuốn kem (lẻ)",m137
+p64-cua-luoi-nhom,Cửa lưới nhôm (chống muỗi),m138
+p64-cua-luoi-nhom,Cửa lưới nhôm (chống muỗi),m139
+p64-cua-luoi-nhom,Cửa lưới nhôm (chống muỗi),m140
+p65-phong-ldtbxh-ninh-kieu,"Phòng LĐ-TB&XH — Q. Ninh Kiều, Cần Thơ",m141
+p66-nha-keo-xanh-soi,"Nhà cửa kéo xanh, sỏi (lẻ)",m142
+p67-xuong-cc-xanh-lon,Nhà xưởng cửa cuốn xanh lớn (lẻ),m143
+p68-toa-nha-m-mai-vom,Toà nhà 'M' mái vòm (công trình lớn),m144
+p68-toa-nha-m-mai-vom,Toà nhà 'M' mái vòm (công trình lớn),m145
+p69-day-keo-xanh-xuong,"Dãy cửa kéo xanh, nhà xưởng (lẻ)",m146

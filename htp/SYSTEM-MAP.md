@@ -193,7 +193,7 @@ send fails the group ping says "GỌI NGAY". Replies to the bot are forwarded to
 - [ ] Top up Ads funds: ₫46,256 left on 16/11 at 16:20 (under a day at ₫200,000/day + VAT), auto-reload off.
 - [ ] `hungthanhphatdoor.com` (old site, #2–3 on the brand search) expires **24/11/2026** (RDAP, registrar P.A. Việt Nam): renew, then 301 to hungthanhphat.vn.
 - [ ] Search Console (16/11): only 22 of 148 pages indexed; `/cua-cuon-can-tho`, `/san-pham`, `/cong-trinh`, `/phu-kien-cua-cuon-can-tho` and 120 job pages "Discovered – currently not indexed". Indexing requested 16/11 for those 4 + `/cua-cuon-nhom-can-tho`, `/bang-gia-cua-keo-can-tho` (`htp/visibility-check-2026-11-16.md` §7). Re-inspect ~23/11.
-- [ ] Enki: live CRM `app.py`/`store.py` = HEAD `9358bf3` + the 21/11 trừ nợ change (uncommitted, also in the working tree). The working tree's lead copilot work (§5) is not live: don't scp the working tree without checking it.
+- [ ] Enki: live CRM `app.py`/`store.py` = commit `33b1bb0` (21/11 trừ nợ). The next commit, `2c73090`, is the lead copilot work (§5) and is **not** live: don't scp the branch tip without reviewing it.
 - [ ] `thuchi.hungthanhphat.vn` has no DNS record (found 21/11; `crm.` resolves). Add an A record `thuchi → 187.77.133.39`; until then Sổ Thu Chi is at `https://thuchi.187-77-133-39.sslip.io`.
 - [x] Off-box backup: automated Telegram dispatcher (`/opt/send-telegram-backup.sh`) delivers daily `.db.gz` to Hughie (`@BaoBei09bot`) + local pull script (`scripts/pull-backups.ps1`) verified.
 - [x] Favicon: generated from master logo with clean square door glyph tile (`favicon.ico`, `favicon-32.png`, `favicon-192.png`, `logo-512.png`).

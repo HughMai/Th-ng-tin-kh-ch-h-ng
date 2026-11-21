@@ -1,0 +1,1326 @@
+{
+ "url": "htp/brand/hero-concepts/a-bang-hieu-v2.html",
+ "at": "2026-11-13T09:27:13.185Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 2,
+   "filled": [
+    0.96,
+    0.38
+   ],
+   "motion": {
+    "elements": 1,
+    "css": 1,
+    "transitions": 0,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 1772,
+     "screens": 2,
+     "words": 176,
+     "img": 4,
+     "video": 0,
+     "canvas": 0,
+     "svg": 0,
+     "sections": 2,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 1,
+     "uiAbuse": false,
+     "realPictures": 3,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [
+      "storefront-v2.jpg",
+      "old-shop.jpg",
+      "showroom.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "HƯNG THÀNH PHÁT",
+     "words": 3,
+     "chars": 15,
+     "lines": 1,
+     "size": 129.6,
+     "vw": 9,
+     "font": "Inter",
+     "weight": 800,
+     "tracking": -0.04,
+     "leading": 1.02,
+     "upper": true,
+     "italic": false,
+     "mono": false,
+     "align": "center",
+     "position": "center",
+     "widthRatio": 0.93,
+     "top": 467,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "HƯNG THÀNH PHÁT",
+     "words": 3,
+     "lines": 1,
+     "size": 129.6,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "HƯNG THÀNH PHÁT",
+      "words": 3,
+      "chars": 15,
+      "lines": 1,
+      "size": 129.6,
+      "vw": 9,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.04,
+      "leading": 1.02,
+      "upper": true,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.93,
+      "top": 467,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Hơn 20 năm giữ chữ tín khắp miền Tây.",
+      "words": 9,
+      "chars": 37,
+      "lines": 1,
+      "size": 33.1,
+      "vw": 2.3,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": 0,
+      "leading": 1.4,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.93,
+      "top": 617,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "21 năm",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 208,
+      "vw": 14.4,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.06,
+      "leading": 0.82,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.37,
+      "top": 1050,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Đơn vị đầu tiên làm cửa cuốn tại Cần Thơ",
+      "words": 10,
+      "chars": 40,
+      "lines": 2,
+      "size": 37.4,
+      "vw": 2.6,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.35,
+      "top": 1257,
+      "tag": "h2",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 4,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 2,
+     "centered": 2,
+     "medianWords": 9,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      15,
+      16,
+      17,
+      22,
+      33,
+      37,
+      62,
+      130,
+      208
+     ],
+     "sizeCount": 9,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 17,
+      "leading": 1.5,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 15.5
+     },
+     "measureChars": 62,
+     "max": {
+      "size": 208,
+      "vw": 14.4,
+      "font": "Inter",
+      "text": "21"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.02,
+     "centerShare": 0.32,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#ffffff",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 1
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#041220",
+       "top": 66,
+       "hsl": {
+        "h": 210,
+        "s": 0.78,
+        "l": 0.07
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#0a2540",
+       "share": 0.74
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.26
+      }
+     ],
+     "button": {
+      "bg": "#fbbf24",
+      "hsl": {
+       "h": 43,
+       "s": 0.96,
+       "l": 0.56
+      },
+      "fg": "#0a2540"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 3,
+     "inHero": 3,
+     "radius": "pill",
+     "height": 54,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Gọi 0963 021 639",
+      "Nhận báo giá qua Zalo",
+      "Gọi 0963 021 639"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 1,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 3,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.93
+     }
+    ],
+    "nav": {
+     "links": 5,
+     "fixed": false,
+     "height": 66,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 1772,
+    "margins": {
+     "left": 48,
+     "right": 66
+    },
+    "sections": [
+     {
+      "sel": "section.a2",
+      "tag": "section",
+      "top": 66,
+      "height": 834,
+      "words": 55,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Hưng Thành Phát",
+       "size": 130,
+       "tag": "h1"
+      },
+      "left": 118,
+      "right": 118,
+      "textLeft": 118,
+      "textRight": 118,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.years",
+      "tag": "section",
+      "top": 900,
+      "height": 872,
+      "words": 97,
+      "media": 2,
+      "middle": 77,
+      "heading": {
+       "text": "21",
+       "size": 208,
+       "tag": "p"
+      },
+      "left": 48,
+      "right": 48,
+      "textLeft": 48,
+      "textRight": 95,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "HƯNG THÀNH PHÁT",
+      "size": 130,
+      "top": 467,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 48,
+      "n": 2
+     }
+    ],
+    "leftBlocks": 2,
+    "bodySize": 17,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 3,
+   "filled": [
+    0.95,
+    0.49,
+    0.45
+   ],
+   "motion": {
+    "elements": 0,
+    "css": 0,
+    "transitions": 0,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 2132,
+     "screens": 2.1,
+     "words": 168,
+     "img": 4,
+     "video": 0,
+     "canvas": 0,
+     "svg": 0,
+     "sections": 2,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 1,
+     "uiAbuse": false,
+     "realPictures": 3,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [
+      "storefront-v2.jpg",
+      "old-shop.jpg",
+      "showroom.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "HƯNG THÀNH PHÁT",
+     "words": 3,
+     "chars": 15,
+     "lines": 1,
+     "size": 69.1,
+     "vw": 9,
+     "font": "Inter",
+     "weight": 800,
+     "tracking": -0.04,
+     "leading": 1.02,
+     "upper": true,
+     "italic": false,
+     "mono": false,
+     "align": "center",
+     "position": "center",
+     "widthRatio": 0.92,
+     "top": 747,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "HƯNG THÀNH PHÁT",
+     "words": 3,
+     "lines": 1,
+     "size": 69.1,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "HƯNG THÀNH PHÁT",
+      "words": 3,
+      "chars": 15,
+      "lines": 1,
+      "size": 69.1,
+      "vw": 9,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.04,
+      "leading": 1.02,
+      "upper": true,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 747,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "21 năm",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 120,
+      "vw": 15.6,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.06,
+      "leading": 0.82,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 1187,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Đơn vị đầu tiên làm cửa cuốn tại Cần Thơ",
+      "words": 10,
+      "chars": 40,
+      "lines": 2,
+      "size": 28,
+      "vw": 3.6,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.49,
+      "top": 1321,
+      "tag": "h2",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 3,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 1,
+     "centered": 1,
+     "medianWords": 10,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      15,
+      16,
+      17,
+      22,
+      28,
+      36,
+      69,
+      120
+     ],
+     "sizeCount": 8,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 17,
+      "leading": 1.5,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 15.5
+     },
+     "measureChars": 68,
+     "max": {
+      "size": 120,
+      "vw": 15.6,
+      "font": "Inter",
+      "text": "21"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.02,
+     "centerShare": 0.34,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#ffffff",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 1
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#041220",
+       "top": 66,
+       "hsl": {
+        "h": 210,
+        "s": 0.78,
+        "l": 0.07
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#0a2540",
+       "share": 0.73
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.27
+      }
+     ],
+     "button": {
+      "bg": "#fbbf24",
+      "hsl": {
+       "h": 43,
+       "s": 0.96,
+       "l": 0.56
+      },
+      "fg": "#0a2540"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 3,
+     "inHero": 3,
+     "radius": "pill",
+     "height": 54,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Gọi 0963 021 639",
+      "Nhận báo giá qua Zalo",
+      "Gọi 0963 021 639"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 1,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 3,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.64
+     }
+    ],
+    "nav": {
+     "links": 1,
+     "fixed": false,
+     "height": 66,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 2132,
+    "margins": {
+     "left": 31,
+     "right": 49
+    },
+    "sections": [
+     {
+      "sel": "section.a2",
+      "tag": "section",
+      "top": 66,
+      "height": 1017,
+      "words": 55,
+      "media": 1,
+      "middle": 0,
+      "heading": null,
+      "left": 63,
+      "right": 63,
+      "textLeft": 63,
+      "textRight": 63,
+      "fullBleed": true,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.years",
+      "tag": "section",
+      "top": 1083,
+      "height": 1049,
+      "words": 97,
+      "media": 2,
+      "middle": 0,
+      "heading": {
+       "text": "21",
+       "size": 120,
+       "tag": "p"
+      },
+      "left": 31,
+      "right": 31,
+      "textLeft": 31,
+      "textRight": 60,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "HƯNG THÀNH PHÁT",
+      "size": 69,
+      "top": 747,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 31,
+      "n": 2
+     }
+    ],
+    "leftBlocks": 2,
+    "bodySize": 17,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 3,
+   "filled": [
+    0.95,
+    0.52,
+    0.66
+   ],
+   "motion": {
+    "elements": 0,
+    "css": 0,
+    "transitions": 0,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 2461,
+     "screens": 2.9,
+     "words": 168,
+     "img": 4,
+     "video": 0,
+     "canvas": 0,
+     "svg": 0,
+     "sections": 2,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 1,
+     "uiAbuse": false,
+     "realPictures": 3,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [
+      "storefront-v2.jpg",
+      "old-shop.jpg",
+      "showroom.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "HƯNG THÀNH PHÁT",
+     "words": 3,
+     "chars": 15,
+     "lines": 2,
+     "size": 54.4,
+     "vw": 13.9,
+     "font": "Inter",
+     "weight": 800,
+     "tracking": -0.04,
+     "leading": 1.02,
+     "upper": true,
+     "italic": false,
+     "mono": false,
+     "align": "center",
+     "position": "center",
+     "widthRatio": 0.92,
+     "top": 427,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "HƯNG THÀNH PHÁT",
+     "words": 3,
+     "lines": 2,
+     "size": 54.4,
+     "font": "Inter"
+    },
+    "headings": [
+     {
+      "text": "HƯNG THÀNH PHÁT",
+      "words": 3,
+      "chars": 15,
+      "lines": 2,
+      "size": 54.4,
+      "vw": 13.9,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.04,
+      "leading": 1.02,
+      "upper": true,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 427,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Hơn 20 năm giữ chữ tín khắp miền Tây.",
+      "words": 9,
+      "chars": 37,
+      "lines": 2,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Inter",
+      "weight": 600,
+      "tracking": 0,
+      "leading": 1.4,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 556,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "21 năm",
+      "words": 2,
+      "chars": 6,
+      "lines": 1,
+      "size": 120,
+      "vw": 30.8,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": -0.06,
+      "leading": 0.82,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 1056,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Đơn vị đầu tiên làm cửa cuốn tại Cần Thơ",
+      "words": 10,
+      "chars": 40,
+      "lines": 2,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Inter",
+      "weight": 700,
+      "tracking": -0.02,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 1191,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "500+ công trình khắp Đồng bằng sông Cửu Long",
+      "words": 9,
+      "chars": 44,
+      "lines": 2,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": 0,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 1458,
+      "tag": "li",
+      "kind": "statement"
+     },
+     {
+      "text": "5.0 trên Google · 23 đánh giá",
+      "words": 7,
+      "chars": 29,
+      "lines": 1,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": 0,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 1530,
+      "tag": "li",
+      "kind": "statement"
+     },
+     {
+      "text": "Mitadoor · đại lý phân phối ủy quyền tại Cần Thơ",
+      "words": 11,
+      "chars": 48,
+      "lines": 2,
+      "size": 22,
+      "vw": 5.6,
+      "font": "Inter",
+      "weight": 800,
+      "tracking": 0,
+      "leading": 1.5,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 1577,
+      "tag": "li",
+      "kind": "statement"
+     }
+    ],
+    "headingSummary": {
+     "count": 7,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 5,
+     "centered": 2,
+     "medianWords": 9,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "Inter",
+       "share": 1,
+       "mono": false
+      }
+     ],
+     "familyCount": 1,
+     "sizes": [
+      15,
+      16,
+      17,
+      22,
+      28,
+      36,
+      54,
+      120
+     ],
+     "sizeCount": 8,
+     "notLoaded": [],
+     "body": {
+      "font": "Inter",
+      "size": 17,
+      "leading": 1.5,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 15.5
+     },
+     "measureChars": 42,
+     "max": {
+      "size": 120,
+      "vw": 30.8,
+      "font": "Inter",
+      "text": "21"
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.02,
+     "centerShare": 0.34,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#ffffff",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 1
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#041220",
+       "top": 66,
+       "hsl": {
+        "h": 210,
+        "s": 0.78,
+        "l": 0.07
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#0a2540",
+       "share": 0.73
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.27
+      }
+     ],
+     "button": {
+      "bg": "#fbbf24",
+      "hsl": {
+       "h": 43,
+       "s": 0.96,
+       "l": 0.56
+      },
+      "fg": "#0a2540"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 3,
+     "inHero": 3,
+     "radius": "pill",
+     "height": 54,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Gọi 0963 021 639",
+      "Nhận báo giá qua Zalo",
+      "Gọi 0963 021 639"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 1,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 0,
+     "boxRadius": 0,
+     "squareMedia": 3,
+     "roundedMedia": 0,
+     "mediaRadius": 0,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.39
+     }
+    ],
+    "nav": {
+     "links": 1,
+     "fixed": false,
+     "height": 66,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "inter"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 2461,
+    "margins": {
+     "left": 16,
+     "right": 16
+    },
+    "sections": [
+     {
+      "sel": "section.a2",
+      "tag": "section",
+      "top": 66,
+      "height": 886,
+      "words": 55,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "Hưng Thành Phát",
+       "size": 54,
+       "tag": "h1"
+      },
+      "left": 17,
+      "right": 17,
+      "textLeft": 17,
+      "textRight": 17,
+      "fullBleed": true,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "div",
+      "tag": "div",
+      "top": 1056,
+      "height": 580,
+      "words": 77,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "năm",
+       "size": 36,
+       "tag": "span"
+      },
+      "left": 16,
+      "right": 17,
+      "textLeft": 16,
+      "textRight": 17,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     },
+     {
+      "sel": "div.pair",
+      "tag": "div",
+      "top": 1684,
+      "height": 673,
+      "words": 19,
+      "media": 2,
+      "middle": 0,
+      "heading": null,
+      "left": 16,
+      "right": 16,
+      "textLeft": 16,
+      "textRight": 60,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": true,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "HƯNG THÀNH PHÁT",
+      "size": 54,
+      "top": 427,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 16,
+      "n": 2
+     }
+    ],
+    "leftBlocks": 2,
+    "bodySize": 17,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "FAIL",
+   "id": "few-pictures",
+   "width": 1440,
+   "message": "Only 3 picture(s) on the page (3 photographs, footage or raster images, 0 interface fragments). Drawings in SVG do not count.",
+   "fix": "Find real pictures of the subject's world with scripts/assets.mjs (photographs, archival images, maps, engravings, footage), download them to assets/ and give them room: a hero picture, one per section that has a subject, a full-width band. At least four, usually six to twelve."
+  },
+  {
+   "level": "WARN",
+   "id": "no-footage",
+   "width": 1440,
+   "message": "No video anywhere on the page.",
+   "fix": "Look for one honest clip with scripts/assets.mjs --video (the place, the material, the process) and use it as a muted loop with a poster frame. Defend its absence only if no clip fits the subject."
+  },
+  {
+   "level": "WARN",
+   "id": "off-centre",
+   "width": 1440,
+   "message": "The margins differ: 48px on the left, 66px on the right, at 1440px.",
+   "fix": "Put the navigation and the content on one pair of margins; check for padding on one side only, a scrollbar gutter, or a header on another inset than the page.",
+   "alsoAt": [
+    768
+   ]
+  },
+  {
+   "level": "FAIL",
+   "id": "still-page",
+   "width": 1440,
+   "message": "Only 1 element(s) moved while the page loaded and scrolled.",
+   "fix": "Build the motion layer (SKILL.md step 9, references/motion.md): the signature move, an entrance for the parts of every section, feedback on every control, and one moving picture. Transform and opacity only, with a reduced-motion fallback."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "c:\\Users\\mth97\\Enki\\.taste-skill\\hero-a2\\desktop-fold.jpg",
+   "pages": [
+    "c:\\Users\\mth97\\Enki\\.taste-skill\\hero-a2\\desktop-page-01.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "c:\\Users\\mth97\\Enki\\.taste-skill\\hero-a2\\tablet-fold.jpg",
+   "pages": [
+    "c:\\Users\\mth97\\Enki\\.taste-skill\\hero-a2\\tablet-page-01.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "c:\\Users\\mth97\\Enki\\.taste-skill\\hero-a2\\mobile-fold.jpg",
+   "pages": [
+    "c:\\Users\\mth97\\Enki\\.taste-skill\\hero-a2\\mobile-page-01.jpg"
+   ],
+   "film": []
+  }
+ ]
+}

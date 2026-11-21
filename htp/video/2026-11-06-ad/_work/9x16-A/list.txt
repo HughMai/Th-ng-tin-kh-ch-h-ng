@@ -1,0 +1,8 @@
+file 'C:/Users/mth97/Enki/htp/video/2026-11-06-ad/_work/9x16-A/s0.mp4'
+file 'C:/Users/mth97/Enki/htp/video/2026-11-06-ad/_work/9x16-A/s1.mp4'
+file 'C:/Users/mth97/Enki/htp/video/2026-11-06-ad/_work/9x16-A/s2.mp4'
+file 'C:/Users/mth97/Enki/htp/video/2026-11-06-ad/_work/9x16-A/s3.mp4'
+file 'C:/Users/mth97/Enki/htp/video/2026-11-06-ad/_work/9x16-A/s4.mp4'
+file 'C:/Users/mth97/Enki/htp/video/2026-11-06-ad/_work/9x16-A/s5.mp4'
+file 'C:/Users/mth97/Enki/htp/video/2026-11-06-ad/_work/9x16-A/s6.mp4'
+file 'C:/Users/mth97/Enki/htp/video/2026-11-06-ad/_work/9x16-A/s7.mp4'

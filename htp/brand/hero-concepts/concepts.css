@@ -1,0 +1,120 @@
+/* Hero concepts for hungthanhphat.vn (brainstorm mockups, 13/11/2026).
+   Site tokens: brand navy #0A2540, amber-400 #FBBF24, Inter only (Website-HTP DESIGN.md). */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+:root {
+  --navy: #0a2540;
+  --navy-deep: #041220;
+  --slat: #0c2b4a;
+  --groove: #061a2e;
+  --amber: #fbbf24;
+  --amber-2: #fcd34d;
+  --paper: #ffffff;
+  --mist: #e6ebf1;
+  --ink: #0a2540;
+  --m: clamp(16px, 4vw, 48px);
+  --display: clamp(3.25rem, 8.6vw, 8.75rem);
+  --statement: clamp(1.25rem, 2vw, 1.75rem);
+  --body: 1.0625rem;
+  --small: 0.9375rem;
+  /* A roller door, drawn: a 40px slat with a groove under it. */
+  --slats: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='40'%3E%3Crect width='8' height='40' fill='%230a2540'/%3E%3Crect y='2' width='8' height='30' fill='%230c2b4a'/%3E%3Crect y='35' width='8' height='5' fill='%23061a2e'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: var(--body);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+
+/* Site bar: the logo is drawn on white, so the bar is white. */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px var(--m);
+  background: var(--paper);
+}
+.bar img { height: 46px; width: auto; }
+.bar nav { display: none; gap: 32px; font-weight: 500; }
+.bar nav a { text-decoration: none; }
+.bar nav a:hover { color: #2e4e76; }
+@media (min-width: 900px) { .bar nav { display: flex; } }
+
+.name {
+  margin: 0;
+  font-weight: 800;
+  font-size: var(--display);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.statement {
+  margin: 28px 0 0;
+  font-size: var(--statement);
+  line-height: 1.4;
+  font-weight: 500;
+  max-width: 36ch;
+  text-wrap: pretty;
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 54px;
+  padding: 0 28px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.btn:active { transform: scale(0.97); }
+.btn:focus-visible { outline: 3px solid var(--amber-2); outline-offset: 3px; }
+.btn-amber { background: var(--amber); color: var(--navy); }
+.btn-amber:hover { background: var(--amber-2); }
+.btn-white { background: var(--paper); color: var(--navy); }
+.btn-white:hover { background: var(--mist); }
+.btn-navy { background: var(--navy); color: var(--paper); }
+.btn-navy:hover { background: #2e4e76; }
+.bar .btn { min-height: 44px; padding: 0 18px; font-size: 0.9375rem; }
+
+/* The live line: is the shop open right now (Cần Thơ time). */
+.open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 24px 0 0;
+  font-size: var(--small);
+}
+.open .state { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.open .state::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.open[data-state="open"] .state::before { background: #22c55e; }
+.open a { font-weight: 600; text-underline-offset: 4px; }
+
+.proof { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; padding: 0; list-style: none; }
+.proof strong { font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

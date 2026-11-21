@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C · Hai nửa — Hưng Thành Phát (concept)</title>
+<link rel="stylesheet" href="concepts.css">
+<style>
+  /* Concept C — the name and the ask on the left, the shop on the right, running to the
+     screen's edge. The Zalo field stays in the first screen (the conversion-safe one). */
+  .c { background: var(--navy); color: var(--paper); display: grid; }
+  .c-copy { padding: 44px var(--m) 40px; }
+  .c .name { font-size: clamp(3.25rem, 6.6vw, 7rem); }
+  .c-shop { margin: 0; position: relative; }
+  .c-shop img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; }
+  .c-shop figcaption { padding: 14px var(--m) 18px; background: var(--navy-deep); }
+  .c-shop .open { margin: 0; }
+  @media (min-width: 900px) {
+    .c { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); min-height: calc(100svh - 66px); }
+    .c-copy { padding: 88px 48px 64px var(--m); align-self: center; }
+    .c-shop { display: grid; grid-template-rows: 1fr auto; }
+    .c-shop img { height: 100%; aspect-ratio: auto; object-position: 50% 22%; }
+  }
+
+  .zalo { margin-top: 36px; max-width: 30rem; }
+  .zalo label { display: block; font-weight: 600; margin-bottom: 10px; }
+  .zalo .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .zalo input {
+    flex: 1 1 14rem;
+    min-height: 54px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .zalo input:focus-visible { outline: 3px solid var(--amber-2); outline-offset: 2px; }
+  .zalo button { border: 0; cursor: pointer; font-family: inherit; }
+  .c .call { margin: 16px 0 0; font-size: var(--small); }
+  .c .call a { font-weight: 700; text-underline-offset: 4px; }
+  .c .proof { margin-top: 32px; font-size: var(--small); }
+  .c .proof .stars { color: var(--amber); vertical-align: -2px; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <img src="logo.webp" width="101" height="46" alt="Hưng Thành Phát Door">
+  <nav aria-label="Chính"><a href="#">Sản phẩm</a><a href="#">Bảng giá</a><a href="#">Công trình</a><a href="#">Liên hệ</a></nav>
+  <a class="btn btn-amber" href="tel:0963021639">Gọi 0963 021 639</a>
+</header>
+
+<main>
+  <section class="c" aria-labelledby="ten">
+    <div class="c-copy">
+      <h1 class="name" id="ten">Hưng Thành Phát</h1>
+      <p class="statement">Đơn vị đầu tiên làm cửa cuốn tại Cần Thơ, từ 2005. Cửa cuốn, cửa kéo, nhôm kính cho nhà phố, cửa hàng và nhà xưởng miền Tây.</p>
+      <form class="zalo" onsubmit="return false">
+        <label for="zalo">Ghi số Zalo, nhận báo giá trong 1–2 phút</label>
+        <div class="row">
+          <input id="zalo" type="tel" inputmode="tel" autocomplete="tel" placeholder="Số Zalo của anh/chị">
+          <button class="btn btn-amber" type="submit">Nhận báo giá</button>
+        </div>
+      </form>
+      <p class="call">Hoặc gọi <a href="tel:0963021639">0963 021 639</a></p>
+      <ul class="proof">
+        <li><svg class="stars" viewBox="0 0 100 20" width="80" height="16" aria-hidden="true"><path fill="currentColor" d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7zM30 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L30 14.5l-5.4 3 1.2-6-4.5-4.2 6.1-.7zM50 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L50 14.5l-5.4 3 1.2-6-4.5-4.2 6.1-.7zM70 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L70 14.5l-5.4 3 1.2-6-4.5-4.2 6.1-.7zM90 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L90 14.5l-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg> <strong>5.0</strong> · 23 đánh giá Google</li>
+        <li><strong>500+</strong> công trình</li>
+      </ul>
+    </div>
+    <figure class="c-shop">
+      <img src="storefront.jpg" width="1153" height="917"
+        alt="Mặt tiền cửa hàng Hưng Thành Phát, 235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ">
+      <figcaption>
+        <p class="open" data-open>
+          <span class="state">Mở cửa 08:00–17:30, thứ Hai đến thứ Bảy</span>
+          <span>235–237 Võ Văn Kiệt, Bình Thủy</span>
+          <a href="https://maps.google.com/?q=H%C6%B0ng+Th%C3%A0nh+Ph%C3%A1t+Door" target="_blank" rel="noopener">Chỉ đường</a>
+        </p>
+      </figcaption>
+    </figure>
+  </section>
+</main>
+<script src="open.js"></script>
+</body>
+</html>

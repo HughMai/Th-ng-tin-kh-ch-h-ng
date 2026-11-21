@@ -1,0 +1,29 @@
+# ads-intake: receives the daily search-term payload from the Google Ads script and
+# drops it in ./spool/inbox for review.py (host, systemd). Same pattern as reader and
+# htp-crm: joins the external `caddy_shared` network, and the shared Caddyfile at
+# /opt/speed-to-lead/Caddyfile has a site block:
+#
+#   ads.187-77-133-39.sslip.io {
+#       reverse_proxy ads-intake:8080
+#   }
+
+services:
+  intake:
+    build: .
+    container_name: ads-intake
+    restart: unless-stopped
+    env_file: intake.env # INTAKE_TOKEN
+    user: "65534:65534"
+    read_only: true
+    cpu_shares: 128
+    mem_limit: 64m
+    volumes:
+      - ./spool:/data
+    expose:
+      - "8080"
+    networks:
+      - caddy_shared
+
+networks:
+  caddy_shared:
+    external: true

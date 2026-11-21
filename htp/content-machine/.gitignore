@@ -1,0 +1,7 @@
+# Raw media never goes in git -- only the manifest and the text drafts do.
+inbox/*
+!inbox/.gitkeep
+library/*
+!library/.gitkeep
+# Per-post staging folders built by publish.py -- copies of library media.
+zalo-ready/

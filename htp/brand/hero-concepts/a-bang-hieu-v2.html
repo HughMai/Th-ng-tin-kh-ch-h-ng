@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A2 · Bảng hiệu — Hưng Thành Phát (concept, revised)</title>
+<link rel="stylesheet" href="concepts.css">
+<style>
+  /* Concept A, revised 13/11: the real storefront (cropped, toned, 2×), the name big in the
+     middle, one short line under it, the Mitadoor dealership and the live opening hours. */
+  .a2 { position: relative; color: var(--paper); background: var(--navy-deep); border-bottom: 10px solid var(--amber); }
+  .a2-media { overflow: hidden; }
+  .a2-media img { width: 100%; height: auto; }
+  .a2-copy { position: relative; padding: 30px var(--m) 40px; text-align: center; }
+  .a2 .name { font-size: clamp(3.4rem, 9vw, 9rem); letter-spacing: -0.04em; }
+  .a2 .statement {
+    margin: 18px auto 0;
+    max-width: none;
+    font-size: clamp(1.375rem, 2.3vw, 2.125rem);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .a2 .actions { justify-content: center; margin-top: 30px; }
+  .a2 .info { margin: 26px 0 0; font-size: 1rem; color: rgba(255, 255, 255, 0.88); }
+  .a2 .info strong { color: var(--paper); font-weight: 600; }
+  .a2 .open { justify-content: center; margin-top: 10px; color: rgba(255, 255, 255, 0.88); }
+
+  @media (min-width: 900px) {
+    .a2 { min-height: clamp(640px, calc(100svh - 66px), 900px); display: grid; align-items: end; overflow: hidden; }
+    .a2-media { position: absolute; inset: 0; }
+    .a2-media img {
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 0;
+      transform-origin: 50% 0;
+      animation: settle 14s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+    }
+    /* The sign stays bright; the text sits on near-solid navy below it. */
+    .a2::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(4, 18, 32, 0) 30%, rgba(4, 18, 32, 0.9) 53%, rgba(4, 18, 32, 0.96) 100%); /* taste-skill-ignore: scrim under text on a photo */
+    }
+    .a2-copy { z-index: 1; padding: 0 var(--m) 60px; }
+  }
+  @keyframes settle { from { transform: scale(1.06); } to { transform: scale(1); } }
+
+  /* 21 năm: then and now. */
+  .years { display: grid; gap: 48px; padding: 104px var(--m); align-items: start; }
+  @media (min-width: 1000px) { .years { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 72px; padding: 150px var(--m); } }
+  .years .num {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.1em;
+    color: var(--navy);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 0.82;
+    font-size: clamp(7.5rem, 15vw, 13rem);
+  }
+  .years .num span { font-size: 0.3em; letter-spacing: -0.02em; }
+  .years h2 { margin: 36px 0 0; font-size: clamp(1.75rem, 2.6vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; max-width: 20ch; }
+  .years .body { margin: 18px 0 0; max-width: 54ch; }
+  .years .facts { margin: 32px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+  .years .facts li { font-size: 1.0625rem; }
+  .years .facts strong { font-size: 1.375rem; font-weight: 800; margin-right: 6px; }
+  .pair { display: grid; gap: 20px; }
+  @media (min-width: 600px) { .pair { grid-template-columns: 1fr 1fr; } }
+  .pair figure { margin: 0; }
+  .pair img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  @media (min-width: 1000px) { .pair img { aspect-ratio: 4 / 5; } }
+  .pair figcaption { margin-top: 10px; font-size: var(--small); }
+  .pair figcaption strong { display: block; font-size: 1.0625rem; }
+
+  /* Mockup tool only — not part of the design: try the line under the name in place. */
+  .mock-tool {
+    position: fixed;
+    left: 12px;
+    bottom: 12px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    background: #fff;
+    color: var(--ink);
+    border-radius: 999px;
+    box-shadow: 0 6px 24px rgba(4, 18, 32, 0.3); /* taste-skill-ignore: mockup tool, floats */
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .mock-tool button {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--mist);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.25rem;
+    cursor: pointer;
+  }
+  .mock-tool span { padding: 0 6px; min-width: 6.5em; text-align: center; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <img src="logo.webp" width="101" height="46" alt="Hưng Thành Phát Door">
+  <nav aria-label="Chính"><a href="#">Sản phẩm</a><a href="#">Bảng giá</a><a href="#">Công trình</a><a href="#">Liên hệ</a></nav>
+  <a class="btn btn-amber" href="tel:0963021639">Gọi 0963 021 639</a>
+</header>
+
+<main>
+  <section class="a2" aria-labelledby="ten">
+    <div class="a2-media">
+      <img src="storefront-v2.jpg" width="2116" height="1794"
+        alt="Mặt tiền cửa hàng Hưng Thành Phát, 235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ">
+    </div>
+    <div class="a2-copy">
+      <h1 class="name" id="ten">Hưng Thành Phát</h1>
+      <p class="statement" id="cau">Hơn 20 năm được tin tưởng khắp miền Tây.</p>
+      <div class="actions">
+        <a class="btn btn-amber" href="#bao-gia">Nhận báo giá qua Zalo</a>
+        <a class="btn btn-white" href="tel:0963021639">Gọi 0963 021 639</a>
+      </div>
+      <p class="info">Cửa cuốn · Cửa kéo · Cửa nhôm kính · <strong>Đại lý ủy quyền Mitadoor tại Cần Thơ</strong></p>
+      <p class="open" data-open>
+        <span class="state">Mở cửa 08:00–17:30, thứ Hai đến thứ Bảy</span>
+        <span>235–237 Võ Văn Kiệt, Bình Thủy</span>
+        <a href="https://maps.google.com/?q=H%C6%B0ng+Th%C3%A0nh+Ph%C3%A1t+Door" target="_blank" rel="noopener">Chỉ đường</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="years" aria-labelledby="dau-tien">
+    <div>
+      <p class="num" aria-label="21 năm">21<span>năm</span></p>
+      <h2 id="dau-tien">Đơn vị đầu tiên làm cửa cuốn tại Cần Thơ</h2>
+      <p class="body">Năm 2005, Hưng Thành Phát là đơn vị đầu tiên sản xuất và lắp đặt cửa cuốn tại Cần Thơ, khởi nghiệp ở 105 Đường 3/2. Từ 2022, cửa hàng ở 235–237 Võ Văn Kiệt, Bình Thủy, có mẫu thật để anh/chị ghé xem trước khi chọn.</p>
+      <ul class="facts">
+        <li><strong>500+</strong> công trình khắp Đồng bằng sông Cửu Long</li>
+        <li><strong>5.0</strong> trên Google · 23 đánh giá</li>
+        <li><strong>Mitadoor</strong> · đại lý phân phối ủy quyền tại Cần Thơ</li>
+      </ul>
+    </div>
+    <div class="pair">
+      <figure>
+        <img src="old-shop.jpg" width="1200" height="900" loading="lazy"
+          alt="Cửa hàng cũ của Hưng Thành Phát ở 105 Đường 3/2, Cần Thơ">
+        <figcaption><strong>Trước đây</strong>Cửa hàng ở 105 Đường 3/2</figcaption>
+      </figure>
+      <figure>
+        <img src="showroom.jpg" width="1280" height="960" loading="lazy"
+          alt="Cửa hàng Hưng Thành Phát đang mở cửa, 235–237 Võ Văn Kiệt">
+        <figcaption><strong>Từ 2022</strong>Cửa hàng ở 235–237 Võ Văn Kiệt, Bình Thủy</figcaption>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<div class="mock-tool" data-ui role="group" aria-label="Thử câu dưới tên (chỉ trong bản nháp)">
+  <button type="button" data-step="-1" aria-label="Câu trước">‹</button>
+  <span id="cau-so">Câu 5/7</span>
+  <button type="button" data-step="1" aria-label="Câu sau">›</button>
+</div>
+
+<script src="open.js"></script>
+<script>
+  // Mockup only: cycle the line under the name (‹ ›, or the arrow keys). #cau=3 opens on line 3.
+  const CAU = [
+    "Hơn 20 năm giữ chữ tín khắp miền Tây.",
+    "Làm cửa cho miền Tây từ 2005.",
+    "Đầu tiên ở Cần Thơ. Nay khắp miền Tây.",
+    "Cửa của miền Tây, từ 2005.",
+    "Hơn 20 năm được tin tưởng khắp miền Tây.",
+    "Tự hào hơn 20 năm phục vụ khắp Đồng bằng sông Cửu Long.",
+    "Cửa cuốn, cửa kéo, nhôm kính. Tự hào hơn 20 năm được tin tưởng và phục vụ khắp Đồng bằng sông Cửu Long.",
+  ];
+  const line = document.getElementById("cau"), count = document.getElementById("cau-so");
+  let i = Math.min(CAU.length, Math.max(1, +(location.hash.match(/cau=(\d+)/) || [])[1] || 5)) - 1;
+  const show = () => { line.textContent = CAU[i]; count.textContent = `Câu ${i + 1}/${CAU.length}`; history.replaceState(null, "", `#cau=${i + 1}`); };
+  const step = (d) => { i = (i + d + CAU.length) % CAU.length; show(); };
+  document.querySelectorAll(".mock-tool button").forEach((b) => b.addEventListener("click", () => step(+b.dataset.step)));
+  addEventListener("keydown", (e) => { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+  show();
+</script>
+</body>
+</html>

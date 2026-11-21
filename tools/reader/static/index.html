@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reader</title>
+<style>
+  :root {
+    --bg: #faf8f4; --surface: #ffffff; --text: #1d1b18; --muted: #6b665e; --line: #e6e1d8;
+    --accent: #2f6f5e; --accent-text: #ffffff; --highlight: #fbe7a1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161513; --surface: #201e1b; --text: #ece8e1; --muted: #9a948a; --line: #34312c;
+      --accent: #6cc3a6; --accent-text: #0f1a16; --highlight: #5a4a14;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  button, select {
+    font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 12px; cursor: pointer;
+  }
+  button:hover, select:hover { border-color: var(--muted); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  svg { width: 22px; height: 22px; fill: currentColor; display: block; }
+
+  header {
+    position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line);
+  }
+  header h1 { flex: 1; margin: 0; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { max-width: 44rem; margin: 0 auto; padding: 24px 16px 160px; }
+
+  .books { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .books button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; text-align: left; }
+  .books .meta { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+  .empty { color: var(--muted); }
+
+  .pagebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; color: var(--muted); font-size: .875rem; }
+  .pagebar input {
+    width: 4.5em; padding: 4px 6px; font: inherit; text-align: center; color: inherit;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  }
+  #text { font: 1.25rem/1.75 Georgia, "Iowan Old Style", serif; }
+  #text span { cursor: pointer; border-radius: 4px; transition: background .15s; }
+  #text span:hover { background: color-mix(in srgb, var(--highlight) 45%, transparent); }
+  #text span.current { background: var(--highlight); }
+
+  .player { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px; background: var(--surface); border-top: 1px solid var(--line); }
+  .player-inner { max-width: 44rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .player button { padding: 8px; }
+  #play { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; }
+  .speed { flex: 1; min-width: 210px; display: flex; align-items: center; gap: 8px; }
+  .speed input { flex: 1; accent-color: var(--accent); }
+  .speed button { width: 34px; padding: 4px; }
+  #speedLabel { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+  #status { width: 100%; min-height: 1.2em; color: var(--muted); font-size: .8125rem; }
+</style>
+</head>
+<body>
+<header>
+  <button id="toLibrary" hidden>← Library</button>
+  <h1 id="title">Reader</h1>
+  <button id="uploadBtn" class="primary">Upload PDF</button>
+  <input id="file" type="file" accept="application/pdf,.pdf" hidden>
+</header>
+
+<main id="library">
+  <ul class="books" id="books"></ul>
+  <p class="empty" id="emptyMsg" hidden>No books yet. Upload a PDF to start.</p>
+</main>
+
+<main id="reader" hidden>
+  <div class="pagebar">
+    <button id="prevPage">‹ Prev</button>
+    <span>Page <input id="pageInput" type="number" min="1"> of <span id="pageCount"></span></span>
+    <button id="nextPage">Next ›</button>
+  </div>
+  <div id="text"></div>
+</main>
+
+<div class="player" id="player" hidden>
+  <div class="player-inner">
+    <button id="back" title="Previous sentence (←)"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+    <button id="play" class="primary" title="Play / pause (Space)"></button>
+    <button id="fwd" title="Next sentence (→)"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+    <div class="speed">
+      <button id="slower" title="Slower">−</button>
+      <input id="speed" type="range" min="0.5" max="3" step="0.1" aria-label="Reading speed">
+      <button id="faster" title="Faster">+</button>
+      <span id="speedLabel"></span>
+    </div>
+    <select id="voice" aria-label="Voice"></select>
+    <div id="status"></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const PREFETCH = 3;  // sentences generated ahead of the one playing
+const MAX_GEN_SPEED = 2;  // Kokoro's limit; above it the browser speeds playback up the rest of the way
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+const prefs = {
+  get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+
+const audio = new Audio();
+let book = null;            // {id, title, pages, page, sentence, content: [[sentence, ...], ...]}
+let pos = [0, 0];           // [page, sentence]
+let shownPage = -1;
+let playing = false;
+let playToken = 0;          // bumps on every play/pause so stale async work can bail
+let audioKey = null;        // which clip is loaded in the <audio> element
+let voice = prefs.get('voice', 'af_heart');
+let speed = Number(prefs.get('speed', '1'));
+let clipSpeed = 1;          // speed the loaded clip was generated at
+const clips = new Map();    // key -> Promise<{url, speed}>
+let queue = Promise.resolve();  // TTS requests run one at a time, in order
+
+const key = (p, s) => `${voice}|${p}|${s}`;
+const status = (msg) => { $('status').textContent = msg; };
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  if (res.status === 401) { location.href = '/login'; throw new Error('Not logged in'); }
+  return res;
+}
+
+function nextPos([p, s]) {
+  s++;
+  while (p < book.content.length && s >= book.content[p].length) { p++; s = 0; }
+  return p < book.content.length ? [p, s] : null;
+}
+function prevPos([p, s]) {
+  s--;
+  while (p >= 0 && s < 0) { p--; if (p >= 0) s = book.content[p].length - 1; }
+  return p >= 0 ? [p, s] : null;
+}
+function ahead(p, s) {
+  const out = [];
+  for (let q = [p, s]; q && out.length <= PREFETCH; q = nextPos(q)) out.push(q);
+  return out;
+}
+
+// ---- audio clips ----
+function clip(p, s) {
+  const k = key(p, s);
+  if (!clips.has(k)) {
+    const text = book.content[p][s], v = voice;
+    const job = queue.then(async () => {
+      if (clips.get(k) !== job) throw new Error('stale');  // skipped past before its turn came
+      const genSpeed = Math.min(speed, MAX_GEN_SPEED);  // read now, so a speed change reaches queued clips
+      const res = await api('/api/tts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, voice: v, speed: genSpeed }),
+      });
+      if (!res.ok) throw new Error(`Voice server error (${res.status})`);
+      return { url: URL.createObjectURL(await res.blob()), speed: genSpeed };
+    });
+    queue = job.catch(() => {});
+    job.catch(() => { if (clips.get(k) === job) clips.delete(k); });  // allow a retry
+    clips.set(k, job);
+  }
+  return clips.get(k);
+}
+function prune(keep) {
+  for (const [k, job] of clips) {
+    if (!keep.has(k)) { clips.delete(k); job.then((c) => URL.revokeObjectURL(c.url), () => {}); }
+  }
+}
+
+// ---- playback ----
+async function playFrom(p, s) {
+  const token = ++playToken;
+  playing = true;
+  setPos(p, s);
+  renderButton();
+  const next = ahead(p, s);
+  prune(new Set(next.map((q) => key(...q))));
+  next.forEach((q) => clip(...q));
+  const timer = setTimeout(() => status('Generating voice…'), 300);
+  let c;
+  try {
+    c = await clip(p, s);
+  } catch (e) {
+    clearTimeout(timer);
+    if (token === playToken) { pause(); status(e.message === 'stale' ? '' : e.message); }
+    return;
+  } finally { clearTimeout(timer); }
+  if (token !== playToken) return;
+  status('');
+  audioKey = key(p, s);
+  audio.src = c.url;
+  clipSpeed = c.speed;
+  audio.playbackRate = speed / clipSpeed;  // changing src resets the rate
+  audio.play().catch(() => { if (token === playToken) pause(); });
+}
+function pause() {
+  playToken++;
+  playing = false;
+  audio.pause();
+  renderButton();
+  saveNow();
+}
+function toggle() {
+  if (playing) return pause();
+  if (audioKey === key(...pos) && audio.currentTime > 0 && !audio.ended) {
+    playing = true;
+    renderButton();
+    audio.play();
+  } else {
+    playFrom(...pos);
+  }
+}
+function moveTo(q) {
+  if (!q) return;
+  if (playing) playFrom(...q); else setPos(...q);
+}
+audio.addEventListener('ended', () => {
+  const n = nextPos(pos);
+  if (n) playFrom(...n);
+  else { pause(); status('End of book.'); }
+});
+
+// ---- position + progress ----
+let saveTimer;
+function setPos(p, s) {
+  pos = [p, s];
+  if (shownPage !== p) renderPage();
+  for (const el of $('text').querySelectorAll('.current')) el.classList.remove('current');
+  const el = $('text').querySelector(`[data-i="${s}"]`);
+  if (el) { el.classList.add('current'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 600);
+}
+function saveNow() {
+  clearTimeout(saveTimer);
+  if (!book) return;
+  book.page = pos[0];
+  book.sentence = pos[1];
+  api(`/api/books/${book.id}/progress`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ page: pos[0], sentence: pos[1] }), keepalive: true,
+  }).catch(() => {});
+}
+window.addEventListener('pagehide', saveNow);
+
+// Coming back to this tab/device: jump to wherever another device got to.
+async function syncPosition() {
+  if (!book || playing) return;
+  const fresh = (await (await api('/api/books')).json()).find((b) => b.id === book.id);
+  if (fresh && book && !playing && (fresh.page !== pos[0] || fresh.sentence !== pos[1])) {
+    setPos(fresh.page, fresh.sentence);
+    status(`Synced from your other device: page ${fresh.page + 1}.`);
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveNow(); else syncPosition();
+});
+window.addEventListener('focus', syncPosition);
+
+// ---- rendering ----
+function renderPage() {
+  shownPage = pos[0];
+  const text = $('text');
+  const sentences = book.content[shownPage];
+  text.replaceChildren();
+  if (!sentences.length) {
+    text.innerHTML = '<p class="empty">No text on this page.</p>';
+  }
+  sentences.forEach((t, i) => {
+    const span = document.createElement('span');
+    span.textContent = t;
+    span.dataset.i = i;
+    text.append(span, ' ');
+  });
+  $('pageInput').value = shownPage + 1;
+  window.scrollTo({ top: 0 });
+}
+function renderButton() { $('play').innerHTML = playing ? PAUSE : PLAY; }
+function setSpeed(v) {
+  speed = Math.round(Math.min(3, Math.max(0.5, v)) * 10) / 10;
+  audio.playbackRate = speed / clipSpeed;
+  $('speed').value = speed;
+  $('speedLabel').textContent = speed.toFixed(1) + '×';
+  prefs.set('speed', speed);
+}
+function ago(t) {
+  const min = (Date.now() / 1000 - t) / 60;
+  if (min < 1) return 'just now';
+  if (min < 60) return `${Math.floor(min)} min ago`;
+  if (min < 60 * 24) return `${Math.floor(min / 60)} h ago`;
+  return new Date(t * 1000).toLocaleDateString();
+}
+
+// ---- views ----
+async function showLibrary() {
+  if (playing) pause();
+  book = null;
+  const books = await (await api('/api/books')).json();
+  $('books').replaceChildren(...books.map((b) => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    const title = document.createElement('span');
+    const meta = document.createElement('span');
+    title.textContent = b.title;
+    meta.className = 'meta';
+    meta.textContent = `Page ${b.page + 1} of ${b.pages} · ${ago(b.last_read)}`;
+    btn.append(title, meta);
+    btn.onclick = () => openBook(b.id);
+    li.append(btn);
+    return li;
+  }));
+  $('emptyMsg').hidden = books.length > 0;
+  $('library').hidden = false;
+  $('reader').hidden = $('player').hidden = $('toLibrary').hidden = true;
+  $('title').textContent = 'Reader';
+  return books;
+}
+async function openBook(id) {
+  if (playing) pause();
+  book = await (await api(`/api/books/${id}`)).json();
+  prune(new Set());
+  audioKey = null;
+  shownPage = -1;
+  $('title').textContent = book.title;
+  $('pageCount').textContent = book.pages;
+  $('library').hidden = true;
+  $('reader').hidden = $('player').hidden = $('toLibrary').hidden = false;
+  const page = Math.min(book.page, book.content.length - 1);
+  setPos(page, Math.min(book.sentence, Math.max(0, book.content[page].length - 1)));
+  status(book.page || book.sentence ? `Picked up where you left off: page ${page + 1}.` : '');
+}
+
+// ---- controls ----
+$('play').onclick = toggle;
+$('back').onclick = () => moveTo(prevPos(pos));
+$('fwd').onclick = () => moveTo(nextPos(pos));
+$('prevPage').onclick = () => pos[0] > 0 && moveTo([pos[0] - 1, 0]);
+$('nextPage').onclick = () => pos[0] < book.content.length - 1 && moveTo([pos[0] + 1, 0]);
+$('pageInput').onchange = (e) => {
+  const p = Math.min(book.content.length, Math.max(1, Number(e.target.value) || 1)) - 1;
+  moveTo([p, 0]);
+};
+$('text').onclick = (e) => { if (e.target.dataset.i !== undefined) playFrom(pos[0], Number(e.target.dataset.i)); };
+$('speed').oninput = (e) => setSpeed(Number(e.target.value));
+$('slower').onclick = () => setSpeed(speed - 0.1);
+$('faster').onclick = () => setSpeed(speed + 0.1);
+$('voice').onchange = (e) => {
+  voice = e.target.value;
+  prefs.set('voice', voice);
+  prune(new Set());
+  audioKey = null;
+  if (playing) playFrom(...pos);
+};
+$('toLibrary').onclick = showLibrary;
+$('uploadBtn').onclick = () => $('file').click();
+$('file').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const btn = $('uploadBtn');
+  btn.disabled = true;
+  btn.textContent = 'Processing…';
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await api('/api/books', { method: 'POST', body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Upload failed');
+    await openBook(data.id);
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Upload PDF';
+  }
+};
+document.addEventListener('keydown', (e) => {
+  if (!book || $('reader').hidden || e.target.matches('input, select')) return;
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  else if (e.key === 'ArrowRight') moveTo(nextPos(pos));
+  else if (e.key === 'ArrowLeft') moveTo(prevPos(pos));
+});
+
+// ---- start: reopen the most recently read book ----
+(async () => {
+  renderButton();
+  setSpeed(speed);
+  const voices = await (await api('/api/voices')).json();
+  if (!voices[voice]) voice = Object.keys(voices)[0];
+  $('voice').replaceChildren(...Object.entries(voices).map(([id, label]) => new Option(label, id, false, id === voice)));
+  const books = await showLibrary();
+  if (books.length) openBook(books[0].id);
+})();
+</script>
+</body>
+</html>

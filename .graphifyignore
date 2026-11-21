@@ -1,0 +1,21 @@
+# graphify scope: core Enki (code + docs). Noise and media stay out of the graph.
+.playwright-cli/
+.claude/
+.taste-skill/
+.agents/
+htp/cong-trinh/
+htp/video/
+
+# images / video / audio need one vision or Whisper pass per file; PDFs need graphifyy[pdf]
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.svg
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.pdf

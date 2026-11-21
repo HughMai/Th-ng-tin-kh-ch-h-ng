@@ -1,0 +1,27 @@
+{
+  "ngay": "23/10/2026",
+  "so_bbnt": "01/2026/BBNT-HTP",
+  "cong_trinh": "Sửa chữa cửa kính – Ngân hàng TMCP Sài Gòn - Hà Nội (SHB)",
+  "goi_thau": "Thay 02 kẹp dưới và sửa chữa cửa kính",
+  "tu_ngay": "23/10/2026",
+  "den_ngay": "23/10/2026",
+  "khach": {
+    "ten": "Ngân hàng TMCP Sài Gòn - Hà Nội",
+    "mst": "1800278630",
+    "dia_chi": "Số 77 Phố Trần Hưng Đạo, Phường Cửa Nam, Thành phố Hà Nội, Việt Nam",
+    "dai_dien": []
+  },
+  "hang_muc": [
+    {"ten": "Thay mới kẹp dưới cửa kính", "dvt": "Cái", "kl_hd": "02", "kl_tt": "02", "ghi_chu": ""},
+    {"ten": "Sửa chữa, căn chỉnh cửa kính", "dvt": "Bộ", "kl_hd": "01", "kl_tt": "01", "ghi_chu": ""}
+  ],
+  "so_tien": 1400000,
+  "hoa_don": {"so": "31", "ky_hieu": "1C26TTP", "ngay": "23/10/2026"},
+  "noi_dung": "Thanh toán tiền thay 2 kẹp dưới + sửa chữa cửa kính",
+  "ket_luan": [
+    "- Bên B đã thi công hoàn thành các hạng mục nêu trên đúng khối lượng, đảm bảo chất lượng và yêu cầu kỹ thuật.",
+    "- Cửa kính sau sửa chữa đóng mở êm, vận hành bình thường, an toàn khi sử dụng.",
+    "- Bên A đồng ý nghiệm thu khối lượng hoàn thành và đưa vào sử dụng."
+  ],
+  "phieu_thu": {"quyen": "", "so": "", "no": "", "co": "", "ngay": ""}
+}

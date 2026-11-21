@@ -1,0 +1,8 @@
+[Unit]
+Description=Run Claude's read when the Google Ads script drops a payload
+
+[Path]
+DirectoryNotEmpty=/opt/ads-review/spool/inbox
+
+[Install]
+WantedBy=paths.target

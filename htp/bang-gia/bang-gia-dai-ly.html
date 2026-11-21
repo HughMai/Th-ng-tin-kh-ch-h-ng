@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>HTP — Bảng giá</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; background: #e9e6e0; color: var(--ink);
+       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+:root {
+  --ink: #16130d; --muted: #6f6757; --hair: #e2dccd;
+  --accent: #b8912f; --accent-soft: #fbf6e9; --accent-line: #e6d7ad; --paper: #fffdf8;
+}
+
+.page { width: 210mm; height: 296.6mm; background: var(--paper); margin: 0 auto;
+        padding: 13mm 14mm 10mm; display: flex; flex-direction: column;
+        page-break-after: always; overflow: hidden; }
+.page:last-of-type { page-break-after: auto; }
+
+/* ── Đầu trang ── */
+.top { display: flex; align-items: flex-start; gap: 6mm; padding-bottom: 4mm;
+       border-bottom: 2px solid var(--accent); }
+.top-l { flex: 1; }
+.kicker { font-size: 7.5pt; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.brand { font-size: 20pt; font-weight: 800; letter-spacing: -.01em; line-height: 1.05; margin-top: 1mm; }
+.tagline { font-size: 8.5pt; color: var(--muted); margin-top: 1.5mm; }
+.top-r { text-align: right; }
+.badge { display: inline-block; background: var(--accent); color: #fff; font-size: 10.5pt; font-weight: 800;
+         letter-spacing: .06em; padding: 2mm 4mm; border-radius: 1mm; text-transform: uppercase; }
+.badge-sub { font-size: 7.5pt; color: var(--muted); margin-top: 2mm; line-height: 1.5; }
+.confid { margin-top: 1.2mm; font-size: 7pt; font-weight: 800; color: var(--accent);
+          letter-spacing: .04em; text-transform: uppercase; }
+
+/* ── Khối bảng ── */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; margin-top: 5mm; }
+.sec-h { display: flex; align-items: baseline; gap: 3mm; margin-bottom: 2.5mm; }
+.sec-h h2 { font-size: 11pt; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.sec-h .rule { flex: 1; height: 1px; background: var(--accent-line); }
+.sec-h .unit { font-size: 7pt; color: var(--muted); white-space: nowrap; }
+
+table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+thead th { font-size: 7pt; text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+           font-weight: 700; text-align: right; padding: 0 0 1.5mm; border-bottom: 1px solid var(--hair); }
+thead th:first-child { text-align: left; }
+tbody tr { border-bottom: 1px solid #f1ede2; }
+td { padding: 1.15mm 0; vertical-align: baseline; }
+td.mau { color: var(--ink); }
+td.mau .sub { display: block; font-size: 7pt; color: var(--muted); margin-top: .3mm; }
+td.p { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+td.p.tbd { color: var(--accent); font-weight: 700; font-size: 8pt; }
+tr.grp td { padding: 2.4mm 0 1.2mm; border-bottom: 1px solid var(--accent-line); }
+tr.grp .grp-name { font-size: 8pt; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+tr.grp .grp-note { display: block; font-size: 7pt; color: var(--muted); font-weight: 400;
+                   text-transform: none; letter-spacing: 0; margin-top: .3mm; }
+
+/* ── Cách tính + ví dụ ── */
+.calc { margin-top: 3.5mm; display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
+.calc.one { grid-template-columns: 1fr; }
+.rules2 { column-count: 2; column-gap: 7mm; }
+.rules2 .rule-item { break-inside: avoid; }
+.rules2 .rule-item + .rule-item { margin-top: 0; padding-top: 1.6mm; }
+.box { background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 1.5mm; padding: 4mm 4.5mm; }
+.box h3 { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin-bottom: 2.5mm; }
+.rule-item { font-size: 8pt; line-height: 1.42; color: #3c362c; display: flex; gap: 2mm; }
+.rule-item + .rule-item { margin-top: 1.6mm; }
+.rule-item .n { color: var(--accent); font-weight: 800; }
+.rule-item b { color: var(--ink); }
+.ex-row { display: flex; justify-content: space-between; gap: 3mm; font-size: 8pt; padding: 1.2mm 0; }
+.ex-row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ex-sub { font-size: 7pt; color: var(--muted); padding-bottom: 1mm; }
+.ex-row.line { border-top: 1px solid var(--accent-line); margin-top: 1.5mm; padding-top: 2mm; }
+.ex-row.total { border-top: 2px solid var(--accent); margin-top: 1.5mm; padding-top: 2mm;
+                font-size: 10pt; font-weight: 800; color: var(--accent); }
+
+/* ── QR Zalo (trang 3) ── */
+.qr { margin-top: 6mm; display: flex; align-items: center; gap: 7mm; padding: 5mm 0;
+      border-top: 1px solid var(--accent-line); border-bottom: 1px solid var(--accent-line); }
+.qr img { width: 34mm; height: 34mm; image-rendering: pixelated; flex: none; }
+.qr-t { font-size: 13pt; font-weight: 800; }
+.qr-s { font-size: 9pt; line-height: 1.5; color: #3c362c; margin-top: 1.5mm; max-width: 120mm; }
+
+/* ── Dải quy trình 4 bước ── */
+.strip { margin-top: 6mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+.step { border-top: 2px solid var(--accent); padding-top: 2.5mm; }
+.step .sn { display: block; font-size: 8pt; font-weight: 800; color: var(--accent); letter-spacing: .08em; }
+.step b { display: block; font-size: 8.5pt; margin-top: .8mm; }
+.step span:last-child { display: block; font-size: 7.5pt; line-height: 1.45; color: var(--muted); margin-top: 1mm; }
+
+/* ── Chân trang ── */
+.foot { margin-top: auto; padding-top: 3.5mm; border-top: 2px solid var(--accent);
+        display: flex; justify-content: space-between; align-items: flex-end; gap: 5mm; }
+.foot-l { font-size: 8pt; line-height: 1.55; color: var(--muted); }
+.foot-l b { color: var(--ink); font-size: 9pt; }
+.foot-r { text-align: right; }
+.foot-phone { font-size: 15pt; font-weight: 800; letter-spacing: .01em; line-height: 1.1; }
+.foot-note { font-size: 7pt; color: var(--muted); margin-top: 1mm; }
+.pnum { font-size: 7pt; color: var(--muted); text-align: center; margin-top: 2mm; letter-spacing: .1em; }
+
+@media screen { .page { box-shadow: 0 2px 18px rgba(0,0,0,.16); margin-top: 8mm; } }
+@media print  { body { background: #fff; } }
+</style>
+</head>
+<body>
+
+<!-- ══════════ TRANG 1 — cửa cuốn ══════════ -->
+<section class="page">
+
+  <div class="top">
+    <div class="top-l">
+      <div class="kicker">Xưởng cửa Cần Thơ · từ 2005</div>
+      <div class="brand">HƯNG THÀNH PHÁT</div>
+      <div class="tagline">Sản xuất · Lắp đặt · Bảo hành — Cửa cuốn, Cửa kéo, Cửa nhôm kính</div>
+    </div>
+    <div class="top-r">
+      <div class="badge">Bảng giá</div>
+      <div class="badge-sub">Áp dụng từ 11/11/2026<br>Đơn vị: đồng / m²</div>
+      
+    </div>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="sec-h"><h2>Cửa cuốn</h2><span class="rule"></span><span class="unit">đ/m²</span></div>
+      <table>
+        <thead><tr><th>Mẫu</th><th>Đơn giá</th></tr></thead>
+        <tbody>
+<tr class="grp"><td colspan="2"><span class="grp-name">Công nghệ Đức</span><span class="grp-note">Nan nhôm 2 lớp, cách âm — dòng bán chạy nhất</span></td></tr>
+<tr><td class="mau">KV 380</td><td class="p">1.300.000</td></tr>
+<tr><td class="mau">KV 422 R</td><td class="p">1.600.000</td></tr>
+<tr><td class="mau">KV 432 R</td><td class="p">1.800.000</td></tr>
+<tr><td class="mau">KV 468 R</td><td class="p">2.000.000</td></tr>
+<tr><td class="mau">CT 5222 R</td><td class="p">2.100.000</td></tr>
+<tr><td class="mau">MT 5222 R</td><td class="p">2.200.000</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Inox SUS 304</span><span class="grp-note">Chống rỉ, hợp nhà gần sông / gần biển</span></td></tr>
+<tr><td class="mau">6zem</td><td class="p">1.600.000</td></tr>
+<tr><td class="mau">8zem</td><td class="p">1.800.000</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Công nghệ Đài Loan</span><span class="grp-note">Tấm liền, giá mềm nhất</span></td></tr>
+<tr><td class="mau">6zem</td><td class="p">400.000</td></tr>
+<tr><td class="mau">8zem</td><td class="p">460.000</td></tr>
+<tr><td class="mau">1ly</td><td class="p">700.000</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Công nghệ Úc</span><span class="grp-note">Tấm liền — DNC Series đã gồm ray dẫn hướng, lô cuốn, giá đỡ</span></td></tr>
+<tr><td class="mau">Tole màu 5.2 zem</td><td class="p">550.000</td></tr>
+<tr><td class="mau">Tole màu 5.2 zem blusc</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">DNC Series 01</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">DNC Series 02</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">DNC Series 03</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">DNC Series 05</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">DNC Series 06</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">DNC Series 07</td><td class="p tbd">Liên hệ</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="sec-h"><h2>Cửa cuốn (tiếp)</h2><span class="rule"></span><span class="unit">đ/m²</span></div>
+      <table>
+        <thead><tr><th>Mẫu</th><th>Đơn giá</th></tr></thead>
+        <tbody>
+<tr class="grp"><td colspan="2"><span class="grp-name">Tole mạ màu</span><span class="grp-note">Bền, dùng tay hoặc motor — nhà kho, Kios</span></td></tr>
+<tr><td class="mau">0.6mm (6 dem)</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">0.8mm (8 dem)</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">1.0mm (1 ly)</td><td class="p tbd">Liên hệ</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Tole sơn tĩnh điện</span><span class="grp-note">Bền màu, chống trầy — kho, Kios, garage</span></td></tr>
+<tr><td class="mau">0.6mm (6 dem)</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">0.8mm (8 dem)</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">1.0mm (1 ly)</td><td class="p tbd">Liên hệ</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Tole siêu trường</span><span class="grp-note">Nhà xưởng, kho bãi, khu công nghiệp</span></td></tr>
+<tr><td class="mau">1.0mm (1 ly)</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">1.2mm (1.2 ly)</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">1.4mm (1.4 ly)</td><td class="p tbd">Liên hệ</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Song ngang thép sơn tĩnh điện</span><span class="grp-note">Thép sơn tĩnh điện — TTTM, ngân hàng</span></td></tr>
+<tr><td class="mau">Mắc võng</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">Song tròn</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">Song vuông</td><td class="p tbd">Liên hệ</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Song ngang inox</span><span class="grp-note">Inox 304 — TTTM, ngân hàng</span></td></tr>
+<tr><td class="mau">Mắc võng</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">Song tròn</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">Song vuông 13 × 26</td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">Song vuông 20 × 20</td><td class="p tbd">Liên hệ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="calc one">
+    <div class="box"><h3>Cách tính tiền</h3><div class="rules2"><div class="rule-item"><span class="n">1</span><span><b>Diện tích</b> = ngang (m) × cao (m). Ví dụ 3m × 2,2m = 6,6m².</span></div><div class="rule-item"><span class="n">2</span><span><b>Tiền cửa</b> = đơn giá trong bảng × diện tích.</span></div><div class="rule-item"><span class="n">3</span><span><b>Phụ phí cửa nhỏ</b> — cửa càng nhỏ càng tốn công trên mỗi m²: dưới 5m² cộng <b>40.000đ/m²</b>, từ 5 đến dưới 8m² cộng <b>20.000đ/m²</b>, từ 8m² trở lên không cộng. <b>Cửa nhôm kính không áp dụng.</b></span></div><div class="rule-item"><span class="n">4</span><span><b>Cửa cuốn công nghệ Úc</b> (gồm DNC Series) dưới 8m² cộng thêm <b>600.000đ</b> một cửa. <b>Tole mạ màu, sơn tĩnh điện, siêu trường, song ngang</b> dưới 8m² cộng thêm <b>800.000đ</b> một cửa.</span></div><div class="rule-item"><span class="n">5</span><span><b>VAT 10%</b> cộng trên tổng tiền hàng, nếu anh/chị cần xuất hóa đơn.</span></div></div></div>
+  </div>
+
+  <div class="foot">
+    <div class="foot-l">
+      <b>235–237 (281 cũ) Võ Văn Kiệt, P. Bình Thủy, TP. Cần Thơ</b><br>
+      08:00–17:30, Thứ 2 – Thứ 7 · hungthanhphat.vn · Zalo: 0913 574 077<br>
+      Giá chưa gồm VAT. Giá có thể thay đổi theo thời điểm báo giá.
+    </div>
+    <div class="foot-r">
+      <div class="foot-phone">0913 574 077</div>
+      <div class="foot-note">Gọi hoặc nhắn Zalo để khảo sát</div>
+    </div>
+  </div>
+  <div class="pnum">Trang 1/3</div>
+</section>
+
+<!-- ══════════ TRANG 2 — cửa kéo, phụ kiện, nhôm kính ══════════ -->
+<section class="page">
+
+  <div class="top">
+    <div class="top-l">
+      <div class="kicker">Xưởng cửa Cần Thơ · từ 2005</div>
+      <div class="brand">HƯNG THÀNH PHÁT</div>
+      <div class="tagline">Sản xuất · Lắp đặt · Bảo hành — Cửa cuốn, Cửa kéo, Cửa nhôm kính</div>
+    </div>
+    <div class="top-r">
+      <div class="badge">Bảng giá</div>
+      <div class="badge-sub">Áp dụng từ 11/11/2026<br>Đơn vị: đồng / m²</div>
+      
+    </div>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="sec-h"><h2>Cửa kéo</h2><span class="rule"></span><span class="unit">đ/m²</span></div>
+      <table>
+        <thead><tr><th>Mẫu</th><th>Có lá</th><th>Không lá</th></tr></thead>
+        <tbody>
+<tr><td class="mau">6zem</td><td class="p">560.000</td><td class="p">480.000</td></tr>
+<tr><td class="mau">8zem</td><td class="p">620.000</td><td class="p">540.000</td></tr>
+<tr><td class="mau">1ly</td><td class="p">680.000</td><td class="p">600.000</td></tr>
+<tr><td class="mau">1.2ly</td><td class="p">740.000</td><td class="p">620.000</td></tr>
+<tr><td class="mau">1.4ly</td><td class="p">820.000</td><td class="p">660.000</td></tr>
+<tr><td class="mau">1.6ly</td><td class="p tbd">Liên hệ</td><td class="p tbd">Liên hệ</td></tr>
+        </tbody>
+      </table>
+      
+      <div class="sec-h" style="margin-top:6mm"><h2>Phụ kiện</h2><span class="rule"></span><span class="unit">đ / bộ · cái · mét</span></div>
+      <table>
+        <thead><tr><th>Hạng mục</th><th>Đơn giá</th></tr></thead>
+        <tbody>
+<tr class="grp"><td colspan="2"><span class="grp-name">Moto (tính theo từng bộ cửa cuốn)</span><span class="grp-note">Hệ thống tự chọn tier theo diện tích cửa</span></td></tr>
+<tr><td class="mau">Moto + rmoc 300kg<span class="sub">Cửa dưới 12m²</span></td><td class="p">3.100.000</td></tr>
+<tr><td class="mau">Moto + rmoc 400kg<span class="sub">Cửa 12 – 14,5m²</span></td><td class="p">3.300.000</td></tr>
+<tr><td class="mau">Moto + rmoc 500kg<span class="sub">Cửa từ 14,5m² trở lên</span></td><td class="p">3.900.000</td></tr>
+<tr><td class="mau">Moto + rmoc Úc<span class="sub">Mọi kích thước</span></td><td class="p">4.300.000</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Phụ kiện khác</span><span class="grp-note">Tính 1 lần cho cả đơn, không nhân diện tích</span></td></tr>
+<tr><td class="mau">Khóa ngang (tole)</td><td class="p">300.000</td></tr>
+<tr><td class="mau">Khóa ngang (Úc)</td><td class="p">400.000</td></tr>
+<tr><td class="mau">Bình Tích Điện<span class="sub">Cửa vẫn chạy khi cúp điện</span></td><td class="p">2.000.000</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Phụ kiện cửa kéo</span><span class="grp-note">Lựa chọn thêm — tính theo mét hoặc theo bộ</span></td></tr>
+<tr><td class="mau">Máng treo<span class="sub">Đơn vị: mét</span></td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">Bản lề xoay 1 cánh<span class="sub">Đơn vị: bộ</span></td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">Bản lề xoay 2 cánh<span class="sub">Đơn vị: bộ</span></td><td class="p tbd">Liên hệ</td></tr>
+<tr><td class="mau">Ác Inox<span class="sub">Đơn vị: mét</span></td><td class="p tbd">Liên hệ</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="sec-h"><h2>Cửa nhôm kính</h2><span class="rule"></span><span class="unit">đ/m²</span></div>
+      <table>
+        <thead><tr><th>Mẫu</th><th>Đơn giá</th></tr></thead>
+        <tbody>
+<tr class="grp"><td colspan="2"><span class="grp-name">Nhôm Việt</span><span class="grp-note">Nhôm trong nước — phổ thông</span></td></tr>
+<tr><td class="mau">Cửa đi 1.2ly</td><td class="p">2.000.000</td></tr>
+<tr><td class="mau">Cửa đi 1.4ly</td><td class="p">2.200.000</td></tr>
+<tr><td class="mau">Cửa đi 2.0ly</td><td class="p">2.400.000</td></tr>
+<tr><td class="mau">Cửa sổ 1.2ly</td><td class="p">1.900.000</td></tr>
+<tr><td class="mau">Cửa sổ 1.4ly</td><td class="p">2.100.000</td></tr>
+<tr><td class="mau">Vách kính 1.2ly</td><td class="p">1.200.000</td></tr>
+<tr><td class="mau">Vách kính 1.4ly</td><td class="p">1.300.000</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Nhôm Nhập</span><span class="grp-note">Profile nhập khẩu — dày, chắc hơn</span></td></tr>
+<tr><td class="mau">Cửa đi 1.4ly</td><td class="p">2.400.000</td></tr>
+<tr><td class="mau">Cửa đi 2.0ly</td><td class="p">2.600.000</td></tr>
+<tr><td class="mau">Cửa sổ 1.4ly</td><td class="p">2.300.000</td></tr>
+<tr><td class="mau">Vách kính 1.4ly</td><td class="p">1.500.000</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Nhôm Maxpro</span><span class="grp-note">Hệ cao cấp — cách âm, cách nhiệt</span></td></tr>
+<tr><td class="mau">Hệ 55</td><td class="p">3.800.000</td></tr>
+<tr><td class="mau">Hệ 65</td><td class="p">4.400.000</td></tr>
+<tr><td class="mau">Hệ 83</td><td class="p">5.600.000</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Cửa kính bản lề sàn</span><span class="grp-note">Kính cường lực, hợp mặt tiền shop</span></td></tr>
+<tr><td class="mau">10 ly</td><td class="p">1.300.000</td></tr>
+<tr><td class="mau">12 ly</td><td class="p">1.450.000</td></tr>
+<tr class="grp"><td colspan="2"><span class="grp-name">Lan can cầu thang</span><span class="grp-note">Tính theo m² mặt lan can</span></td></tr>
+<tr><td class="mau">Tay gỗ</td><td class="p">1.750.000</td></tr>
+<tr><td class="mau">Tay nhôm 3D 2*2</td><td class="p">1.850.000</td></tr>
+<tr><td class="mau">Tay nhôm 3D 3*3</td><td class="p">2.100.000</td></tr>
+<tr><td class="mau">Tay nhôm 3D 4*4</td><td class="p">2.400.000</td></tr>
+<tr><td class="mau">Máng cover</td><td class="p">5.600.000</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="foot-l">
+      <b>235–237 (281 cũ) Võ Văn Kiệt, P. Bình Thủy, TP. Cần Thơ</b><br>
+      08:00–17:30, Thứ 2 – Thứ 7 · hungthanhphat.vn · Zalo: 0913 574 077<br>
+      Giá chưa gồm VAT. Giá có thể thay đổi theo thời điểm báo giá.
+    </div>
+    <div class="foot-r">
+      <div class="foot-phone">0913 574 077</div>
+      <div class="foot-note">Gọi hoặc nhắn Zalo để khảo sát</div>
+    </div>
+  </div>
+  <div class="pnum">Trang 2/3</div>
+</section>
+
+<!-- ══════════ TRANG 3 — ví dụ, cần biết, vì sao ══════════ -->
+<section class="page">
+
+  <div class="top">
+    <div class="top-l">
+      <div class="kicker">Xưởng cửa Cần Thơ · từ 2005</div>
+      <div class="brand">HƯNG THÀNH PHÁT</div>
+      <div class="tagline">Sản xuất · Lắp đặt · Bảo hành — Cửa cuốn, Cửa kéo, Cửa nhôm kính</div>
+    </div>
+    <div class="top-r">
+      <div class="badge">Bảng giá</div>
+      <div class="badge-sub">Áp dụng từ 11/11/2026<br>Đơn vị: đồng / m²</div>
+      
+    </div>
+  </div>
+  <div class="calc">
+    <div class="box"><h3>Ví dụ một đơn thật</h3>
+
+      <div class="ex-row"><span>Cửa cuốn Đức KV 380 — 3000×2200mm = 6.6m²</span><b>8.712.000đ</b></div>
+      <div class="ex-sub">1.300.000đ/m² × 6.6m², đã gồm phụ phí cửa nhỏ 20.000đ/m²</div>
+      <div class="ex-row"><span>Moto + rmoc 300kg (cửa dưới 12m²)</span><b>3.100.000đ</b></div>
+      <div class="ex-row line"><span>Cộng tiền hàng</span><b>11.812.000đ</b></div>
+      <div class="ex-row"><span>Thuế VAT 10%</span><b>1.181.200đ</b></div>
+      <div class="ex-row total"><span>TỔNG CỘNG</span><b>12.993.200đ</b></div>
+    </div>
+    <div class="box"><h3>Cần biết trước khi đặt</h3><div class="rule-item"><span class="n">·</span><span>Giá trên là <b>giá vật tư + công lắp</b>, chưa gồm VAT.</span></div><div class="rule-item"><span class="n">·</span><span>Dòng ghi <b>Liên hệ</b> là hàng đặt riêng, chưa có giá cố định trong bảng — gọi để báo giá theo đơn.</span></div><div class="rule-item"><span class="n">·</span><span><b>Khảo sát miễn phí nội thành.</b> Số đo thực tế đo tại nhà mới là số chốt — báo giá theo số khách đọc qua điện thoại chỉ là tạm tính.</span></div><div class="rule-item"><span class="n">·</span><span><b>Đặt cọc 30%, lắp đặt xong mới thanh toán.</b> Sai vật tư đã cam kết, HTP bồi thường 100% giá trị hợp đồng.</span></div></div>
+  </div>
+  <div class="calc one">
+    <div class="box"><h3>Vì sao nên chọn Hưng Thành Phát</h3><div class="rule-item"><span class="n">·</span><span><b>Xưởng thật ngay Bình Thủy, làm nghề từ 2005.</b> Bên em tự khảo sát, tự sản xuất, tự lắp — không qua trung gian, không thuê thợ ngoài.</span></div><div class="rule-item"><span class="n">·</span><span><b>Bồi thường 100%</b> giá trị hợp đồng nếu sai vật tư đã cam kết. Mỗi cửa giao kèm giấy CO/CQ.</span></div><div class="rule-item"><span class="n">·</span><span><b>Báo giá chi tiết trước khi làm</b> — đúng con số đó, không phát sinh giữa chừng.</span></div><div class="rule-item"><span class="n">·</span><span><b>21 năm, hơn 500 công trình</b> khắp Cần Thơ và các tỉnh miền Tây.</span></div></div>
+  </div>
+
+  <div class="qr">
+    <img src="qr-zalo.png" alt="Mã QR Zalo 0913 574 077">
+    <div>
+      <div class="qr-t">Quét mã để nhắn Zalo cho xưởng</div>
+      <div class="qr-s">Gửi ảnh chỗ cần làm cửa và kích thước ngang × cao — bên em gọi lại tư vấn
+        và hẹn ngày khảo sát. Hoặc gọi thẳng <b>0913 574 077</b>.</div>
+    </div>
+  </div>
+
+  <div class="strip">
+    <div class="step"><span class="sn">01</span><b>Tư vấn</b>
+      <span>Gọi hoặc nhắn Zalo, nói rõ nhu cầu và ngân sách.</span></div>
+    <div class="step"><span class="sn">02</span><b>Khảo sát &amp; báo giá</b>
+      <span>Thợ qua đo tận nơi, báo giá chi tiết từng hạng mục.</span></div>
+    <div class="step"><span class="sn">03</span><b>Sản xuất &amp; lắp đặt</b>
+      <span>Làm tại xưởng, lắp đúng ngày đã hẹn.</span></div>
+    <div class="step"><span class="sn">04</span><b>Nghiệm thu &amp; bàn giao</b>
+      <span>Lắp đặt xong, kiểm tra, ký nhận rồi mới thanh toán.</span></div>
+  </div>
+
+  <div class="foot">
+    <div class="foot-l">
+      <b>235–237 (281 cũ) Võ Văn Kiệt, P. Bình Thủy, TP. Cần Thơ</b><br>
+      08:00–17:30, Thứ 2 – Thứ 7 · hungthanhphat.vn · Zalo: 0913 574 077<br>
+      Giá chưa gồm VAT. Giá có thể thay đổi theo thời điểm báo giá.
+    </div>
+    <div class="foot-r">
+      <div class="foot-phone">0913 574 077</div>
+      <div class="foot-note">Gọi hoặc nhắn Zalo để khảo sát</div>
+    </div>
+  </div>
+  <div class="pnum">Trang 3/3</div>
+</section>
+
+</body>
+</html>

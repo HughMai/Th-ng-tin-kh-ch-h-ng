@@ -1,0 +1,50 @@
+Campaign,Ad Group,Keyword,Criterion Type,Max CPC
+C1 - Sua chua,Sua cua cuon,sửa cửa cuốn cần thơ,Exact,8000
+C1 - Sua chua,Sua cua cuon,sửa cửa cuốn,Exact,8000
+C1 - Sua chua,Sua cua cuon,thợ sửa cửa cuốn cần thơ,Phrase,8000
+C1 - Sua chua,Sua cua cuon,sửa cửa cuốn tại nhà,Phrase,8000
+C1 - Sua chua,Sua cua cuon,dịch vụ sửa cửa cuốn,Phrase,7000
+C1 - Sua chua,Sua cua cuon,sửa cửa cuốn gần đây,Exact,8000
+C1 - Sua chua,Motor cua cuon,thay motor cửa cuốn cần thơ,Exact,9000
+C1 - Sua chua,Motor cua cuon,sửa motor cửa cuốn,Exact,9000
+C1 - Sua chua,Motor cua cuon,motor cửa cuốn bị hỏng,Exact,8000
+C1 - Sua chua,Motor cua cuon,motor cửa cuốn không chạy,Phrase,8000
+C1 - Sua chua,Motor cua cuon,thay motor cửa cuốn giá bao nhiêu,Phrase,7000
+C1 - Sua chua,Cua cuon hong,cửa cuốn không lên được,Exact,9000
+C1 - Sua chua,Cua cuon hong,cửa cuốn bị kẹt,Exact,9000
+C1 - Sua chua,Cua cuon hong,cửa cuốn kêu to,Phrase,6000
+C1 - Sua chua,Cua cuon hong,cửa cuốn bị lệch,Phrase,7000
+C1 - Sua chua,Cua cuon hong,thay lò xo cửa cuốn,Exact,7000
+C1 - Sua chua,Remote va binh dien,sửa remote cửa cuốn,Exact,7000
+C1 - Sua chua,Remote va binh dien,cài remote cửa cuốn,Phrase,6000
+C1 - Sua chua,Remote va binh dien,bình lưu điện cửa cuốn,Exact,7000
+C1 - Sua chua,Sua cua keo,sửa cửa kéo cần thơ,Exact,7000
+C1 - Sua chua,Sua cua keo,cửa kéo bị kẹt ray,Phrase,7000
+C1 - Sua chua,Sua cua keo,thay bánh xe cửa kéo,Phrase,6000
+C2 - Cua cuon moi,Cua cuon can tho,cửa cuốn cần thơ,Exact,12000
+C2 - Cua cuon moi,Cua cuon can tho,lắp đặt cửa cuốn cần thơ,Exact,12000
+C2 - Cua cuon moi,Cua cuon can tho,cửa cuốn giá rẻ cần thơ,Phrase,10000
+C2 - Cua cuon moi,Bao gia cua cuon,báo giá cửa cuốn cần thơ,Exact,10000
+C2 - Cua cuon moi,Bao gia cua cuon,giá cửa cuốn,Exact,9000
+C2 - Cua cuon moi,Bao gia cua cuon,bảng giá cửa cuốn,Phrase,9000
+C2 - Cua cuon moi,Loai cua cuon,cửa cuốn đài loan,Exact,9000
+C2 - Cua cuon moi,Loai cua cuon,cửa cuốn công nghệ đức,Exact,10000
+C2 - Cua cuon moi,Loai cua cuon,cửa cuốn khe thoáng,Phrase,9000
+C2 - Cua cuon moi,Loai cua cuon,cửa cuốn tấm liền,Phrase,9000
+C2 - Cua cuon moi,Cua keo moi,cửa kéo cần thơ,Exact,10000
+C2 - Cua cuon moi,Cua keo moi,lắp cửa kéo cần thơ,Phrase,10000
+C2 - Cua cuon moi,Cua keo moi,giá cửa kéo,Phrase,9000
+C2 - Cua cuon moi,Cua keo moi,cửa kéo inox,Phrase,9000
+C2 - Cua cuon moi,Cua keo moi,cửa sắt kéo,Phrase,9000
+C3 - Nhom kinh,Cua nhom kinh,cửa nhôm kính cần thơ,Exact,12000
+C3 - Nhom kinh,Cua nhom kinh,cửa nhôm xingfa cần thơ,Exact,12000
+C3 - Nhom kinh,Cua nhom kinh,báo giá cửa nhôm kính,Exact,10000
+C3 - Nhom kinh,Cua nhom kinh,cửa nhôm kính giá bao nhiêu,Phrase,9000
+C3 - Nhom kinh,Kinh cuong luc,vách kính cường lực cần thơ,Exact,10000
+C3 - Nhom kinh,Kinh cuong luc,cửa kính cường lực cần thơ,Phrase,10000
+C3 - Nhom kinh,Lan can kinh,lan can kính cần thơ,Exact,10000
+C3 - Nhom kinh,Lan can kinh,cầu thang kính cần thơ,Phrase,9000
+C4 - Thuong hieu,Brand,hưng thành phát,Exact,3000
+C4 - Thuong hieu,Brand,hưng thành phát door,Exact,3000
+C4 - Thuong hieu,Brand,cửa cuốn hưng thành phát,Exact,3000
+C4 - Thuong hieu,Brand,hungthanhphat,Exact,3000

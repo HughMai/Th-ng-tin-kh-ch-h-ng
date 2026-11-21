@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>B · Cửa cuốn kéo lên — Hưng Thành Phát (concept)</title>
+<link rel="stylesheet" href="concepts.css">
+<style>
+  /* Concept B — the hero band is a roller door (navy slats, the amber bottom rail of the
+     printed catalog). Under it the same door rolls up, once, onto the real shop. */
+  .b-band {
+    background: var(--navy) var(--slats);
+    color: var(--paper);
+    text-align: center;
+    padding: 72px var(--m) 64px;
+    border-bottom: 12px solid var(--amber);
+    position: relative;
+    z-index: 2;
+  }
+  .b-band .statement { margin-inline: auto; }
+  .b-band .actions { justify-content: center; }
+  @media (min-width: 900px) { .b-band { padding: 104px var(--m) 92px; } }
+
+  .b-shop { margin: 0; position: relative; overflow: hidden; background: var(--navy-deep); }
+  .b-shop img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; }
+  @media (min-width: 900px) { .b-shop img { aspect-ratio: 16 / 9; object-position: 50% 40%; } }
+  /* The door: same slats, amber rail at its foot; rolls up into the band above. */
+  .b-shop .door {
+    position: absolute;
+    inset: 0;
+    background: var(--navy) var(--slats);
+    border-bottom: 12px solid var(--amber);
+    animation: roll-up 1.3s cubic-bezier(0.65, 0, 0.35, 1) 0.45s forwards;
+  }
+  @keyframes roll-up { to { transform: translateY(-101%); } }
+  @media (prefers-reduced-motion: reduce) { .b-shop .door { display: none; } }
+
+  .b-shop figcaption { padding: 16px var(--m); background: var(--mist); }
+  .b-shop .open { margin: 0; }
+  .b-shop .open .where { font-weight: 600; }
+
+  .b-years {
+    display: grid;
+    gap: 24px 64px;
+    padding: 96px var(--m);
+    align-items: center;
+  }
+  @media (min-width: 900px) { .b-years { grid-template-columns: auto minmax(0, 1fr); padding: 140px var(--m); } }
+  .b-years .num {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.12em;
+    color: var(--navy);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 0.85;
+    font-size: clamp(8rem, 19vw, 15rem);
+  }
+  .b-years .num span { font-size: 0.32em; letter-spacing: -0.02em; }
+  .b-years h2 {
+    margin: 0;
+    font-size: clamp(1.75rem, 3vw, 2.75rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    max-width: 22ch;
+  }
+  .b-years .body { margin: 18px 0 0; max-width: 58ch; }
+  .b-years .proof { margin-top: 28px; }
+  .b-years .proof li { font-size: 1.125rem; }
+  .b-years .proof strong { font-size: 1.5rem; margin-right: 4px; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <img src="logo.webp" width="101" height="46" alt="Hưng Thành Phát Door">
+  <nav aria-label="Chính"><a href="#">Sản phẩm</a><a href="#">Bảng giá</a><a href="#">Công trình</a><a href="#">Liên hệ</a></nav>
+  <a class="btn btn-amber" href="tel:0963021639">Gọi 0963 021 639</a>
+</header>
+
+<main>
+  <section class="b-band" aria-labelledby="ten">
+    <h1 class="name" id="ten">Hưng Thành Phát</h1>
+    <p class="statement">Cửa cuốn, cửa kéo, nhôm kính. Hơn 20 năm được bà con miền Tây tin tưởng.</p>
+    <div class="actions">
+      <a class="btn btn-amber" href="#bao-gia">Nhận báo giá qua Zalo</a>
+      <a class="btn btn-white" href="tel:0963021639">Gọi 0963 021 639</a>
+    </div>
+  </section>
+
+  <figure class="b-shop">
+    <img src="storefront.jpg" width="1153" height="917"
+      alt="Mặt tiền cửa hàng Hưng Thành Phát, 235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ">
+    <div class="door" aria-hidden="true"></div>
+    <figcaption>
+      <p class="open" data-open>
+        <span class="where">Cửa hàng và xưởng: 235–237 Võ Văn Kiệt, Bình Thủy</span>
+        <span class="state">Mở cửa 08:00–17:30, thứ Hai đến thứ Bảy</span>
+        <a href="https://maps.google.com/?q=H%C6%B0ng+Th%C3%A0nh+Ph%C3%A1t+Door" target="_blank" rel="noopener">Chỉ đường</a>
+      </p>
+    </figcaption>
+  </figure>
+
+  <section class="b-years" aria-labelledby="dau-tien">
+    <p class="num" aria-label="21 năm">21<span>năm</span></p>
+    <div>
+      <h2 id="dau-tien">Đơn vị đầu tiên làm cửa cuốn tại Cần Thơ</h2>
+      <p class="body">Năm 2005, Hưng Thành Phát là đơn vị đầu tiên sản xuất và lắp đặt cửa cuốn tại Cần Thơ, khởi nghiệp ở 105 Đường 3/2. Từ 2022, cửa hàng ở 235–237 Võ Văn Kiệt, Bình Thủy, có mẫu thật để anh/chị ghé xem. Hơn 500 công trình sau, vẫn một cam kết: lắp đúng thứ đã báo giá.</p>
+      <ul class="proof">
+        <li><strong>5.0</strong> trên Google · 23 đánh giá</li>
+        <li><strong>500+</strong> công trình</li>
+        <li>Cần Thơ · Hậu Giang · Sóc Trăng · Vĩnh Long</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<script src="open.js"></script>
+</body>
+</html>

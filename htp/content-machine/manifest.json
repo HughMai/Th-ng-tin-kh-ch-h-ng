@@ -1,0 +1,238 @@
+{
+ "media": [
+  {
+   "id": "m0001",
+   "file": "library/m0001.jpg",
+   "src": "n011.jpg",
+   "sha1": "65eb71100e10a7aa74054b0d54c70931e1d77a78",
+   "kind": "photo",
+   "w": 961,
+   "h": 1281,
+   "dur": 0.0,
+   "added": "2026-08-07",
+   "category": "nhom-kinh",
+   "note": "cua so bep + khung bao ve, hoan thien, sach",
+   "used_in": [
+    "nhom-kinh-rach-ba-se-o-mon.md"
+   ]
+  },
+  {
+   "id": "m0002",
+   "file": "library/m0002.jpg",
+   "src": "n012.jpg",
+   "sha1": "f90c69a5b4dc2c01daf97313c11ebdfb4cb07baa",
+   "kind": "photo",
+   "w": 961,
+   "h": 1281,
+   "dur": 0.0,
+   "added": "2026-08-07",
+   "category": "nhom-kinh",
+   "note": "cua so phong ngu, hoan thien, anh sang tot",
+   "used_in": [
+    "nhom-kinh-rach-ba-se-o-mon.md"
+   ]
+  },
+  {
+   "id": "m0003",
+   "file": "library/m0003.jpg",
+   "src": "n014.jpg",
+   "sha1": "57526d881ff715e471f1f76c5d38fe6346cc6552",
+   "kind": "photo",
+   "w": 961,
+   "h": 1281,
+   "dur": 0.0,
+   "added": "2026-08-07",
+   "category": "nhom-kinh",
+   "note": "goc: cua di kinh + cua so lon, sang nhat bo anh",
+   "used_in": [
+    "nhom-kinh-rach-ba-se-o-mon.md"
+   ]
+  },
+  {
+   "id": "m0004",
+   "file": "library/m0004.jpg",
+   "src": "n017.jpg",
+   "sha1": "11882dafad79bbc4897df811b7cb8dce7d14857e",
+   "kind": "photo",
+   "w": 961,
+   "h": 1281,
+   "dur": 0.0,
+   "added": "2026-08-07",
+   "category": "nhom-kinh",
+   "note": "cua so cao mo canh, co bong nguoi chup trong guong",
+   "used_in": [
+    "nhom-kinh-rach-ba-se-o-mon.md"
+   ]
+  },
+  {
+   "id": "m0005",
+   "file": "library/m0005.jpg",
+   "src": "n018.jpg",
+   "sha1": "e54fb2791ee40696fc6f12144fe2280d267f4984",
+   "kind": "photo",
+   "w": 961,
+   "h": 1281,
+   "dur": 0.0,
+   "added": "2026-08-07",
+   "category": "nhom-kinh",
+   "note": "cua phong kinh mo, noi that rat sach",
+   "used_in": [
+    "nhom-kinh-rach-ba-se-o-mon.md"
+   ]
+  },
+  {
+   "id": "m0006",
+   "file": "library/m0006.jpeg",
+   "src": "IMG_8167.jpeg",
+   "sha1": "afd784053ed5e91d28b2d4551a6282b63c8367d7",
+   "kind": "photo",
+   "w": 3024,
+   "h": 4032,
+   "dur": 0.0,
+   "added": "2026-11-13",
+   "category": "truoc-sau",
+   "note": "TRUOC 09:22 13/11: o cua trong, 3 tho tren thang dang lap; trung m0007",
+   "used_in": []
+  },
+  {
+   "id": "m0007",
+   "file": "library/m0007.jpeg",
+   "src": "IMG_8168.jpeg",
+   "sha1": "c5b2e64719cf3b152d73efc277922be2dccc3423",
+   "kind": "photo",
+   "w": 3024,
+   "h": 4032,
+   "dur": 0.0,
+   "added": "2026-11-13",
+   "category": "truoc-sau",
+   "note": "TRUOC 09:22 13/11: o cua trong, tho tren thang + 2 tho duoi; khung dep nhat -> dung ghep",
+   "used_in": []
+  },
+  {
+   "id": "m0008",
+   "file": "library/m0008.mov",
+   "src": "IMG_8169.MOV",
+   "sha1": "035ecd54242bb9ab4d73e081264778e8f139e8a7",
+   "kind": "video",
+   "w": 1920,
+   "h": 1080,
+   "dur": 24.2,
+   "added": "2026-11-13",
+   "category": "xuong-thi-cong",
+   "note": "video doc 24s: tho tren cao chinh truc, la cua ha nua chung, nilon boc duoi; TikTok candidate",
+   "used_in": []
+  },
+  {
+   "id": "m0009",
+   "file": "library/m0009.jpeg",
+   "src": "IMG_8170.jpeg",
+   "sha1": "b86a4214a0044364bdb7e17c22714ecd9ec3fd77",
+   "kind": "photo",
+   "w": 3024,
+   "h": 4032,
+   "dur": 0.0,
+   "added": "2026-11-13",
+   "category": "cua-cuon",
+   "note": "SAU 11:25: cua dong, goc nghieng, mau kem, tru op da marble",
+   "used_in": []
+  },
+  {
+   "id": "m0010",
+   "file": "library/m0010.mov",
+   "src": "IMG_8171.MOV",
+   "sha1": "9cfb39cba4cd84aa41924d6078b7d16cbb838942",
+   "kind": "video",
+   "w": 1920,
+   "h": 1080,
+   "dur": 8.2,
+   "added": "2026-11-13",
+   "category": "cua-cuon",
+   "note": "video doc 8s: cua dong, gan nhu dung yen - yeu",
+   "used_in": []
+  },
+  {
+   "id": "m0011",
+   "file": "library/m0011.mov",
+   "src": "IMG_8172.MOV",
+   "sha1": "df974b46726ca4d56113a20bc3f3c635565cab09",
+   "kind": "video",
+   "w": 1920,
+   "h": 1080,
+   "dur": 12.5,
+   "added": "2026-11-13",
+   "category": "cua-cuon",
+   "note": "video doc 12s: cua dong, loe nang manh - yeu",
+   "used_in": []
+  },
+  {
+   "id": "m0012",
+   "file": "library/m0012.jpeg",
+   "src": "IMG_8173.jpeg",
+   "sha1": "3257b8845c8864cfcc6f491ac27639ae827259a8",
+   "kind": "photo",
+   "w": 3024,
+   "h": 4032,
+   "dur": 0.0,
+   "added": "2026-11-13",
+   "category": "cua-cuon",
+   "note": "SAU 11:29: toan canh mat tien, cat da cong truong phia truoc (nha dang hoan thien)",
+   "used_in": []
+  },
+  {
+   "id": "m0013",
+   "file": "library/m0013.jpeg",
+   "src": "IMG_8174.jpeg",
+   "sha1": "aee56d4cdbe6e7be8544c3d03560210a3dce88b0",
+   "kind": "photo",
+   "w": 3024,
+   "h": 4032,
+   "dur": 0.0,
+   "added": "2026-11-13",
+   "category": "truoc-sau",
+   "note": "SAU 11:29: chinh dien, khop khung voi m0007 -> dung ghep; loe nang nhe",
+   "used_in": []
+  },
+  {
+   "id": "m0014",
+   "file": "library/m0014.mov",
+   "src": "IMG_8175.MOV",
+   "sha1": "428a81c983e8998262594344e00ba85e971d4708",
+   "kind": "video",
+   "w": 1920,
+   "h": 1080,
+   "dur": 9.8,
+   "added": "2026-11-13",
+   "category": "cua-cuon",
+   "note": "video doc 10s: cua ha xuong dong",
+   "used_in": []
+  },
+  {
+   "id": "m0015",
+   "file": "library/m0015.mov",
+   "src": "IMG_8176.MOV",
+   "sha1": "01b2972f89c0d3072426e155ccacadf3960608e0",
+   "kind": "video",
+   "w": 1920,
+   "h": 1080,
+   "dur": 9.6,
+   "added": "2026-11-13",
+   "category": "cua-cuon",
+   "note": "video doc 10s: cua chay, thay mat bang ben trong - clip van hanh tot nhat",
+   "used_in": []
+  },
+  {
+   "id": "m0016",
+   "file": "library/m0016.jpg",
+   "src": "truoc-sau-kdc-hung-phu.jpg",
+   "sha1": "a8e7e453c8e23bb683fff8020e75d59cdaf2c0f8",
+   "kind": "photo",
+   "w": 2170,
+   "h": 1440,
+   "dur": 0.0,
+   "added": "2026-11-13",
+   "category": "truoc-sau",
+   "note": "ANH GHEP m0007|m0013, 2170x1440, nhan TRUOC/SAU + logo; tao 13/11",
+   "used_in": []
+  }
+ ]
+}

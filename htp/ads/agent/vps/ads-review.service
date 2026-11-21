@@ -1,0 +1,15 @@
+[Unit]
+Description=Claude's read on HTP Google Ads search terms
+After=network-online.target
+Wants=network-online.target
+# Safety net: if a file ever got stuck in the inbox, the path unit would keep firing.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+EnvironmentFile=/root/.claude-roll.env
+EnvironmentFile=/opt/ads-review/review.env
+ExecStart=/usr/bin/python3 -I /opt/ads-review/review.py
+TimeoutStartSec=900
+Nice=10

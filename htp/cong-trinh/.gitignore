@@ -1,0 +1,11 @@
+# Media stays out of the shared repo by default (same convention as content-machine).
+# Flip this if the website deploys images straight from here.
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
+*.mp4
+*.mov
+!README.md
+!projects.md

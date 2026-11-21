@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Công Trình Tiêu Biểu | Hưng Thành Phát Door</title>
+<meta name="description" content="122 công trình cửa cuốn, cửa kéo, cửa nhôm kính, lan can kính do Hưng Thành Phát thi công tại Cần Thơ · Sóc Trăng · Vĩnh Long. Gọi 0945 042 345 để được báo giá.">
+<meta property="og:title" content="Công Trình Tiêu Biểu — Hưng Thành Phát Door">
+<meta property="og:description" content="122 công trình thực tế tại Cần Thơ · Sóc Trăng · Vĩnh Long.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --font:'Inter',system-ui,'Segoe UI',Roboto,sans-serif;
+  --serif:'Playfair Display',Georgia,serif;
+  --navy:#0a2540; --navy-deep:#06182c; --navy-soft:#0f2f52;
+  --cream:#f3ead6; --ink:#0a2342; --muted:#475569; --faint:#64748b;
+  --paper:#f9fafb; --paper2:#f1f5f9; --surface:#fff; --line:#e1e7ef;
+  --green:#10b981; --zalo:#0068ff;
+  --r:10px; --r-lg:14px; --r-pill:999px; --shadow:0 1px 3px rgba(10,37,64,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font);background:var(--surface);color:var(--ink);
+ line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.serif{font-family:var(--serif)}
+
+/* header */
+.site-head{position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;
+ border-bottom:1px solid rgba(255,255,255,.08)}
+.head-in{max-width:1160px;margin:0 auto;display:flex;align-items:center;gap:18px;
+ padding:12px 18px;min-height:62px}
+.logo{display:flex;align-items:center;gap:11px}
+.logo-mark{width:38px;height:38px;border-radius:9px;background:#fff;color:var(--navy);
+ font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;letter-spacing:-.02em}
+.logo-txt{font-weight:700;font-size:16px;line-height:1.1}
+.logo-txt small{display:block;font-weight:400;font-size:10.5px;letter-spacing:.16em;
+ text-transform:uppercase;color:rgba(255,255,255,.6)}
+.head-nav{display:none;align-items:center;gap:2px;margin-left:auto}
+.head-nav > a,.nav-link{display:inline-flex;align-items:center;gap:6px;padding:10px 13px;border-radius:8px;
+ font-family:var(--font);font-size:14.5px;font-weight:500;color:rgba(255,255,255,.8);
+ background:none;border:0;cursor:pointer;white-space:nowrap}
+.head-nav > a:hover,.nav-link:hover{color:#fff;background:rgba(255,255,255,.09)}
+.head-nav > a.on{color:#fff;position:relative}
+.head-nav > a.on::after{content:"";position:absolute;left:13px;right:13px;bottom:4px;height:2px;
+ background:var(--green);border-radius:2px}
+.caret{font-size:10px;opacity:.85}
+/* Sản Phẩm hover dropdown (mitadoor pattern) */
+.nav-item{position:relative}
+.dd{display:none;position:absolute;left:0;top:calc(100% + 9px);min-width:256px;background:#fff;
+ border:1px solid var(--line);border-top:3px solid var(--green);border-radius:12px;
+ box-shadow:0 16px 36px rgba(6,24,44,.24);padding:8px;z-index:40}
+.dd::before{content:"";position:absolute;left:0;right:0;top:-9px;height:9px}
+.has-dd:hover .dd,.has-dd:focus-within .dd,.has-dd.open .dd{display:block}
+.has-dd.open .caret,.has-dd:hover .caret{transform:rotate(180deg)}
+.dd-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:8px;
+ color:var(--ink);font-size:14.5px;font-weight:500;white-space:nowrap}
+.dd-item:hover{background:var(--paper2);color:var(--navy)}
+.dd-item .di{width:28px;height:28px;border-radius:8px;background:var(--paper2);flex:0 0 auto;
+ display:flex;align-items:center;justify-content:center;font-size:15px}
+.head-phone{display:none;align-items:center;gap:7px;margin-left:14px;font-weight:600;font-size:14.5px;
+ background:rgba(255,255,255,.1);padding:9px 15px;border-radius:var(--r-pill)}
+.burger{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;
+ width:44px;height:44px;border-radius:9px;background:rgba(255,255,255,.1);border:0;color:#fff;
+ font-size:20px;cursor:pointer}
+@media(min-width:860px){.head-nav{display:flex}.head-phone{display:inline-flex}.burger{display:none}}
+/* mobile: hamburger reveals the bar as a stacked panel */
+@media(max-width:859px){
+  .head-nav.open{display:flex;flex-direction:column;align-items:stretch;position:absolute;
+   left:0;right:0;top:100%;background:var(--navy);border-top:1px solid rgba(255,255,255,.1);
+   padding:8px 12px 14px;gap:2px;box-shadow:0 16px 32px rgba(6,24,44,.42);z-index:40}
+  .head-nav.open > a,.head-nav.open .nav-link{width:100%;justify-content:flex-start;padding:13px 12px}
+  .head-nav.open .nav-item{width:100%}
+  .head-nav.open .dd{position:static;box-shadow:none;border:0;border-radius:8px;
+   background:rgba(255,255,255,.05);margin:2px 0 6px;padding:5px;min-width:0}
+  .head-nav.open .dd::before{display:none}
+  .head-nav.open .dd-item{color:#fff}
+  .head-nav.open .dd-item:hover{background:rgba(255,255,255,.08)}
+  .head-nav.open .dd-item .di{background:rgba(255,255,255,.12)}
+}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ min-height:48px;padding:0 22px;border-radius:var(--r);font-weight:600;font-size:15.5px;
+ border:1px solid transparent;cursor:pointer;font-family:var(--font)}
+.btn.solid{background:var(--navy);color:#fff}
+.btn.light{background:#fff;color:var(--navy)}
+.btn.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22)}
+.btn.outline{background:#fff;color:var(--navy);border-color:var(--line)}
+
+/* section shell */
+.sec{max-width:1160px;margin:0 auto;padding:0 18px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--green)}
+.sec-title{font-family:var(--serif);font-weight:800;font-size:clamp(24px,4vw,36px);
+ line-height:1.15;margin:8px 0 0;color:var(--ink)}
+
+/* cards + grid (list + related share) */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--surface);
+ box-shadow:var(--shadow);display:flex;flex-direction:column;text-align:left;color:inherit;
+ transition:transform .14s,box-shadow .14s,border-color .14s}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(10,37,64,.13);border-color:#cfdbe8}
+.thumb{position:relative;aspect-ratio:4/3;background:var(--paper2)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.chip{position:absolute;left:9px;top:9px;background:rgba(10,37,64,.92);color:#fff;
+ font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:var(--r-pill)}
+.count{position:absolute;right:9px;bottom:9px;background:rgba(6,24,44,.78);color:#fff;
+ font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:var(--r-pill)}
+.cbody{padding:13px 15px 15px}
+.ctitle{font-weight:600;font-size:15.5px;line-height:1.32;color:var(--ink)}
+.cmeta{margin-top:5px;font-size:13px;color:var(--faint)}
+.cmeta .date{font-variant-numeric:tabular-nums}
+
+/* footer */
+.site-foot{background:var(--navy-deep);color:rgba(255,255,255,.72);
+ padding:44px 18px 0;font-size:14.5px;margin-top:8px}
+.foot-grid{max-width:1160px;margin:0 auto;display:grid;gap:30px;
+ grid-template-columns:1fr;padding-bottom:30px}
+@media(min-width:760px){.foot-grid{grid-template-columns:1.4fr 1fr 1fr}}
+.foot-brand .fb-name{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:17px;margin-bottom:12px}
+.foot-brand p{margin:0;max-width:42ch;line-height:1.7}
+.foot h4{color:#fff;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 14px;font-weight:600}
+.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.foot a:hover{color:#fff}
+.foot .green{color:var(--green);font-weight:600}
+.foot-bottom{border-top:1px solid rgba(255,255,255,.1)}
+.foot-bottom .in{max-width:1160px;margin:0 auto;padding:16px 0;display:flex;flex-wrap:wrap;gap:8px 16px;
+ justify-content:space-between;font-size:13px;color:rgba(255,255,255,.55)}
+.foot-bottom .plinks{display:flex;flex-wrap:wrap;gap:6px 14px}
+
+/* floating contact widget (matches live site) */
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:35;
+ display:flex;flex-direction:column;gap:10px}
+.fab a{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ color:#fff;font-size:22px;box-shadow:0 6px 18px rgba(6,24,44,.3)}
+.fab a.z{background:var(--zalo)}
+.fab a.c{background:var(--green)}
+
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:60;background:rgba(6,24,44,.95);display:none;flex-direction:column}
+.lb.open{display:flex}
+.lb-top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;color:#fff}
+.lb-title{font-weight:600;font-size:16px;padding-right:12px}
+.lb-x{background:none;border:0;color:#fff;font-size:30px;line-height:1;cursor:pointer;padding:0 6px}
+.lb-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lb-stage img{max-width:100%;max-height:100%;object-fit:contain}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.14);
+ border:0;color:#fff;font-size:30px;width:52px;height:52px;border-radius:50%;cursor:pointer}
+.lb-prev{left:12px}.lb-next{right:12px}
+.lb-foot{padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;justify-content:center}
+.lb-count{color:rgba(255,255,255,.7);font-size:13px;font-variant-numeric:tabular-nums;align-self:center}
+.lb-foot .btn{min-height:46px}
+
+/* ---- list page ---- */
+.hero{background:radial-gradient(120% 130% at 80% -10%,var(--navy-soft),var(--navy) 55%,var(--navy-deep));
+ color:#fff;padding:46px 0 40px}
+.hero .eyebrow{color:var(--green)}
+.hero h1{font-family:var(--serif);font-weight:800;font-size:clamp(30px,6vw,52px);line-height:1.08;
+ margin:12px 0 14px;color:#fff}
+.hero .lead{color:rgba(255,255,255,.8);font-size:16.5px;max-width:60ch;margin:0}
+.stats{display:flex;gap:30px;margin:22px 0 24px;flex-wrap:wrap}
+.stat b{font-family:var(--serif);font-size:32px;color:var(--cream);font-weight:800;display:block;line-height:1}
+.stat span{font-size:12.5px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.08em}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap}
+.filters{position:sticky;top:62px;z-index:20;background:rgba(255,255,255,.96);
+ backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px 0}
+.filters .in{max-width:1160px;margin:0 auto;padding:0 18px;display:flex;gap:9px;overflow-x:auto;scrollbar-width:none}
+.filters .in::-webkit-scrollbar{display:none}
+.pill{flex:0 0 auto;min-height:40px;padding:0 16px;border-radius:var(--r-pill);
+ border:1px solid var(--line);background:#fff;color:var(--muted);
+ font-family:var(--font);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer}
+.pill b{font-weight:700;margin-left:4px;opacity:.65}
+.pill.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.list-wrap{padding:26px 0 44px}
+
+/* ---- detail page ---- */
+.crumb{max-width:1160px;margin:0 auto;padding:13px 18px;font-size:13px;color:var(--faint);
+ display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.crumb a{color:var(--navy);font-weight:500}
+.crumb a:hover{text-decoration:underline}
+.crumb .sep{opacity:.45}
+.crumb .cur{color:var(--muted)}
+.dhero{position:relative;min-height:clamp(240px,42vw,380px);display:flex;align-items:flex-end;
+ background:var(--navy-deep);overflow:hidden}
+.dhero .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42}
+.dhero .grad{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,24,44,.15),rgba(6,24,44,.9))}
+.dhero .in{position:relative;max-width:1160px;margin:0 auto;width:100%;padding:26px 18px 30px;color:#fff}
+.dhero .eyebrow{color:var(--green)}
+.dhero h1{font-family:var(--serif);font-weight:800;color:#fff;margin:8px 0 12px;
+ font-size:clamp(24px,5vw,40px);line-height:1.12}
+.dhero .sub{color:rgba(255,255,255,.9);font-size:14.5px;display:flex;flex-wrap:wrap;gap:16px}
+.dhero .sub span{display:inline-flex;align-items:center;gap:6px}
+.detail{max-width:1160px;margin:0 auto;padding:28px 18px 16px;display:grid;gap:28px;grid-template-columns:1fr}
+@media(min-width:920px){.detail{grid-template-columns:1fr 320px;align-items:start}}
+.maincol{min-width:0}
+.desc{font-size:16.5px;color:var(--muted);line-height:1.7;margin:0 0 24px}
+.sub-h{font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--green);margin:0 0 14px}
+.gallery{display:grid;gap:9px;grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
+.shot{padding:0;border:1px solid var(--line);border-radius:11px;overflow:hidden;cursor:pointer;
+ background:var(--paper2);aspect-ratio:4/3}
+.shot img{width:100%;height:100%;object-fit:cover;transition:transform .25s}
+.shot:hover img{transform:scale(1.06)}
+.side{display:grid;gap:18px}
+@media(min-width:920px){.side{position:sticky;top:82px}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;box-shadow:var(--shadow)}
+.panel h3{margin:0 0 12px;font-size:16px;font-family:var(--serif);font-weight:700;color:var(--ink)}
+.info-row{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.info-row:last-child{border-bottom:0}
+.info-row .k{color:var(--faint)}
+.info-row .v{color:var(--ink);font-weight:600;text-align:right}
+.cta-panel{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cta-panel h3{color:#fff}
+.cta-panel p{margin:0 0 4px;font-size:13.5px;color:rgba(255,255,255,.82)}
+.cta-panel .btn{width:100%;margin-top:9px}
+.related{max-width:1160px;margin:0 auto;padding:16px 18px 48px}
+.related .sub-h{margin-bottom:16px}
+.backlink{display:inline-block;margin:0 0 6px;color:var(--navy);font-weight:600;font-size:14.5px}
+.backlink:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="head-in">
+    <a class="logo" href="https://hungthanhphat.vn/">
+      <span class="logo-mark">HTP</span>
+      <span class="logo-txt">Hưng Thành Phát<small>Bảo vệ ngôi nhà bạn · Door</small></span>
+    </a>
+    <button class="burger" id="htpBurger" aria-label="Menu" aria-expanded="false">☰</button>
+    <nav class="head-nav" id="htpNav">
+      <a href="https://hungthanhphat.vn/">Trang Chủ</a>
+      <a href="https://hungthanhphat.vn/#gioi-thieu">Giới Thiệu</a>
+      <div class="nav-item has-dd" id="htpSp">
+        <button type="button" class="nav-link dd-toggle" aria-haspopup="true" aria-expanded="false">
+          Sản Phẩm <span class="caret">▾</span></button>
+        <div class="dd" role="menu">
+<a class="dd-item" href="https://hungthanhphat.vn/cua-cuon-nhom-can-tho" role="menuitem"><span class="di">🚪</span>Cửa cuốn</a>
+<a class="dd-item" href="https://hungthanhphat.vn/cua-nhom-kinh-can-tho" role="menuitem"><span class="di">🪟</span>Cửa nhôm kính</a>
+<a class="dd-item" href="https://hungthanhphat.vn/cua-keo-can-tho" role="menuitem"><span class="di">🚧</span>Cửa kéo</a>
+<a class="dd-item" href="https://hungthanhphat.vn/cua-keo-thep-can-tho" role="menuitem"><span class="di">🛡️</span>Cửa kéo thép</a>
+<a class="dd-item" href="https://hungthanhphat.vn/lan-can-nhom-kinh-can-tho" role="menuitem"><span class="di">🧱</span>Lan can &amp; cầu thang kính</a>
+<a class="dd-item" href="https://hungthanhphat.vn/cua-cuon-nha-xuong-can-tho" role="menuitem"><span class="di">🏭</span>Cửa cuốn nhà xưởng</a>
+<a class="dd-item" href="https://hungthanhphat.vn/sua-chua-cua-cuon-can-tho" role="menuitem"><span class="di">🔧</span>Sửa chữa cửa cuốn</a>
+        </div>
+      </div>
+      <a class="on" href="cong-trinh.html">Công Trình</a>
+      <a href="https://hungthanhphat.vn/#lien-he">Liên Hệ</a>
+    </nav>
+    <a class="head-phone" href="tel:+84945042345">📞 0945 042 345</a>
+  </div>
+</header>
+<script>
+(function(){
+  var burger=document.getElementById('htpBurger'),nav=document.getElementById('htpNav'),
+      sp=document.getElementById('htpSp'),tog=sp&&sp.querySelector('.dd-toggle');
+  if(burger)burger.addEventListener('click',function(){
+    var o=nav.classList.toggle('open');burger.setAttribute('aria-expanded',o);});
+  if(tog)tog.addEventListener('click',function(e){
+    e.preventDefault();var o=sp.classList.toggle('open');tog.setAttribute('aria-expanded',o);});
+  document.addEventListener('click',function(e){
+    if(sp&&!sp.contains(e.target))sp.classList.remove('open');
+    if(nav&&burger&&!nav.contains(e.target)&&!burger.contains(e.target)){
+      nav.classList.remove('open');burger.setAttribute('aria-expanded','false');}
+  });
+})();
+</script>
+
+<section class="hero"><div class="sec">
+  <div class="eyebrow">Hoạt động &amp; Dự án</div>
+  <h1>Công trình tiêu biểu</h1>
+  <p class="lead">Hơn 122 công trình cửa cuốn, cửa kéo, cửa nhôm kính, lan can &amp; cầu thang kính
+     do đội ngũ Hưng Thành Phát thi công thực tế tại Cần Thơ · Sóc Trăng · Vĩnh Long. Bấm vào từng công trình để xem chi tiết.</p>
+  <div class="stats">
+    <div class="stat"><b>122</b><span>công trình</span></div>
+    <div class="stat"><b>266</b><span>hình thực tế</span></div>
+    <div class="stat"><b>15+</b><span>năm kinh nghiệm</span></div>
+  </div>
+  <div class="hero-cta">
+    <a class="btn light" href="tel:+84945042345">📞 Gọi 0945 042 345</a>
+    <a class="btn ghost" href="https://crm.hungthanhphat.vn/yeu-cau">Nhận báo giá miễn phí</a>
+  </div>
+</div></section>
+
+<nav class="filters"><div class="in" id="pills">
+<button class="pill on" data-filter="all">Tất cả <b>122</b></button>
+<button class="pill" data-filter="lan_can">Lan can &amp; cầu thang kính <b>8</b></button>
+<button class="pill" data-filter="cong_vach">Cổng, vách &amp; phòng tắm <b>15</b></button>
+<button class="pill" data-filter="cua_cuon">Cửa cuốn <b>26</b></button>
+<button class="pill" data-filter="cua_keo">Cửa kéo <b>12</b></button>
+<button class="pill" data-filter="nhom_kinh">Cửa nhôm kính <b>30</b></button>
+<button class="pill" data-filter="nha_xuong">Nhà xưởng &amp; công trình lớn <b>7</b></button>
+<button class="pill" data-filter="khac">Khác <b>24</b></button>
+</div></nav>
+
+<main class="sec list-wrap">
+  <div class="grid" id="grid">
+<a class="card" data-cat="lan_can" href="du-an-nk02-lan-can-kinh-30-4-tan-hoa.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk02-lan-can-kinh-30-4-tan-hoa/n002.jpg" alt="Lan can kính"><span class="chip">Lan can &amp; cầu thang kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Lan can kính</div><div class="cmeta"><span class="loc">Đường 30/4, X. Tân Hòa</span> · <span class="date">01/06/2026</span></div></div></a>
+<a class="card" data-cat="lan_can" href="du-an-nk03-lan-can-cmt8-binh-thuy.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk03-lan-can-cmt8-binh-thuy/n004.jpg" alt="Lan can kính cầu thang"><span class="chip">Lan can &amp; cầu thang kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Lan can kính cầu thang</div><div class="cmeta"><span class="loc">15 Hẻm 220 CMT8, Bùi Hữu Nghĩa, Bình Thủy</span> · <span class="date">13/01/2026</span></div></div></a>
+<a class="card" data-cat="lan_can" href="du-an-nk10-369-nguyen-van-cu-thang-kinh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk10-369-nguyen-van-cu-thang-kinh/n025.jpg" alt="Cầu thang kính cong"><span class="chip">Lan can &amp; cầu thang kính</span><span class="count">7 ảnh</span></div><div class="cbody"><div class="ctitle">Cầu thang kính cong</div><div class="cmeta"><span class="loc">369 Nguyễn Văn Cừ, An Hòa, Ninh Kiều</span> · <span class="date">29/11/2024</span></div></div></a>
+<a class="card" data-cat="lan_can" href="du-an-nk12-nha-2tang-lan-can-sat.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk12-nha-2tang-lan-can-sat/n033.jpg" alt="Nhà 2 tầng, lan can sắt"><span class="chip">Lan can &amp; cầu thang kính</span></div><div class="cbody"><div class="ctitle">Nhà 2 tầng, lan can sắt</div></div></a>
+<a class="card" data-cat="lan_can" href="du-an-nk21-lan-can-cong-decor-vang.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk21-lan-can-cong-decor-vang/n050.jpg" alt="Lan can kính cong + décor vàng"><span class="chip">Lan can &amp; cầu thang kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Lan can kính cong + décor vàng</div></div></a>
+<a class="card" data-cat="lan_can" href="du-an-nk31-biet-thu-trang-lan-can.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk31-biet-thu-trang-lan-can/n070.jpg" alt="Biệt thự trắng, lan can"><span class="chip">Lan can &amp; cầu thang kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Biệt thự trắng, lan can</div></div></a>
+<a class="card" data-cat="lan_can" href="du-an-nk36-lan-can-ban-cong-go.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk36-lan-can-ban-cong-go/n081.jpg" alt="Lan can kính ban công, sàn gỗ"><span class="chip">Lan can &amp; cầu thang kính</span></div><div class="cbody"><div class="ctitle">Lan can kính ban công, sàn gỗ</div></div></a>
+<a class="card" data-cat="lan_can" href="du-an-nk47-lan-can-thang-kinh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk47-lan-can-thang-kinh/n098.jpg" alt="Lan can kính cầu thang"><span class="chip">Lan can &amp; cầu thang kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Lan can kính cầu thang</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-nk11-cong-nhom-xam.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk11-cong-nhom-xam/n032.jpg" alt="Cổng nhôm xám"><span class="chip">Cổng, vách &amp; phòng tắm</span></div><div class="cbody"><div class="ctitle">Cổng nhôm xám</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-nk15-nha-kinh-vong-xanh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk15-nha-kinh-vong-xanh/n036.jpg" alt="Nhà kính veranda, võng xanh"><span class="chip">Cổng, vách &amp; phòng tắm</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà kính veranda, võng xanh</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-nk26-vach-wc-compact.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk26-vach-wc-compact/n064.jpg" alt="Vách ngăn WC compact"><span class="chip">Cổng, vách &amp; phòng tắm</span></div><div class="cbody"><div class="ctitle">Vách ngăn WC compact</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-nk29-nha-pho-cong-den.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk29-nha-pho-cong-den/n068.jpg" alt="Nhà phố cổng đen, kính"><span class="chip">Cổng, vách &amp; phòng tắm</span></div><div class="cbody"><div class="ctitle">Nhà phố cổng đen, kính</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-nk32-phong-tam-kinh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk32-phong-tam-kinh/n072.jpg" alt="Phòng tắm kính"><span class="chip">Cổng, vách &amp; phòng tắm</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Phòng tắm kính</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-nk33-cua-vach-kinh-lap.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk33-cua-vach-kinh-lap/n074.jpg" alt="Cửa/vách kính (đang lắp)"><span class="chip">Cổng, vách &amp; phòng tắm</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa/vách kính (đang lắp)</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-nk44-ve-sinh-vach-kinh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk44-ve-sinh-vach-kinh/n092.jpg" alt="Vệ sinh vách kính lớn"><span class="chip">Cổng, vách &amp; phòng tắm</span></div><div class="cbody"><div class="ctitle">Vệ sinh vách kính lớn</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-p08-nha-2tang-cong-den.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p08-nha-2tang-cong-den/m015.jpg" alt="Nhà 2 tầng, cổng đen"><span class="chip">Cổng, vách &amp; phòng tắm</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà 2 tầng, cổng đen</div><div class="cmeta"><span class="date">06/2026</span></div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-p18-cc-trang-vach-ton.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p18-cc-trang-vach-ton/m042.jpg" alt="Cửa cuốn trắng, vách tôn"><span class="chip">Cổng, vách &amp; phòng tắm</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa cuốn trắng, vách tôn</div><div class="cmeta"><span class="date">06/2026</span></div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-p21-nha-cong-luoi-trang.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p21-nha-cong-luoi-trang/m055.jpg" alt="Nhà cổng lưới trắng"><span class="chip">Cổng, vách &amp; phòng tắm</span></div><div class="cbody"><div class="ctitle">Nhà cổng lưới trắng</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-p34-cc-kem-cong-luoi.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p34-cc-kem-cong-luoi/m076.jpg" alt="Cửa cuốn kem + cổng lưới trắng"><span class="chip">Cổng, vách &amp; phòng tắm</span></div><div class="cbody"><div class="ctitle">Cửa cuốn kem + cổng lưới trắng</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-p37-nha-be-tong-cong-vom.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p37-nha-be-tong-cong-vom/m082.jpg" alt="Nhà bê tông (đang xây, cổng vòm)"><span class="chip">Cổng, vách &amp; phòng tắm</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà bê tông (đang xây, cổng vòm)</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-p52-cong-nhom-duc.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p52-cong-nhom-duc/m120.jpg" alt="Cổng nhôm đúc"><span class="chip">Cổng, vách &amp; phòng tắm</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Cổng nhôm đúc</div><div class="cmeta"><span class="loc">nhà sang</span></div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-p57-keo-kem-cong-do.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p57-keo-kem-cong-do/m129.jpg" alt="Cửa kéo kem + cổng đỏ"><span class="chip">Cổng, vách &amp; phòng tắm</span></div><div class="cbody"><div class="ctitle">Cửa kéo kem + cổng đỏ</div></div></a>
+<a class="card" data-cat="cong_vach" href="du-an-p64-cua-luoi-nhom.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p64-cua-luoi-nhom/m138.jpg" alt="Cửa lưới nhôm (chống muỗi)"><span class="chip">Cổng, vách &amp; phòng tắm</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa lưới nhôm (chống muỗi)</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p01-cc-nan-bac.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p01-cc-nan-bac/m001.jpg" alt="Cửa cuốn nan nhôm bạc"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Cửa cuốn nan nhôm bạc</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p02-cc-kem-tiled.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p02-cc-kem-tiled/m002.jpg" alt="Shophouse cửa cuốn kem đục lỗ"><span class="chip">Cửa cuốn</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Shophouse cửa cuốn kem đục lỗ</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p05-cc-kem-tuong-xam.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p05-cc-kem-tuong-xam/m011.jpg" alt="Cửa cuốn kem tường xám"><span class="chip">Cửa cuốn</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa cuốn kem tường xám</div><div class="cmeta"><span class="date">06/2026</span></div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p07-cc-kem-san-gach.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p07-cc-kem-san-gach/m014.jpg" alt="Cửa cuốn kem sân gạch"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Cửa cuốn kem sân gạch</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p12-xuong-cc-trang-gach.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p12-xuong-cc-trang-gach/m026.jpg" alt="Nhà xưởng cửa cuốn trắng (gạch)"><span class="chip">Cửa cuốn</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà xưởng cửa cuốn trắng (gạch)</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p14-xuong-cc-trang-xe452.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p14-xuong-cc-trang-xe452/m030.jpg" alt="Nhà xưởng cửa cuốn trắng (xe tải 452)"><span class="chip">Cửa cuốn</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà xưởng cửa cuốn trắng (xe tải 452)</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p16-shop-tru-do-gas.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p16-shop-tru-do-gas/m035.jpg" alt="Shop trụ đỏ (GAS), cửa cuốn kem"><span class="chip">Cửa cuốn</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Shop trụ đỏ (GAS), cửa cuốn kem</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p17-xuong-cc-xanh-build.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p17-xuong-cc-xanh-build/m037.jpg" alt="Nhà xưởng, cửa cuốn xanh (đang xây)"><span class="chip">Cửa cuốn</span><span class="count">5 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà xưởng, cửa cuốn xanh (đang xây)</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p19-cc-trang-san-da.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p19-cc-trang-san-da/m045.jpg" alt="Nội thất cửa cuốn trắng, sàn đá"><span class="chip">Cửa cuốn</span><span class="count">5 ảnh</span></div><div class="cbody"><div class="ctitle">Nội thất cửa cuốn trắng, sàn đá</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p20-cc-kem-dap-pha.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p20-cc-kem-dap-pha/m050.jpg" alt="Cửa cuốn kem"><span class="chip">Cửa cuốn</span><span class="count">5 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa cuốn kem</div><div class="cmeta"><span class="loc">công trình đập phá</span></div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p22-cc-kem-xe-hong.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p22-cc-kem-xe-hong/m056.jpg" alt="Cửa cuốn kem, xe máy hồng"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Cửa cuốn kem, xe máy hồng</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p24-cc-xam-duc-lo.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p24-cc-xam-duc-lo/m058.jpg" alt="Cửa cuốn xám đục lỗ"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Cửa cuốn xám đục lỗ</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p28-cc-kem-duc-lo-nt.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p28-cc-kem-duc-lo-nt/m062.jpg" alt="Cửa cuốn kem đục lỗ, nội thất"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Cửa cuốn kem đục lỗ, nội thất</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p29-shop-vang-khai-truong-28-1.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p29-shop-vang-khai-truong-28-1/m063.jpg" alt="Shop cửa cuốn vàng, khai trương 28-1-2026"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Shop cửa cuốn vàng, khai trương 28-1-2026</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p30-cc-kem-0126.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p30-cc-kem-0126/m064.jpg" alt="Cửa cuốn kem"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Cửa cuốn kem</div><div class="cmeta"><span class="date">01/2026</span></div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p31-xuong-cc-xanh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p31-xuong-cc-xanh/m065.jpg" alt="Nhà xưởng cửa cuốn xanh"><span class="chip">Cửa cuốn</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà xưởng cửa cuốn xanh</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p38-nha-tho-gach-cc-kem.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p38-nha-tho-gach-cc-kem/m084.jpg" alt="Nhà thô gạch, cửa cuốn kem"><span class="chip">Cửa cuốn</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà thô gạch, cửa cuốn kem</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p40-xuong-cc-xanh-toys.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p40-xuong-cc-xanh-toys/m087.jpg" alt="Nhà xưởng cửa cuốn xanh"><span class="chip">Cửa cuốn</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà xưởng cửa cuốn xanh</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p44-cc-kem-tuong-xam2.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p44-cc-kem-tuong-xam2/m098.jpg" alt="Nhà cửa cuốn kem, tường xám"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Nhà cửa cuốn kem, tường xám</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p51-vinh-long-tx-binh-minh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p51-vinh-long-tx-binh-minh/m119.jpg" alt="Vĩnh Long, TX. Bình Minh"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Vĩnh Long, TX. Bình Minh</div><div class="cmeta"><span class="loc">cửa cuốn xám</span></div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p58-cc-xanh-hem.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p58-cc-xanh-hem/m130.jpg" alt="Cửa cuốn xanh, hẻm"><span class="chip">Cửa cuốn</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa cuốn xanh, hẻm</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p59-service-cc-xanh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p59-service-cc-xanh/m132.jpg" alt="SERVICE"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">SERVICE</div><div class="cmeta"><span class="loc">cửa cuốn xanh</span></div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p60-garage-cc-tan.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p60-garage-cc-tan/m133.jpg" alt="Garage"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Garage</div><div class="cmeta"><span class="loc">cửa cuốn tan đục lỗ</span></div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p62-nha-trang-cc-kem.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p62-nha-trang-cc-kem/m136.jpg" alt="Nhà trắng, cửa cuốn kem"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Nhà trắng, cửa cuốn kem</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p63-nha-be-tong-cc-kem.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p63-nha-be-tong-cc-kem/m137.jpg" alt="Nhà bê tông, cửa cuốn kem"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Nhà bê tông, cửa cuốn kem</div></div></a>
+<a class="card" data-cat="cua_cuon" href="du-an-p67-xuong-cc-xanh-lon.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p67-xuong-cc-xanh-lon/m143.jpg" alt="Nhà xưởng cửa cuốn xanh lớn"><span class="chip">Cửa cuốn</span></div><div class="cbody"><div class="ctitle">Nhà xưởng cửa cuốn xanh lớn</div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p06-shop-vang-0966653334.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p06-shop-vang-0966653334/m013.jpg" alt="Shop vàng, cửa kéo (ĐT 0966653334)"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Shop vàng, cửa kéo (ĐT 0966653334)</div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p09-bap-kids.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p09-bap-kids/m017.jpg" alt="Shop BẮP KIDS (cửa kéo xanh + kính)"><span class="chip">Cửa kéo</span><span class="count">4 ảnh</span></div><div class="cbody"><div class="ctitle">Shop BẮP KIDS (cửa kéo xanh + kính)</div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p10-nha-2tang-keo-xanh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p10-nha-2tang-keo-xanh/m021.jpg" alt="Nhà 2 tầng, cửa kéo xanh"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Nhà 2 tầng, cửa kéo xanh</div><div class="cmeta"><span class="date">05/2026</span></div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p23-keo-xanh-vlxd-linh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p23-keo-xanh-vlxd-linh/m057.jpg" alt="Cửa kéo xanh"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Cửa kéo xanh</div><div class="cmeta"><span class="loc">VLXD Linh</span></div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p39-shop-keo-kem-oto.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p39-shop-keo-kem-oto/m086.jpg" alt="Shop cửa kéo kem + ô tô"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Shop cửa kéo kem + ô tô</div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p50-vinh-long-binh-minh-keo-vang.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p50-vinh-long-binh-minh-keo-vang/m116.jpg" alt="Vĩnh Long, H. Bình Minh"><span class="chip">Cửa kéo</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Vĩnh Long, H. Bình Minh</div><div class="cmeta"><span class="loc">cửa kéo vàng</span></div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p53-keo-xanh-kinh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p53-keo-xanh-kinh/m123.jpg" alt="Cửa kéo xanh + kính"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Cửa kéo xanh + kính</div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p54-nha-xanh-keo-xanh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p54-nha-xanh-keo-xanh/m124.jpg" alt="Nhà xanh, cửa kéo xanh, chậu hoa"><span class="chip">Cửa kéo</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà xanh, cửa kéo xanh, chậu hoa</div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p55-keo-trang-chau-cay.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p55-keo-trang-chau-cay/m126.jpg" alt="Cửa kéo trắng, chậu cây"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Cửa kéo trắng, chậu cây</div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p56-keo-xanh-via-he.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p56-keo-xanh-via-he/m127.jpg" alt="Cửa kéo xanh, vỉa hè"><span class="chip">Cửa kéo</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa kéo xanh, vỉa hè</div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p66-nha-keo-xanh-soi.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p66-nha-keo-xanh-soi/m142.jpg" alt="Nhà cửa kéo xanh, sỏi"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Nhà cửa kéo xanh, sỏi</div></div></a>
+<a class="card" data-cat="cua_keo" href="du-an-p69-day-keo-xanh-xuong.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p69-day-keo-xanh-xuong/m146.jpg" alt="Dãy cửa kéo xanh, nhà xưởng"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Dãy cửa kéo xanh, nhà xưởng</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk04-nhom-gia-go-hau-giang.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk04-nhom-gia-go-hau-giang/n006.jpg" alt="Cửa nhôm giả gỗ"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Cửa nhôm giả gỗ</div><div class="cmeta"><span class="loc">Kim Đồng, TT Một Ngàn, Châu Thành A, Hậu Giang</span> · <span class="date">06/01/2026</span></div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk05-nguyen-thi-tao-binh-thuy.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk05-nguyen-thi-tao-binh-thuy/n007.jpg" alt="Cửa nhôm"><span class="chip">Cửa nhôm kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa nhôm</div><div class="cmeta"><span class="loc">525/8 Nguyễn Thị Tạo, Long Hòa, Bình Thủy</span> · <span class="date">28/10/2025</span></div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk06-duong-1b-cai-rang.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk06-duong-1b-cai-rang/n008.jpg" alt="Cửa/cửa sổ nhôm"><span class="chip">Cửa nhôm kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa/cửa sổ nhôm</div><div class="cmeta"><span class="loc">Đường Số 1B, Hưng Thạnh, Cái Răng</span> · <span class="date">28/10/2025</span></div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk13-lap-cua-nha-gach.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk13-lap-cua-nha-gach/n034.jpg" alt="Lắp cửa nhôm, nhà gạch"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Lắp cửa nhôm, nhà gạch</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk14-shopfront-kinh-xam.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk14-shopfront-kinh-xam/n035.jpg" alt="Shopfront kính xám"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Shopfront kính xám</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk16-biet-thu-kinh-hien-dai.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk16-biet-thu-kinh-hien-dai/n038.jpg" alt="Biệt thự kính hiện đại"><span class="chip">Cửa nhôm kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Biệt thự kính hiện đại</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk17-toa-nha-vang-cong.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk17-toa-nha-vang-cong/n040.jpg" alt="Toà nhà vàng (trường/cơ quan) 2–4 tầng"><span class="chip">Cửa nhôm kính</span><span class="count">7 ảnh</span></div><div class="cbody"><div class="ctitle">Toà nhà vàng (trường/cơ quan) 2–4 tầng</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk18-shopfront-kinh-ladder.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk18-shopfront-kinh-ladder/n047.jpg" alt="Shopfront kính"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Shopfront kính</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk22-dinh-hoi-truong-vang.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk22-dinh-hoi-truong-vang/n052.jpg" alt="Đình/hội trường vàng"><span class="chip">Cửa nhôm kính</span><span class="count">7 ảnh</span></div><div class="cbody"><div class="ctitle">Đình/hội trường vàng</div><div class="cmeta"><span class="loc">cửa gỗ + cửa sổ nhôm</span></div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk23-cua-nhom-kinh-doi-xam.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk23-cua-nhom-kinh-doi-xam/n059.jpg" alt="Cửa nhôm kính đôi xám + shop kính"><span class="chip">Cửa nhôm kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa nhôm kính đôi xám + shop kính</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk25-shophouse-vang-khung-nhom.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk25-shophouse-vang-khung-nhom/n062.jpg" alt="Shophouse vàng, khung nhôm"><span class="chip">Cửa nhôm kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Shophouse vàng, khung nhôm</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk27-nha-kinh-be-nuoc.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk27-nha-kinh-be-nuoc/n065.jpg" alt="Nhà kính 3 tầng, bể nước"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Nhà kính 3 tầng, bể nước</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk30-cua-4-canh-kinh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk30-cua-4-canh-kinh/n069.jpg" alt="Cửa đi 4 cánh kính"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Cửa đi 4 cánh kính</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk34-cua-kinh-hoa-van-den.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk34-cua-kinh-hoa-van-den/n076.jpg" alt="Cửa kính hoa văn đen + sảnh"><span class="chip">Cửa nhôm kính</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa kính hoa văn đen + sảnh</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk35-cua-nhom-lua-hoa-van.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk35-cua-nhom-lua-hoa-van/n079.jpg" alt="Cửa nhôm lùa + cửa kính hoa văn"><span class="chip">Cửa nhôm kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Cửa nhôm lùa + cửa kính hoa văn</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk37-shopfront-kinh-phan-chieu.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk37-shopfront-kinh-phan-chieu/n082.jpg" alt="Cửa kính shopfront phản chiếu"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Cửa kính shopfront phản chiếu</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk38-cua-nhom-4-canh-xam.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk38-cua-nhom-4-canh-xam/n083.jpg" alt="Cửa nhôm kính 4 cánh xám"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Cửa nhôm kính 4 cánh xám</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk42-cua-so-nhom-can.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk42-cua-so-nhom-can/n090.jpg" alt="Cửa sổ nhôm (cận cảnh)"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Cửa sổ nhôm (cận cảnh)</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk43-lap-cua-so-mo-quay.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk43-lap-cua-so-mo-quay/n091.jpg" alt="Lắp cửa sổ mở quay"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Lắp cửa sổ mở quay</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk45-noi-that-kinh-lung.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk45-noi-that-kinh-lung/n093.jpg" alt="Nội thất kính hiện đại (gác lửng)"><span class="chip">Cửa nhôm kính</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Nội thất kính hiện đại (gác lửng)</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk46-shopfront-kinh-lau.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk46-shopfront-kinh-lau/n096.jpg" alt="Shopfront kính (lau dọn)"><span class="chip">Cửa nhôm kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Shopfront kính (lau dọn)</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk49-toa-nha-co-co-kinh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk49-toa-nha-co-co-kinh/n101.jpg" alt="Toà nhà công có cờ"><span class="chip">Cửa nhôm kính</span><span class="count">5 ảnh</span></div><div class="cbody"><div class="ctitle">Toà nhà công có cờ</div><div class="cmeta"><span class="loc">mặt kính, văn phòng</span></div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk50-bao-viet-bank-alcorest.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk50-bao-viet-bank-alcorest/n106.jpg" alt="BẢO VIỆT Bank"><span class="chip">Cửa nhôm kính</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">BẢO VIỆT Bank</div><div class="cmeta"><span class="loc">shopfront kính (ALCOREST)</span></div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-nk51-toa-nha-trang-hoa-van.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk51-toa-nha-trang-hoa-van/n109.jpg" alt="Toà nhà trắng hoa văn, thang thoát hiểm"><span class="chip">Cửa nhôm kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Toà nhà trắng hoa văn, thang thoát hiểm</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-p11-nha-nhom-kinh-nt.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p11-nha-nhom-kinh-nt/m022.jpg" alt="Nhà"><span class="chip">Cửa nhôm kính</span><span class="count">4 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà</div><div class="cmeta"><span class="loc">cửa/cửa sổ nhôm kính (nội thất)</span></div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-p26-shop-kinh-cai-tao.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p26-shop-kinh-cai-tao/m060.jpg" alt="Shopfront kính cải tạo"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Shopfront kính cải tạo</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-p33-shophouse-be-tong-build.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p33-shophouse-be-tong-build/m071.jpg" alt="Shophouse bê tông (đang xây)"><span class="chip">Cửa nhôm kính</span><span class="count">5 ảnh</span></div><div class="cbody"><div class="ctitle">Shophouse bê tông (đang xây)</div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-p36-nha-bep-nhom-kinh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p36-nha-bep-nhom-kinh/m078.jpg" alt="Nhà"><span class="chip">Cửa nhôm kính</span><span class="count">4 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà</div><div class="cmeta"><span class="loc">bếp + cửa nhôm kính</span></div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-p43-nt-tho-thang.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p43-nt-tho-thang/m097.jpg" alt="Nội thất"><span class="chip">Cửa nhôm kính</span></div><div class="cbody"><div class="ctitle">Nội thất</div><div class="cmeta"><span class="loc">thợ trên thang</span></div></div></a>
+<a class="card" data-cat="nhom_kinh" href="du-an-p68-toa-nha-m-mai-vom.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p68-toa-nha-m-mai-vom/m144.jpg" alt="Toà nhà &#x27;M&#x27; mái vòm (công trình lớn)"><span class="chip">Cửa nhôm kính</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Toà nhà &#x27;M&#x27; mái vòm (công trình lớn)</div></div></a>
+<a class="card" data-cat="nha_xuong" href="du-an-p03-xuong-khung-thep.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p03-xuong-khung-thep/m004.jpg" alt="Nhà xưởng khung thép mái (carport)"><span class="chip">Nhà xưởng &amp; công trình lớn</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà xưởng khung thép mái (carport)</div></div></a>
+<a class="card" data-cat="nha_xuong" href="du-an-p25-xuong-trong-1225.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p25-xuong-trong-1225/m059.jpg" alt="Nhà xưởng trống"><span class="chip">Nhà xưởng &amp; công trình lớn</span></div><div class="cbody"><div class="ctitle">Nhà xưởng trống</div><div class="cmeta"><span class="date">12/2025</span></div></div></a>
+<a class="card" data-cat="nha_xuong" href="du-an-p27-xuong-khung-thep-dat.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p27-xuong-khung-thep-dat/m061.jpg" alt="Nhà xưởng khung thép, nền đất"><span class="chip">Nhà xưởng &amp; công trình lớn</span></div><div class="cbody"><div class="ctitle">Nhà xưởng khung thép, nền đất</div></div></a>
+<a class="card" data-cat="nha_xuong" href="du-an-p32-xuong-build-ton.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p32-xuong-build-ton/m068.jpg" alt="Nhà xưởng đang xây (xanh/tôn)"><span class="chip">Nhà xưởng &amp; công trình lớn</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà xưởng đang xây (xanh/tôn)</div></div></a>
+<a class="card" data-cat="nha_xuong" href="du-an-p41-xuong-cot-thep-ruong.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p41-xuong-cot-thep-ruong/m090.jpg" alt="Nhà xưởng cột thép, đồng ruộng"><span class="chip">Nhà xưởng &amp; công trình lớn</span></div><div class="cbody"><div class="ctitle">Nhà xưởng cột thép, đồng ruộng</div></div></a>
+<a class="card" data-cat="nha_xuong" href="du-an-p42-lieu-van-garage.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p42-lieu-van-garage/m091.jpg" alt="LIỄU VĂN"><span class="chip">Nhà xưởng &amp; công trình lớn</span><span class="count">6 ảnh</span></div><div class="cbody"><div class="ctitle">LIỄU VĂN</div><div class="cmeta"><span class="loc">garage ô tô, Cần Thơ</span></div></div></a>
+<a class="card" data-cat="nha_xuong" href="du-an-p45-soc-trang-937b.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p45-soc-trang-937b/m099.jpg" alt="Nhà xưởng"><span class="chip">Nhà xưởng &amp; công trình lớn</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà xưởng</div><div class="cmeta"><span class="loc">ĐT 937B, Thạnh Trị, Sóc Trăng</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk01-hai-nam-so-10-hung-phu.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk01-hai-nam-so-10-hung-phu/n001.jpg" alt="HẢI NAM 5 tầng"><span class="chip">Khác</span></div><div class="cbody"><div class="ctitle">HẢI NAM 5 tầng</div><div class="cmeta"><span class="loc">66 Đường Số 10, P. Hưng Phú, Cần Thơ</span> · <span class="date">22/06/2026</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk07-rach-ba-se-o-mon.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk07-rach-ba-se-o-mon/n011.jpg" alt="Nhà Rạch Bà Se"><span class="chip">Khác</span><span class="count">8 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà Rạch Bà Se</div><div class="cmeta"><span class="loc">P. Trường Lạc, Ô Môn, Cần Thơ</span> · <span class="date">04/10/2025</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk08-218-dong-van-cong.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk08-218-dong-van-cong/n019.jpg" alt="218 Đồng Văn Cống, An Thới, Bình Thủy"><span class="chip">Khác</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">218 Đồng Văn Cống, An Thới, Bình Thủy</div><div class="cmeta"><span class="date">12/08/2025</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk09-hem-577-30-4-hung-loi.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk09-hem-577-30-4-hung-loi/n022.jpg" alt="14 Hẻm 577 Đường 30/4, Hưng Lợi, Ninh Kiều"><span class="chip">Khác</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">14 Hẻm 577 Đường 30/4, Hưng Lợi, Ninh Kiều</div><div class="cmeta"><span class="date">09/04/2025</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk19-day-nha-pho-hanh-lang.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk19-day-nha-pho-hanh-lang/n048.jpg" alt="Dãy nhà phố, hành lang dài"><span class="chip">Khác</span></div><div class="cbody"><div class="ctitle">Dãy nhà phố, hành lang dài</div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk20-nha-cua-vom-tron.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk20-nha-cua-vom-tron/n049.jpg" alt="Nhà 2 tầng, cửa vòm tròn, mặt tiền 3D"><span class="chip">Khác</span></div><div class="cbody"><div class="ctitle">Nhà 2 tầng, cửa vòm tròn, mặt tiền 3D</div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk24-nha-pho-hien-go.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk24-nha-pho-hien-go/n061.jpg" alt="Nhà phố, hiên + khung cửa gỗ"><span class="chip">Khác</span></div><div class="cbody"><div class="ctitle">Nhà phố, hiên + khung cửa gỗ</div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk28-nha-pho-trang-goc-canh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk28-nha-pho-trang-goc-canh/n066.jpg" alt="Nhà phố trắng 3 tầng, góc cạnh"><span class="chip">Khác</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà phố trắng 3 tầng, góc cạnh</div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk39-day-nha-pho-tho-a.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk39-day-nha-pho-tho-a/n084.jpg" alt="Dãy nhà phố xây thô A"><span class="chip">Khác</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Dãy nhà phố xây thô A</div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk40-nha-cao-tho.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk40-nha-cao-tho/n086.jpg" alt="Nhà cao xây thô"><span class="chip">Khác</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà cao xây thô</div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk41-day-nha-pho-tho-b.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk41-day-nha-pho-tho-b/n088.jpg" alt="Dãy nhà phố xây thô B"><span class="chip">Khác</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Dãy nhà phố xây thô B</div></div></a>
+<a class="card" data-cat="khac" href="du-an-nk48-nha-pho-trang-3tang.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/nk48-nha-pho-trang-3tang/n100.jpg" alt="Nhà phố trắng 3 tầng"><span class="chip">Khác</span></div><div class="cbody"><div class="ctitle">Nhà phố trắng 3 tầng</div></div></a>
+<a class="card" data-cat="khac" href="du-an-p04-nha-3tang-bat-soc.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p04-nha-3tang-bat-soc/m007.jpg" alt="Nhà 3 tầng, bạt sọc"><span class="chip">Khác</span><span class="count">4 ảnh</span></div><div class="cbody"><div class="ctitle">Nhà 3 tầng, bạt sọc</div><div class="cmeta"><span class="date">06/2026</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-p13-tung-lam-binh-thuy.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p13-tung-lam-binh-thuy/m029.jpg" alt="TÙNG LAM"><span class="chip">Khác</span></div><div class="cbody"><div class="ctitle">TÙNG LAM</div><div class="cmeta"><span class="loc">P. Bình Thủy, Cần Thơ</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-p15-431-mau-than.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p15-431-mau-than/m033.jpg" alt="431 Mậu Thân, P. Xuân Khánh, Cần Thơ"><span class="chip">Khác</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">431 Mậu Thân, P. Xuân Khánh, Cần Thơ</div></div></a>
+<a class="card" data-cat="khac" href="du-an-p35-banh-kem-uyen-u.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p35-banh-kem-uyen-u/m077.jpg" alt="Bánh Kem Uyên Ú"><span class="chip">Khác</span></div><div class="cbody"><div class="ctitle">Bánh Kem Uyên Ú</div><div class="cmeta"><span class="loc">QL80, H. Vĩnh Thạnh</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-p46-luong-dinh-cua.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p46-luong-dinh-cua/m102.jpg" alt="8 &amp; 10 Lương Định Của, Cần Thơ"><span class="chip">Khác</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">8 &amp; 10 Lương Định Của, Cần Thơ</div></div></a>
+<a class="card" data-cat="khac" href="du-an-p47-tra-noc-2-duong-so-10.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p47-tra-noc-2-duong-so-10/m105.jpg" alt="KCN Trà Nóc 2"><span class="chip">Khác</span><span class="count">4 ảnh</span></div><div class="cbody"><div class="ctitle">KCN Trà Nóc 2</div><div class="cmeta"><span class="loc">Đường Số 10, Cần Thơ</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-p48-nguyen-van-linh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p48-nguyen-van-linh/m109.jpg" alt="Nguyễn Văn Linh, Cần Thơ"><span class="chip">Khác</span><span class="count">6 ảnh</span></div><div class="cbody"><div class="ctitle">Nguyễn Văn Linh, Cần Thơ</div></div></a>
+<a class="card" data-cat="khac" href="du-an-p49-duong-so-1-0924.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p49-duong-so-1-0924/m115.jpg" alt="Đường Số 1(?), Cần Thơ"><span class="chip">Khác</span></div><div class="cbody"><div class="ctitle">Đường Số 1(?), Cần Thơ</div><div class="cmeta"><span class="date">09/2024</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-p61-di-ghe-cong-trinh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p61-di-ghe-cong-trinh/m134.jpg" alt="Đi ghe tới công trình (ảnh khác)"><span class="chip">Khác</span><span class="count">2 ảnh</span></div><div class="cbody"><div class="ctitle">Đi ghe tới công trình (ảnh khác)</div></div></a>
+<a class="card" data-cat="khac" href="du-an-p65-phong-ldtbxh-ninh-kieu.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p65-phong-ldtbxh-ninh-kieu/m141.jpg" alt="Phòng LĐ-TB&amp;XH"><span class="chip">Khác</span></div><div class="cbody"><div class="ctitle">Phòng LĐ-TB&amp;XH</div><div class="cmeta"><span class="loc">Q. Ninh Kiều, Cần Thơ</span></div></div></a>
+<a class="card" data-cat="khac" href="du-an-project-01-cua-cuon-kem-so-534.html"><div class="thumb"><img loading="lazy" decoding="async" src="../project-01-cua-cuon-kem-so-534/0001.jpg" alt="Project 01 Cua Cuon Kem So 534"><span class="chip">Khác</span><span class="count">4 ảnh</span></div><div class="cbody"><div class="ctitle">Project 01 Cua Cuon Kem So 534</div></div></a>
+<a class="card" data-cat="khac" href="du-an-project-02-cua-cuon-xam-gop-icloud.html"><div class="thumb"><img loading="lazy" decoding="async" src="../project-02-cua-cuon-xam-gop-icloud/0005.jpg" alt="Project 02 Cua Cuon Xam Gop Icloud"><span class="chip">Khác</span><span class="count">6 ảnh</span></div><div class="cbody"><div class="ctitle">Project 02 Cua Cuon Xam Gop Icloud</div></div></a>
+  </div>
+</main>
+
+<footer class="site-foot foot">
+  <div class="foot-grid">
+    <div class="foot-brand">
+      <div class="fb-name"><span class="logo-mark">HTP</span> Hưng Thành Phát Door</div>
+      <p>Đơn vị tiên phong trong lĩnh vực cung cấp và lắp đặt cửa cuốn, cửa nhôm kính, cửa kéo
+         cao cấp — đồng hành cùng khách hàng từ năm 2005.</p>
+    </div>
+    <div>
+      <h4>Liên kết nhanh</h4>
+      <ul>
+        <li><a href="https://hungthanhphat.vn/">Trang Chủ</a></li>
+        <li><a href="https://hungthanhphat.vn/#gioi-thieu">Giới Thiệu</a></li>
+        <li><a href="https://hungthanhphat.vn/#san-pham">Sản Phẩm</a></li>
+        <li><a href="cong-trinh.html">Công Trình</a></li>
+        <li><a href="https://hungthanhphat.vn/#lien-he">Liên Hệ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Thông tin liên hệ</h4>
+      <ul>
+        <li>Hotline: <a href="tel:+84945042345">0945 042 345</a> · <a href="tel:+84913574077">0913 574 077</a></li>
+        <li>Email: <a href="mailto:hungthanhphat6688@gmail.com">hungthanhphat6688@gmail.com</a></li>
+        <li>235 – 237 (281 Cũ) Võ Văn Kiệt, Bình Thủy, Cần Thơ</li>
+        <li><a class="green" href="https://hungthanhphat.vn/#du-an">Xem bản đồ showroom →</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom"><div class="in">
+    <div class="plinks"><a href="https://hungthanhphat.vn/cua-cuon-nhom-can-tho">Cửa Cuốn Nhôm</a>
+<a href="https://hungthanhphat.vn/cua-nhom-kinh-can-tho">Cửa Nhôm Kính</a>
+<a href="https://hungthanhphat.vn/cua-keo-can-tho">Cửa Kéo</a>
+<a href="https://hungthanhphat.vn/cua-keo-thep-can-tho">Cửa Kéo Thép</a>
+<a href="https://hungthanhphat.vn/lan-can-nhom-kinh-can-tho">Lan Can Nhôm Kính</a>
+<a href="https://hungthanhphat.vn/sua-chua-cua-cuon-can-tho">Sửa Chữa Cửa Cuốn</a></div>
+    <div>© 2026 Hưng Thành Phát Door</div>
+  </div></div>
+</footer>
+<div class="fab">
+  <a class="z" href="https://zalo.me/0945042345" aria-label="Nhắn Zalo">💬</a>
+  <a class="c" href="tel:+84945042345" aria-label="Gọi 0945 042 345">📞</a>
+</div>
+
+<script>
+(function(){
+  var pills=document.getElementById('pills');
+  var cards=[].slice.call(document.querySelectorAll('.card'));
+  function applyFilter(f,scroll){
+    var pill=pills.querySelector('.pill[data-filter="'+f+'"]'); if(!pill)return;
+    pills.querySelectorAll('.pill').forEach(function(p){p.classList.remove('on');});
+    pill.classList.add('on');
+    cards.forEach(function(c){c.style.display=(f==='all'||c.getAttribute('data-cat')===f)?'':'none';});
+    if(scroll)window.scrollTo({top:0,behavior:'smooth'});
+  }
+  pills.addEventListener('click',function(e){var b=e.target.closest('.pill');if(!b)return;
+    applyFilter(b.getAttribute('data-filter'),true);});
+  function fromHash(){var h=(location.hash||'').replace('#','').replace(/-/g,'_');if(h)applyFilter(h,false);}
+  fromHash();window.addEventListener('hashchange',fromHash);
+})();
+</script>
+</body>
+</html>

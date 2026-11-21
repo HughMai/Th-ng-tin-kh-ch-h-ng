@@ -1,0 +1,224 @@
+{
+  "tempo": 1.12,
+  "brand_tag": "HƯNG THÀNH PHÁT · TỪ 2005",
+  "logo": "../../catalog/anh/logo-tron.png",
+  "hooks": {
+    "A": {
+      "audio": "audio/{hook}/hook.wav",
+      "caption": [
+        "Làm cửa ở Cần Thơ",
+        "Sợ cọc xong thợ lặn mất"
+      ],
+      "shots": [
+        {
+          "video": "../veo/omni-shutter-up.mp4",
+          "start": 1.5,
+          "dur": 2.6,
+          "label": "Minh họa AI"
+        },
+        {
+          "photo": "../../cong-trinh/projects/p19-cc-trang-san-da/m046.jpg",
+          "motion": "in"
+        }
+      ]
+    },
+    "B": {
+      "photo": "../../cong-trinh/projects/nk07-rach-ba-se-o-mon/n014.jpg",
+      "crop": [
+        0.4,
+        0.0,
+        1.0,
+        0.8
+      ],
+      "blur": [
+        [
+          0,
+          0.68,
+          0.75,
+          1.0
+        ],
+        [
+          0.95,
+          0.2,
+          1.0,
+          0.8
+        ]
+      ],
+      "audio": "audio/{hook}/hook.wav",
+      "caption": [
+        "Làm cửa ở Cần Thơ",
+        "Sợ báo nhôm dày, lắp mỏng"
+      ]
+    },
+    "C": {
+      "photo": "../../cong-trinh/projects/p42-lieu-van-garage/m095.jpg",
+      "crop": [
+        0.125,
+        0.0,
+        0.875,
+        1.0
+      ],
+      "audio": "audio/{hook}/hook.wav",
+      "caption": [
+        "Lắp xong, nghiệm thu",
+        "rồi mới trả tiền"
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "photo": "../../cong-trinh/projects/nk01-hai-nam-so-10-hung-phu/n001.jpg",
+      "blur": [
+        [
+          0,
+          0.64,
+          0.75,
+          1.0
+        ],
+        [
+          0.3,
+          0.56,
+          0.75,
+          0.66
+        ],
+        [
+          0.86,
+          0.25,
+          0.96,
+          0.7
+        ],
+        [
+          0.75,
+          0.92,
+          1.0,
+          1.0
+        ]
+      ],
+      "motion": "out",
+      "audio": "audio/{hook}/beat1.wav",
+      "caption": [
+        "Công trình thật ở Cần Thơ",
+        "Anh chị cứ coi tận mắt"
+      ]
+    },
+    {
+      "photo": "../../cong-trinh/projects/p42-lieu-van-garage/m095.jpg",
+      "crop": [
+        0.125,
+        0.0,
+        0.875,
+        1.0
+      ],
+      "motion": "in",
+      "audio": "audio/{hook}/beat2.wav",
+      "caption": [
+        "Cửa cuốn + cửa nhôm kính",
+        "Một đầu mối từ đo tới lắp"
+      ]
+    },
+    {
+      "photo": "../../cong-trinh/projects/nk06-duong-1b-cai-rang/n008.jpg",
+      "blur": [
+        [
+          0,
+          0.69,
+          0.75,
+          1.0
+        ],
+        [
+          0.86,
+          0.3,
+          0.95,
+          0.72
+        ],
+        [
+          0.75,
+          0.93,
+          1.0,
+          1.0
+        ]
+      ],
+      "motion": "out",
+      "audio": "audio/{hook}/beat3.wav",
+      "caption": [
+        "Cửa nhôm kính 4 cánh",
+        "Lắp thực tế bên Cái Răng"
+      ]
+    },
+    {
+      "photo": "../../cong-trinh/projects/p45-soc-trang-937b/m100.jpg",
+      "motion": "in",
+      "audio": "audio/{hook}/beat4.wav",
+      "caption": [
+        "Lắp xong, chạy thử",
+        "trước mặt chủ nhà"
+      ]
+    },
+    {
+      "photo": "../../cong-trinh/projects/nk07-rach-ba-se-o-mon/n014.jpg",
+      "blur": [
+        [
+          0,
+          0.7,
+          0.75,
+          1.0
+        ],
+        [
+          0.75,
+          0.9,
+          1.0,
+          1.0
+        ]
+      ],
+      "callout": [
+        0.0,
+        0.715,
+        0.66,
+        0.865
+      ],
+      "motion": "out",
+      "audio": "audio/{hook}/beat5.wav",
+      "caption": [
+        "Ảnh thật tại công trình",
+        "Có ngày giờ, định vị Ô Môn"
+      ]
+    },
+    {
+      "photo": "../../cong-trinh/projects/p46-luong-dinh-cua/m102.jpg",
+      "crop": [
+        0.0,
+        0.2,
+        1.0,
+        1.0
+      ],
+      "fit": "contain",
+      "motion": "in",
+      "audio": "audio/{hook}/beat6.wav",
+      "caption": [
+        "Xưởng nhà tự gia công",
+        "Thợ nhà tự đi lắp luôn"
+      ],
+      "blur": [
+        [
+          0.35,
+          0.18,
+          0.8,
+          0.3
+        ]
+      ]
+    }
+  ],
+  "end": {
+    "audio": "audio/{hook}/end.wav",
+    "min": 5,
+    "headline": [
+      "Lắp xong, nghiệm thu",
+      "rồi mới trả tiền"
+    ],
+    "products": "Cửa cuốn · Cửa nhôm kính · Cần Thơ từ 2005",
+    "phone": "0945 042 345",
+    "address": "235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ",
+    "web": "hungthanhphat.vn",
+    "cta": "Nhắn tin hoặc gọi"
+  }
+}

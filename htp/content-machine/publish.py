@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Content-machine publish: one approved queue file -> Facebook Page + Zalo handoff.
+
+Run from anywhere:  python htp/content-machine/publish.py queue/<file>.md
+
+Facebook is posted for real via the Graph API (creds read from
+product/htp-crm/.env). Zalo's half is a HANDOFF, not a post: Zalo exposes no
+timeline/story write API -- neither the official OA API nor zca-js has one --
+so the caption and the exact media land in zalo-ready/<slug>/ and that folder
+opens, turning "post to Zalo" into select-all + drag.
+
+Approval stays human. This refuses to publish unless the draft is marked
+APPROVED (in the filename or the title line); --dry-run works on anything.
+
+ASCII-only output (Windows console safe).
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+import requests
+
+ROOT = Path(__file__).resolve().parent
+LIB = ROOT / "library"
+POSTED = ROOT / "posted"
+STAGE = ROOT / "zalo-ready"
+MANIFEST = ROOT / "manifest.json"
+# FB creds live with the CRM (same .env the app and bot already read).
+ENV_PATH = Path(os.environ.get("HTP_ENV") or ROOT.parents[1] / "product" / "htp-crm" / ".env")
+GRAPH = "https://graph.facebook.com/v21.0"
+PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".gif"}
+
+
+def load_env():
+    if not ENV_PATH.exists():
+        sys.exit("khong tim thay .env: %s" % ENV_PATH)
+    env = {}
+    for line in ENV_PATH.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            env[k.strip()] = v.strip()
+    return env
+
+
+def parse_draft(path):
+    """Queue .md -> (title, [media ids], {channel: caption}).
+
+    Channels are matched on the '## Facebook / ## Zalo / ## TikTok' heading
+    prefix, so the drafting skill can keep its longer headings
+    ('## Zalo (OA / story ba me)') without breaking this.
+    """
+    lines = path.read_text(encoding="utf-8").splitlines()
+    title = lines[0].lstrip("#").strip() if lines else ""
+
+    media_ids = []
+    for line in lines[:10]:
+        if line.lower().startswith("media:"):
+            # Trailing "(dong, mo, can motor)" is a human note -- drop it first
+            # so an id-looking word inside the note can't be picked up.
+            media_ids = re.findall(r"\bm\d{4}\b", line.split("(")[0])
+            break
+
+    sections, current = {}, None
+    for line in lines:
+        if line.startswith("## "):
+            head = line[3:].strip().lower()
+            current = ("facebook" if head.startswith("facebook")
+                       else "zalo" if head.startswith("zalo")
+                       else "tiktok" if head.startswith("tiktok") else None)
+            if current:
+                sections[current] = []
+        elif current is not None:
+            sections[current].append(line)
+    return title, media_ids, {k: "\n".join(v).strip() for k, v in sections.items()}
+
+
+def resolve_media(media_ids):
+    """Manifest ids -> [(id, Path, kind)], failing loudly on anything unusable."""
+    if not media_ids:
+        return []
+    if not MANIFEST.exists():
+        sys.exit("chua co manifest.json -- chay ingest.py truoc")
+    rows = {m["id"]: m for m in json.loads(MANIFEST.read_text(encoding="utf-8"))["media"]}
+    out = []
+    for mid in media_ids:
+        row = rows.get(mid)
+        if not row:
+            sys.exit("media %s khong co trong manifest.json" % mid)
+        # doi-thu-xau = supplier/competitor/blurry media the drafting step tagged
+        # as never-postable. Objective flag, so this is a hard stop.
+        if row.get("category") == "doi-thu-xau":
+            sys.exit("media %s bi tag 'doi-thu-xau' -- khong duoc dang" % mid)
+        path = ROOT / row["file"]
+        if not path.exists():
+            sys.exit("thieu file: %s" % path)
+        out.append((mid, path, row["kind"]))
+    return out
+
+
+def _graph(path, data, files=None):
+    resp = requests.post(GRAPH + path, data=data, files=files, timeout=180)
+    body = resp.json()
+    if "error" in body:
+        raise RuntimeError("Graph API: %s" % body["error"].get("message"))
+    return body
+
+
+def fb_publish(page_id, token, caption, media):
+    """Post to the Page. Returns the post id.
+
+    Photos carry the post; a video in the set is left for TikTok (the drafting
+    skill puts videos there) unless the set is video-only, in which case the
+    video IS the post.
+    """
+    photos = [p for _, p, kind in media if kind == "photo"]
+    videos = [p for _, p, kind in media if kind == "video"]
+
+    if not photos and videos:
+        with videos[0].open("rb") as f:
+            r = _graph("/%s/videos" % page_id,
+                       {"description": caption, "access_token": token},
+                       {"source": f})
+        return r.get("id", "")
+
+    if len(photos) == 1:
+        with photos[0].open("rb") as f:
+            r = _graph("/%s/photos" % page_id,
+                       {"message": caption, "access_token": token},
+                       {"source": f})
+        return r.get("post_id") or r.get("id", "")
+
+    if photos:
+        # Multi-photo needs each image uploaded unpublished first, then one
+        # feed post that attaches them -- there is no single multi-file call.
+        fbids = []
+        for p in photos:
+            with p.open("rb") as f:
+                r = _graph("/%s/photos" % page_id,
+                           {"published": "false", "access_token": token},
+                           {"source": f})
+            fbids.append(r["id"])
+        data = {"message": caption, "access_token": token}
+        for i, fbid in enumerate(fbids):
+            data["attached_media[%d]" % i] = json.dumps({"media_fbid": fbid})
+        return _graph("/%s/feed" % page_id, data).get("id", "")
+
+    return _graph("/%s/feed" % page_id,
+                  {"message": caption, "access_token": token}).get("id", "")
+
+
+def stage_zalo(slug, caption, media):
+    """Copy the media + caption into one folder Mom can drag straight into Zalo.
+
+    library/ holds hundreds of files named m0231.jpg -- picking 4 of them by id
+    is the actual friction, so the folder is the deliverable, not a nicety.
+    """
+    folder = STAGE / slug
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    for n, (_, path, _) in enumerate(media, 1):
+        shutil.copy2(path, folder / ("%02d%s" % (n, path.suffix.lower())))
+    (folder / "caption.txt").write_text(caption, encoding="utf-8")
+
+    # Clipboard + opening Explorer are conveniences: never let either sink a
+    # publish that already went out on Facebook.
+    try:
+        subprocess.run(
+            ["powershell", "-NoProfile", "-Command",
+             "Set-Clipboard -Value (Get-Content -Raw -Encoding UTF8 '%s')"
+             % (folder / "caption.txt")],
+            check=False, capture_output=True, timeout=20)
+    except Exception:
+        pass
+    try:
+        os.startfile(folder)  # noqa: S606 -- Windows only, path is ours
+    except Exception:
+        pass
+    return folder
+
+
+def archive(draft_path, fb_post_id):
+    POSTED.mkdir(exist_ok=True)
+    dest = POSTED / ("%s-%s" % (date.today().isoformat(), draft_path.name))
+    text = draft_path.read_text(encoding="utf-8").rstrip()
+    text += "\n\n---\nposted: %s\nfacebook: %s\n" % (
+        date.today().isoformat(),
+        "https://facebook.com/%s" % fb_post_id if fb_post_id else "(khong ro id)")
+    dest.write_text(text, encoding="utf-8")
+    draft_path.unlink()
+    return dest
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Dang 1 bai da duyet len Facebook + chuan bi Zalo")
+    ap.add_argument("draft", help="duong dan file trong queue/")
+    ap.add_argument("--dry-run", action="store_true", help="xem truoc, khong dang")
+    ap.add_argument("--yes", action="store_true", help="bo qua buoc xac nhan")
+    args = ap.parse_args()
+
+    draft_path = Path(args.draft).resolve()
+    if not draft_path.exists():
+        sys.exit("khong thay file: %s" % draft_path)
+
+    title, media_ids, sections = parse_draft(draft_path)
+    fb_caption = sections.get("facebook", "").strip()
+    zalo_caption = sections.get("zalo", "").strip() or fb_caption
+    if not fb_caption:
+        sys.exit("thieu muc '## Facebook Page' trong draft")
+
+    media = resolve_media(media_ids)
+    approved = "approved" in (draft_path.name + " " + title).lower()
+
+    print("bai:    %s" % (title or draft_path.name))
+    print("media:  %d file (%s)" % (len(media), ", ".join(m[0] for m in media) or "khong co"))
+    print("duyet:  %s" % ("APPROVED" if approved else "CHUA DUYET"))
+    print("-" * 60)
+    print(fb_caption)
+    print("-" * 60)
+
+    if args.dry_run:
+        print("dry-run: khong dang gi ca.")
+        return
+    if not approved:
+        sys.exit("draft chua duyet -- chay /content-machine review truoc (hoac --dry-run).")
+
+    env = load_env()
+    page_id, token = env.get("FB_PAGE_ID"), env.get("FB_PAGE_TOKEN")
+    if not (page_id and token):
+        sys.exit("thieu FB_PAGE_ID / FB_PAGE_TOKEN trong %s" % ENV_PATH)
+
+    if not args.yes:
+        if input("Dang len Facebook Page? [y/N] ").strip().lower() not in ("y", "yes"):
+            sys.exit("da huy.")
+
+    post_id = fb_publish(page_id, token, fb_caption, media)
+    print("facebook: da dang -> https://facebook.com/%s" % post_id)
+
+    slug = draft_path.stem
+    folder = stage_zalo(slug, zalo_caption, media)
+    print("zalo:     caption da copy, %d file san sang o %s" % (len(media), folder))
+    print("          -> mo Zalo > Nhat ky > chon anh trong thu muc > dan caption")
+
+    dest = archive(draft_path, post_id)
+    print("archive:  %s" % dest.relative_to(ROOT.parents[1]))
+
+
+if __name__ == "__main__":
+    main()

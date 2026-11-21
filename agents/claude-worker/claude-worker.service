@@ -1,0 +1,46 @@
+[Unit]
+Description=Claude autonomous task worker (burns quota through a task queue)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Claude Code hard-refuses --dangerously-skip-permissions when euid is 0, so the
+# worker must be unprivileged. That is also what makes the sandbox below real.
+User=clworker
+Group=clworker
+Environment=HOME=/opt/claude-worker/home
+# Supplies CLAUDE_CODE_OAUTH_TOKEN. Read by PID 1 before the sandbox applies,
+# so ProtectHome hiding /root does not break it.
+EnvironmentFile=/root/.claude-roll.env
+# Guard: an API key in the environment would silently switch billing from the
+# subscription to metered credits. Never let one reach this unit.
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL
+WorkingDirectory=/opt/claude-worker
+ExecStart=/opt/claude-worker/worker.sh
+
+# Everything outside /opt/claude-worker is read-only to this unit. This is what
+# actually keeps an unattended agent out of /opt/htp-crm, /opt/htp-thuchi and
+# /opt/speed-to-lead — the system prompt alone was only advisory.
+ProtectSystem=strict
+ReadWritePaths=/opt/claude-worker
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+# The Docker socket is the classic root-escalation path out of a sandbox.
+InaccessiblePaths=/var/run/docker.sock
+
+# on-failure, not always: a clean exit means the queue is drained, and
+# Restart=always would spin up a fresh set of runners every minute.
+Restart=on-failure
+RestartSec=60
+TimeoutStopSec=300
+KillMode=mixed
+# Deliberately NOT append:/opt/claude-worker/worker.log — systemd creates that
+# file as root, which locks the unprivileged scripts out of their own log.
+# Stray output goes to the journal; worker.log is written by the scripts.
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

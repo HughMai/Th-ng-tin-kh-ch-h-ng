@@ -1,0 +1,7 @@
+.env
+.venv/
+library/
+models/
+__pycache__/
+run.bat
+README.md

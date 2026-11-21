@@ -1,0 +1,81 @@
+Campaign,Keyword,Criterion Type
+,tuyển dụng,Negative Broad
+,việc làm,Negative Broad
+,tuyển thợ,Negative Broad
+,học nghề,Negative Broad
+,lương thợ,Negative Broad
+,thanh lý,Negative Broad
+,mua cửa cuốn cũ,Negative Phrase
+,bán cửa cuốn cũ,Negative Phrase
+,thu mua cửa cuốn,Negative Phrase
+,pass lại,Negative Broad
+,giá rẻ nhất,Negative Phrase
+,tự làm,Negative Broad
+,cách làm,Negative Broad
+,cách lắp,Negative Broad
+,hướng dẫn,Negative Broad
+,bản vẽ,Negative Broad
+,autocad,Negative Broad
+,revit,Negative Broad
+,file cad,Negative Phrase
+,nhà máy sản xuất,Negative Phrase
+,xuất khẩu,Negative Broad
+,bán sỉ,Negative Phrase
+,nhập khẩu trung quốc,Negative Phrase
+,hà nội,Negative Broad
+,hồ chí minh,Negative Broad
+,sài gòn,Negative Broad
+,đà nẵng,Negative Broad
+,bình dương,Negative Broad
+,đồng nai,Negative Broad
+,hải phòng,Negative Broad
+,cửa gỗ,Negative Phrase
+,cửa nhựa,Negative Phrase
+,cửa thép chống cháy,Negative Phrase
+C1 - Sua chua,cửa tự động,Negative Phrase
+C1 - Sua chua,cửa kính lùa,Negative Phrase
+,cửa lưới chống muỗi,Negative Phrase
+,chả giò,Negative Broad
+,bánh cuốn,Negative Phrase
+,gỏi cuốn,Negative Broad
+,thuê váy,Negative Broad
+,tuyen dung,Negative Phrase
+,viec lam,Negative Phrase
+,tuyen tho,Negative Phrase
+,hoc nghe,Negative Phrase
+,luong tho,Negative Phrase
+,thanh ly,Negative Phrase
+,mua cua cuon cu,Negative Phrase
+,ban cua cuon cu,Negative Phrase
+,thu mua cua cuon,Negative Phrase
+,pass lai,Negative Phrase
+,gia re nhat,Negative Phrase
+,tu lam,Negative Phrase
+,cach lam,Negative Phrase
+,cach lap,Negative Phrase
+,huong dan,Negative Phrase
+,ban ve,Negative Phrase
+,nha may san xuat,Negative Phrase
+,xuat khau,Negative Phrase
+,ban si,Negative Phrase
+,nhap khau trung quoc,Negative Phrase
+,ha noi,Negative Phrase
+,ho chi minh,Negative Phrase
+,sai gon,Negative Phrase
+,da nang,Negative Phrase
+,binh duong,Negative Phrase
+,dong nai,Negative Phrase
+,hai phong,Negative Phrase
+,cua go,Negative Phrase
+,cua nhua,Negative Phrase
+,cua thep chong chay,Negative Phrase
+C1 - Sua chua,cua tu dong,Negative Phrase
+C1 - Sua chua,cua kinh lua,Negative Phrase
+,cua luoi chong muoi,Negative Phrase
+,cha gio,Negative Phrase
+,banh cuon,Negative Phrase
+,goi cuon,Negative Phrase
+,thue vay,Negative Phrase
+C1 - Sua chua,hưng thành phát,Negative Phrase
+C1 - Sua chua,hung thanh phat,Negative Phrase
+C1 - Sua chua,hungthanhphat,Negative Phrase

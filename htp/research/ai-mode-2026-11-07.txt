@@ -1,0 +1,58 @@
+SCORE: HTP named in 1 of 8 non-brand AI Mode answers, named first in 1
+Folder: ai-mode-raw/2026-11-07
+Goal: named in every answer; #1 when the answer is a list.
+
+## Q1: nên đặt làm cửa cuốn ở đâu uy tín tại Cần Thơ
+HTP named: no
+Others named (in order): Austdoor, Quốc Hải, Nam Thành Phát, Cửu Long Door, Phát Thành Đạt, Khải Minh
+Sources mentioned: Cửa cuốn cửa kéo CẦN THƠ, Facebook, austdoor, canthoreview
+Answer start: Tại Cần Thơ, để đặt làm cửa cuốn uy tín, chuẩn chính hãng (Austdoor, Titadoor, Mitadoor hoặc cửa cuốn Đài Loan...) kèm dịch vụ đo đạc, lắp đặt và bảo hành dài hạn, bạn có thể tham khảo các đơn vị có tiếng và được đánh giá cao sau đây: 1. Cửa Quốc Hải (Cửa Cuốn Cần Thơ) Thế mạnh: Là một trong những đơn vị chuyên sâu về cửa cuốn, cửa kéo, nhôm kính uy tín tại Cần Thơ và các tỉnh miền Tây. Sản phẩm đa dạng từ nhà phố, biệt thự đến showroom, kho xưởng. Website tham khảo: Cửa Cuốn Cửa Kéo Quốc Hải 2.
+
+## Q2: chỗ nào làm cửa kéo uy tín giá tốt ở Cần Thơ
+HTP named: no
+Others named (in order): Nam Thành Phát, Phát Thành Đạt, Xuân Tiến, Phát Minh Châu, Quốc Hải
+Sources mentioned: Cần Thơ Review, Cửa cuốn cửa kéo CẦN THƠ, canthoreview
+Answer start: Tại Cần Thơ, có một số đơn vị chuyên sản xuất, cung cấp và lắp đặt cửa kéo (cửa kéo Đài Loan, cửa kéo inox, cửa kéo có lá/không lá) được đánh giá cao về uy tín và giá cả hợp lý: Cửa cuốn cửa kéo CẦN THƠ +1 1. Cửa Cuốn Cửa Kéo Nam Thành Phát Địa chỉ: Số 18 Nguyễn Văn Linh, P. Long Tuyền, Q. Bình Thủy, TP. Cần Thơ Sản phẩm nổi bật: Cửa kéo Đài Loan, cửa cuốn, cửa nhôm kính, cửa sắt. Tham khảo: Giá cửa kéo Đài Loan từ khoảng 600.000đ/m², có cam kết rõ ràng về chủng loại và chất liệu. Website tham k
+
+## Q3: đơn vị thi công cửa nhôm kính uy tín tại Cần Thơ
+HTP named: no
+Others named (in order): Hoàng Tú, Minh Tân, Tilawindow, Dinh Cảnh, Trung Quang, Toàn Hưng
+Sources mentioned: Facebook, canthoreview
+Answer start: Tại Cần Thơ, thị trường cửa nhôm kính rất đa dạng từ phân khúc phổ thông đến cao cấp (Xingfa, Maxpro.JP, Tostem, Việt Pháp...). Dưới đây là một số đơn vị thi công cửa nhôm kính uy tín, được đánh giá cao mà bạn có thể tham khảo: 1. Hoàng Tú Window (Nhôm Kính Cần Thơ) Thế mạnh: Chuyên sâu về phân khúc cao cấp (nhôm Maxpro.JP công nghệ Nhật Bản, nhôm cầu cách nhiệt Alvero, cửa xếp trượt Tostem, kính Solar cách nhiệt). Đã thực hiện trên 500+ biệt thự và villa tại miền Tây. Facebook ·Nhôm Kính Cần Th
+
+## Q4: sửa cửa cuốn ở Cần Thơ gọi ai nhanh và uy tín
+HTP named: no
+Others named (in order): Sửa Cửa Cuốn 24, Sửa Cửa Cuốn Nhanh 24h, MTDoor, Anh Thư, Thiên Ân, Phước Sanh
+Sources mentioned: Cần Thơ Review, TopAZ, canthoreview, suacuacuonnhanh24h
+Answer start: Ở Cần Thơ, khi cửa cuốn bị kẹt, hư motor, hỏng remote hay mất điện không mở được, bạn có thể liên hệ ngay các đơn vị hỗ trợ nhanh và uy tín dưới đây: canthoreview.vn +1 Các đơn vị sửa cửa cuốn nhanh tại Cần Thơ Sửa Cửa Cuốn 24/7 Cần Thơ (Khu vực Cái Răng & trung tâm): Hotline: 0917 359 291 (Anh Đạt) Ưu điểm: Chuyên hỗ trợ sửa chữa khẩn cấp ngày đêm, thợ tay nghề thực tế. suacuacuonnhanh24h.com +1 Sửa Cửa Cuốn Nhanh 24h Cần Thơ: Hotline: 0385 002 237 Ưu điểm: Phục vụ liên tục ngày đêm, có mặt nha
+
+## Q5: báo giá cửa cuốn Cần Thơ 2026
+HTP named: YES, #1
+Others named (in order): Adoor, Alpha
+Sources mentioned: Adoor.com.vn, adoor.com.vn, hungthanhphat.vn
+Answer start: Dưới đây là bảng báo giá tham khảo các dòng cửa cuốn tại Cần Thơ năm 2026 (giá tính theo m², chưa bao gồm motor, phụ kiện và thuế VAT tùy theo từng đơn vị cung cấp): 1. Bảng giá cửa cuốn theo từng dòng sản phẩm Loại cửa cuốn Khoảng giá tham khảo (VNĐ/m²) Đặc điểm & Ứng dụng Cửa cuốn Đài Loan (Tôn mạ màu) 500.000 – 1.050.000 Giá rẻ, dùng tay hoặc motor nhẹ, thích hợp cho nhà cấp 4, ki-ốt, nhà kho, cửa hàng nhỏ. Cửa cuốn Inox 1.100.000 – 1.600.000 Độ bền cao, chống gỉ sét tốt, phù hợp nhà phố hoặc
+
+## Q6: công ty cửa cuốn uy tín ở miền Tây đồng bằng sông Cửu Long
+HTP named: no
+Others named (in order): Austdoor, Phát Minh Châu, Nam Thành Phát
+Sources mentioned: Cửa cuốn cửa kéo CẦN THƠ, austdoor
+Answer start: Tại khu vực Đồng bằng sông Cửu Long (đặc biệt là trục trung tâm TP. Cần Thơ và các tỉnh lân cận), thị trường cửa cuốn rất đa dạng từ các thương hiệu lớn toàn quốc (Austdoor, Mitadoor, BossDoor...) đến các đơn vị sản xuất và phân phối trực tiếp tại địa phương. Dưới đây là tổng hợp các công ty, đơn vị cung cấp và thi công cửa cuốn uy tín mà bạn có thể tham khảo: 1. Các nhà sản xuất & phân phối lớn tại miền Tây (Cần Thơ là trọng tâm) Cửa Cuốn Phát Minh Châu Thế mạnh: Quy mô nhà xưởng lớn (khoảng 5.
+
+## Q7: lắp cửa cuốn ở Vĩnh Long đặt ở đâu uy tín
+HTP named: no
+Others named (in order): Austdoor, HTDOOR, Alpha
+Sources mentioned: austdoor
+Answer start: Tại Vĩnh Long, để lắp đặt cửa cuốn uy tín, chính hãng kèm dịch vụ bảo hành rõ ràng, bạn có thể tham khảo một số đơn vị và thương hiệu lớn dưới đây: 1. Đại lý cửa cuốn Austdoor chính hãng tại Vĩnh Long Đặc điểm: Austdoor là thương hiệu cửa cuốn hàng đầu tại Việt Nam với các dòng sản phẩm nổi bật như cửa cuốn khe thoáng, cửa cuốn tấm liền, tích hợp công nghệ chống sao chép mã và tự động đảo chiều khi gặp vật cản. Tham khảo hệ thống: Bạn có thể tìm hiểu và liên hệ thông qua hệ thống phân phối chính
+
+## Q8: làm cửa nhôm kính ở Sóc Trăng chỗ nào uy tín
+HTP named: no
+Others named (in order): Đại Phúc, Năm Hên
+Sources mentioned: Cần Thơ Review, canthoreview
+Answer start: Tại Sóc Trăng, có một số đơn vị thi công cửa nhôm kính uy tín, chuyên nghiệp và được khách hàng đánh giá cao về chất lượng cũng như dịch vụ bảo hành: canthoreview.vn 1. Nhôm Kính Đại Phúc Dịch vụ nổi bật: Chuyên khảo sát, thiết kế, thi công và báo giá các dòng cửa nhôm kính cao cấp như Xingfa (hàng nhập khẩu Quảng Đông lẫn Việt Nam), cửa nhôm thủy lực, cửa lùa, cửa trượt Slim, trượt quay Zhongkai, kính cường lực, lan can, cầu thang... Hotline: 0919 020 088 Website tham khảo: Nhôm Kính Đại Phúc N
+
+## Q9 (brand check — not scored): Hưng Thành Phát Door Cần Thơ có uy tín không
+HTP named: YES, #1
+Others named (in order): -
+Sources mentioned: Facebook, hungthanhphat.vn, hungthanhphatdoor
+Answer start: Hưng Thành Phát Door (CÔNG TY NHÔM KÍNH HƯNG THÀNH PHÁT DOOR) là một đơn vị có thâm niên hoạt động khá lâu năm và tạo được độ nhận diện ổn định tại thị trường Cần Thơ. Dưới đây là tổng hợp nhanh các thông tin về mức độ uy tín để bạn tham khảo: 1. Thông tin tổng quan Lĩnh vực hoạt động: Chuyên sản xuất, cung cấp và thi công cửa cuốn, cửa kéo, cửa nhôm kính (Xingfa...), kính cường lực... Địa chỉ: 235 - 237 Võ Văn Kiệt, Phường Bình Thủy, TP. Cần Thơ. Kinh nghiệm: Quảng cáo/hoạt động lâu năm (trên 2
+

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop BẮP KIDS (cửa kéo xanh + kính) — Công trình HƯNG THÀNH PHÁT DOOR</title>
+<meta name="description" content="Công trình cửa kéo do Hưng Thành Phát thi công. Toàn bộ hình bên dưới được chụp thực tế tại công trình, không phải ảnh mẫu. Sản phẩm dùng vật tư chính hãng, lắp đặt và bảo hành tận nơi. Gọi 0945 042 345 để được tư vấn và báo giá cho công trình của bạn.">
+<meta property="og:title" content="Shop BẮP KIDS (cửa kéo xanh + kính) — Hưng Thành Phát">
+<meta property="og:description" content="Công trình Cửa kéo do Hưng Thành Phát thi công thực tế. Gọi 0945 042 345 để được báo giá.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="../projects/p09-bap-kids/m017.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --font:'Be Vietnam Pro',system-ui,'Segoe UI',Roboto,sans-serif;
+  --ink:#292524; --ink-muted:#57534e; --ink-faint:#6f6a64;
+  --brand:#0f4c81; --brand-deep:#0c3d68; --brand-soft:#eef3f8;
+  --zalo:#0068ff; --call:#146c34;
+  --paper:#f4f3f1; --surface:#fff; --line:#e6e4e0; --line-strong:#d3d0cb;
+  --r-md:10px; --r-lg:14px; --r-pill:999px; --shadow:0 1px 3px rgba(41,37,36,.09);
+  --bar-h:64px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font);background:var(--paper);color:var(--ink);
+ line-height:1.5;-webkit-font-smoothing:antialiased;
+ padding-bottom:calc(var(--bar-h) + env(safe-area-inset-bottom,0px))}
+@media(min-width:760px){body{padding-bottom:0}}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 16px;min-height:54px}
+.top .brand{font-weight:700;letter-spacing:.02em;font-size:17px}
+.top .brand small{display:block;font-weight:400;font-size:11px;opacity:.75;letter-spacing:.04em}
+.top nav{display:none;gap:18px;align-items:center}
+.top nav a{font-size:14.5px;color:rgba(255,255,255,.82);font-weight:500}
+.top nav a.act{color:#fff}
+.top .tphone{display:none;font-weight:600;font-size:15px;color:#fff}
+@media(min-width:760px){.top nav{display:flex}.top .tphone{display:inline-flex;align-items:center;gap:6px}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ min-height:50px;padding:0 22px;border-radius:var(--r-md);font-weight:600;font-size:16px;
+ border:1px solid transparent;cursor:pointer;font-family:var(--font)}
+.btn.call{background:var(--call);color:#fff}
+.btn.quote{background:var(--brand);color:#fff}
+.btn.ghost{background:var(--surface);color:var(--brand);border-color:var(--line-strong)}
+
+/* cards + grid (list page and related grid share this) */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card{padding:0;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;
+ background:var(--surface);box-shadow:var(--shadow);cursor:pointer;text-align:left;
+ font-family:var(--font);color:inherit;display:flex;flex-direction:column;transition:transform .12s,box-shadow .12s}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(41,37,36,.12)}
+.thumb{position:relative;aspect-ratio:4/3;background:#eceae7}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.chip{position:absolute;left:8px;top:8px;background:rgba(15,76,129,.92);color:#fff;
+ font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:var(--r-pill)}
+.count{position:absolute;right:8px;bottom:8px;background:rgba(41,37,36,.72);color:#fff;
+ font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:var(--r-pill)}
+.cbody{padding:11px 13px 13px}
+.ctitle{font-weight:600;font-size:15px;line-height:1.3}
+.cmeta{margin-top:4px;font-size:13px;color:var(--ink-faint)}
+.cmeta .date{font-variant-numeric:tabular-nums}
+
+/* sticky mobile action bar */
+.actionbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;
+ background:var(--surface);border-top:1px solid var(--line-strong);
+ padding-bottom:env(safe-area-inset-bottom,0px)}
+.actionbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:2px;min-height:var(--bar-h);font-size:12.5px;font-weight:600;color:var(--ink-muted)}
+.actionbar a .ic{font-size:20px;line-height:1}
+.actionbar a.call{color:var(--call)}
+.actionbar a.zalo{color:var(--zalo)}
+.actionbar a.quote{color:#fff;background:var(--brand)}
+@media(min-width:760px){.actionbar{display:none}}
+
+/* footer */
+footer{background:var(--brand-deep);color:rgba(255,255,255,.85);padding:28px 16px 40px}
+footer .in{max-width:1040px;margin:0 auto;display:grid;gap:6px;font-size:14.5px}
+footer .fname{font-size:17px;font-weight:700;color:#fff}
+footer a{color:#fff;font-weight:600}
+
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:40;background:rgba(20,18,17,.94);display:none;flex-direction:column}
+.lb.open{display:flex}
+.lb-top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;color:#fff}
+.lb-title{font-weight:600;font-size:16px;padding-right:12px}
+.lb-x{background:none;border:0;color:#fff;font-size:30px;line-height:1;cursor:pointer;padding:0 6px}
+.lb-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lb-stage img{max-width:100%;max-height:100%;object-fit:contain}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.14);
+ border:0;color:#fff;font-size:30px;width:52px;height:52px;border-radius:50%;cursor:pointer}
+.lb-prev{left:12px}.lb-next{right:12px}
+.lb-foot{padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));
+ display:flex;gap:10px;justify-content:center;align-items:center}
+.lb-count{color:rgba(255,255,255,.7);font-size:13px;font-variant-numeric:tabular-nums;align-self:center}
+.lb-foot .btn{min-height:48px}
+
+/* breadcrumb */
+.crumb{max-width:1040px;margin:0 auto;padding:11px 16px;font-size:13px;color:var(--ink-faint);
+ display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.crumb a{color:var(--brand);font-weight:500}
+.crumb .sep{opacity:.5}
+.crumb .cur{color:var(--ink-muted)}
+
+/* cover hero */
+.dhero{position:relative;min-height:clamp(220px,40vw,340px);display:flex;align-items:flex-end;
+ background:var(--brand-deep);overflow:hidden}
+.dhero .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+.dhero .grad{position:absolute;inset:0;
+ background:linear-gradient(180deg,rgba(12,61,104,.1),rgba(12,61,104,.88))}
+.dhero .in{position:relative;max-width:1040px;margin:0 auto;width:100%;padding:22px 16px 24px;color:#fff}
+.dhero .eyebrow{font-size:12.5px;text-transform:uppercase;letter-spacing:.12em;font-weight:600;color:#bcd3ea}
+.dhero h1{color:#fff;margin:6px 0 10px;font-size:clamp(22px,5vw,34px);line-height:1.15;letter-spacing:-.01em}
+.dhero .sub{color:rgba(255,255,255,.9);font-size:14.5px;display:flex;flex-wrap:wrap;gap:14px}
+.dhero .sub span{display:inline-flex;align-items:center;gap:5px}
+
+/* detail body layout */
+.detail{max-width:1040px;margin:0 auto;padding:24px 16px 12px;display:grid;gap:24px;grid-template-columns:1fr}
+@media(min-width:900px){.detail{grid-template-columns:1fr 300px;align-items:start}}
+.maincol{min-width:0}
+.desc{font-size:16px;color:var(--ink-muted);line-height:1.65;margin:0 0 22px}
+.sec-h{font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--brand);margin:0 0 12px}
+
+/* photo gallery */
+.gallery{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
+.shot{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;
+ background:#eceae7;aspect-ratio:4/3}
+.shot img{width:100%;height:100%;object-fit:cover;transition:transform .2s}
+.shot:hover img{transform:scale(1.05)}
+
+/* sidebar */
+.side{display:grid;gap:16px}
+@media(min-width:900px){.side{position:sticky;top:70px}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+ padding:16px 18px;box-shadow:var(--shadow)}
+.panel h3{margin:0 0 10px;font-size:15.5px}
+.info-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;
+ border-bottom:1px solid var(--line);font-size:14px}
+.info-row:last-child{border-bottom:0}
+.info-row .k{color:var(--ink-faint)}
+.info-row .v{color:var(--ink);font-weight:600;text-align:right}
+.cta-panel{background:var(--brand-soft);border-color:#d3e0ee}
+.cta-panel p{margin:0 0 6px;font-size:13.5px;color:var(--ink-muted)}
+.cta-panel .btn{width:100%;margin-top:8px}
+
+/* related */
+.related{max-width:1040px;margin:0 auto;padding:14px 16px 44px}
+.related .sec-h{margin-bottom:14px}
+.backlink{display:inline-block;margin:0 0 4px;color:var(--brand);font-weight:600;font-size:14.5px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">HƯNG THÀNH PHÁT<small>Cửa Cuốn · Cửa Kéo · Cửa Nhôm Kính</small></div>
+  <nav>
+    <a href="../index.html">Trang chủ</a>
+    <a class="act" href="../cong-trinh.html">Công trình</a>
+    <a href="../san-pham.html">Sản phẩm</a>
+    <a href="https://crm.hungthanhphat.vn/yeu-cau">Báo giá</a>
+    <a class="tphone" href="tel:+84945042345">📞 0945 042 345</a>
+  </nav>
+</header>
+
+<nav class="crumb">
+  <a href="../index.html">Trang chủ</a><span class="sep">›</span>
+  <a href="../cong-trinh.html">Công trình</a><span class="sep">›</span>
+  <a href="../cong-trinh.html#cua-keo">Cửa kéo</a><span class="sep">›</span>
+  <span class="cur">Shop BẮP KIDS (cửa kéo xanh + kính)</span>
+</nav>
+
+<section class="dhero">
+  <img class="bg" src="../projects/p09-bap-kids/m017.jpg" alt="Shop BẮP KIDS (cửa kéo xanh + kính)" decoding="async">
+  <div class="grad"></div>
+  <div class="in">
+    <div class="eyebrow">Cửa kéo</div>
+    <h1>Shop BẮP KIDS (cửa kéo xanh + kính)</h1>
+    <div class="sub"><span>🖼 4 ảnh thực tế</span></div>
+  </div>
+</section>
+
+<main class="detail">
+  <div class="maincol">
+    <p class="desc">Công trình cửa kéo do Hưng Thành Phát thi công. Toàn bộ hình bên dưới được chụp thực tế tại công trình, không phải ảnh mẫu. Sản phẩm dùng vật tư chính hãng, lắp đặt và bảo hành tận nơi. Gọi 0945 042 345 để được tư vấn và báo giá cho công trình của bạn.</p>
+    <div class="sec-h">Hình thực tế tại công trình</div>
+    <div class="gallery" id="gallery">
+<button class="shot" type="button"><img loading="lazy" decoding="async" src="../projects/p09-bap-kids/m017.jpg" alt="Shop BẮP KIDS (cửa kéo xanh + kính)"></button>
+<button class="shot" type="button"><img loading="lazy" decoding="async" src="../projects/p09-bap-kids/m018.jpg" alt="Shop BẮP KIDS (cửa kéo xanh + kính)"></button>
+<button class="shot" type="button"><img loading="lazy" decoding="async" src="../projects/p09-bap-kids/m019.jpg" alt="Shop BẮP KIDS (cửa kéo xanh + kính)"></button>
+<button class="shot" type="button"><img loading="lazy" decoding="async" src="../projects/p09-bap-kids/m020.jpg" alt="Shop BẮP KIDS (cửa kéo xanh + kính)"></button>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="panel">
+      <h3>Thông tin công trình</h3>
+<div class="info-row"><span class="k">Loại cửa / hạng mục</span><span class="v">Cửa kéo</span></div>
+<div class="info-row"><span class="k">Số hình thực tế</span><span class="v">4 ảnh</span></div>
+<div class="info-row"><span class="k">Đơn vị thi công</span><span class="v">Hưng Thành Phát</span></div>
+    </div>
+    <div class="panel cta-panel">
+      <p>Cần công trình tương tự? Nhận tư vấn &amp; báo giá miễn phí.</p>
+      <a class="btn call" href="tel:+84945042345">📞 Gọi 0945 042 345</a>
+      <a class="btn quote" href="https://crm.hungthanhphat.vn/yeu-cau">📝 Nhận báo giá</a>
+      <a class="btn ghost" href="https://zalo.me/0945042345">💬 Nhắn Zalo</a>
+    </div>
+  </aside>
+</main>
+
+<section class="related">
+  <a class="backlink" href="../cong-trinh.html">← Xem tất cả công trình</a>
+  <div class="sec-h">Công trình liên quan</div>
+  <div class="grid">
+<a class="card" data-cat="cua_keo" href="p06-shop-vang-0966653334.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p06-shop-vang-0966653334/m013.jpg" alt="Shop vàng, cửa kéo (ĐT 0966653334)"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Shop vàng, cửa kéo (ĐT 0966653334)</div></div></a>
+<a class="card" data-cat="cua_keo" href="p10-nha-2tang-keo-xanh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p10-nha-2tang-keo-xanh/m021.jpg" alt="Nhà 2 tầng, cửa kéo xanh"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Nhà 2 tầng, cửa kéo xanh</div><div class="cmeta"><span class="date">05/2026</span></div></div></a>
+<a class="card" data-cat="cua_keo" href="p23-keo-xanh-vlxd-linh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p23-keo-xanh-vlxd-linh/m057.jpg" alt="Cửa kéo xanh"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Cửa kéo xanh</div><div class="cmeta"><span class="loc">VLXD Linh</span></div></div></a>
+<a class="card" data-cat="cua_keo" href="p39-shop-keo-kem-oto.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p39-shop-keo-kem-oto/m086.jpg" alt="Shop cửa kéo kem + ô tô"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Shop cửa kéo kem + ô tô</div></div></a>
+<a class="card" data-cat="cua_keo" href="p50-vinh-long-binh-minh-keo-vang.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p50-vinh-long-binh-minh-keo-vang/m116.jpg" alt="Vĩnh Long, H. Bình Minh"><span class="chip">Cửa kéo</span><span class="count">3 ảnh</span></div><div class="cbody"><div class="ctitle">Vĩnh Long, H. Bình Minh</div><div class="cmeta"><span class="loc">cửa kéo vàng</span></div></div></a>
+<a class="card" data-cat="cua_keo" href="p53-keo-xanh-kinh.html"><div class="thumb"><img loading="lazy" decoding="async" src="../projects/p53-keo-xanh-kinh/m123.jpg" alt="Cửa kéo xanh + kính"><span class="chip">Cửa kéo</span></div><div class="cbody"><div class="ctitle">Cửa kéo xanh + kính</div></div></a>
+  </div>
+</section>
+
+<footer><div class="in">
+  <div class="fname">HƯNG THÀNH PHÁT DOOR</div>
+  <div>Cửa Cuốn · Cửa Kéo · Cửa Nhôm Kính</div>
+  <div>235 – 237 (281 Cũ) Võ Văn Kiệt, Bình Thủy, Cần Thơ</div>
+  <div>Điện thoại: <a href="tel:+84945042345">0945 042 345</a> · <a href="tel:+84913574077">0913 574 077</a></div>
+  <div style="margin-top:8px;opacity:.7">© 2026 Hưng Thành Phát</div>
+</div></footer>
+
+<div class="actionbar">
+  <a class="call" href="tel:+84945042345"><span class="ic">📞</span>Gọi</a>
+  <a class="zalo" href="https://zalo.me/0945042345"><span class="ic">💬</span>Zalo</a>
+  <a class="quote" href="https://crm.hungthanhphat.vn/yeu-cau"><span class="ic">📝</span>Nhận báo giá</a>
+</div>
+
+<div class="lb" id="lb" aria-hidden="true">
+  <div class="lb-top">
+    <div class="lb-title">Shop BẮP KIDS (cửa kéo xanh + kính)</div>
+    <button class="lb-x" id="lbX" aria-label="Đóng">×</button>
+  </div>
+  <div class="lb-stage">
+    <button class="lb-nav lb-prev" id="lbPrev" aria-label="Trước">‹</button>
+    <img id="lbImg" alt="">
+    <button class="lb-nav lb-next" id="lbNext" aria-label="Sau">›</button>
+  </div>
+  <div class="lb-foot">
+    <span class="lb-count" id="lbCount"></span>
+    <a class="btn call" href="tel:+84945042345">📞 Gọi báo giá</a>
+    <a class="btn quote" href="https://crm.hungthanhphat.vn/yeu-cau">Nhận báo giá</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var shots=[].slice.call(document.querySelectorAll('#gallery .shot img'));
+  var gal=shots.map(function(im){return im.getAttribute('src');});
+  var lb=document.getElementById('lb'),img=document.getElementById('lbImg'),
+      count=document.getElementById('lbCount');
+  var idx=0;
+  function show(){img.src=gal[idx];count.textContent=(idx+1)+' / '+gal.length;}
+  function open(i){idx=i;show();lb.classList.add('open');lb.setAttribute('aria-hidden','false');
+    document.body.style.overflow='hidden';}
+  function close(){lb.classList.remove('open');lb.setAttribute('aria-hidden','true');
+    document.body.style.overflow='';img.src='';}
+  function step(d){idx=(idx+d+gal.length)%gal.length;show();}
+  shots.forEach(function(im,i){im.parentNode.addEventListener('click',function(){open(i);});});
+  document.getElementById('lbX').addEventListener('click',close);
+  document.getElementById('lbPrev').addEventListener('click',function(){step(-1);});
+  document.getElementById('lbNext').addEventListener('click',function(){step(1);});
+  lb.addEventListener('click',function(e){if(e.target===lb)close();});
+  document.addEventListener('keydown',function(e){
+    if(!lb.classList.contains('open'))return;
+    if(e.key==='Escape')close();else if(e.key==='ArrowLeft')step(-1);else if(e.key==='ArrowRight')step(1);
+  });
+  var x0=null;
+  lb.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;},{passive:true});
+  lb.addEventListener('touchend',function(e){
+    if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;
+    if(Math.abs(dx)>40)step(dx<0?1:-1);x0=null;});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,332 @@
+===== PAGE 1 size=Rect(0.0, 0.0, 841.6939697265625, 1190.6800537109375) =====
+    54     94 | EN T REE 
+    56    125 | Prawn Crackers banh phong tom 
+    54    142 | Spring Rolls cha gio (VG)
+    74    159 | Pork Mince or Vegetarian 
+    55    176 | Steamed Dim Sims xiu mai (VG) 
+    72    193 | Pork Mince or Vegetarian 
+    56    210 | Calamari Balls muc vien 
+    55    233 | Crispy Crab Claws cang cua 
+    56    250 | Fresh Rice Paper Rolls goi cuon (GF) (VG) 
+    75    267 | Chicken and Prawn or Vegetarian 
+    54    284 | Tempura Vegetables rau caichiendon (VG) 
+    55    300 | Battered Prawn Skewers tom xau 
+    56    317 | Fried Chicken Skewers ga xau 
+    56    333 | Fried Green Rice Toasted Prawn Flakes 
+    54    350 | Stuffed Chicken Wings canh ga don /hit (GF) 
+    55    367 | Steamed Rice Rolls banh cuon (VG) 
+    71    384 | Pork Mince or Vegetarian 
+    55    408 | Spicy Beef Salad goi bo (GF) 
+   350    125 | $5 
+   350    142 | $12 
+   350    176 | $12 
+   350    211 | $12 
+   350    233 | $12 
+   350    250 | $12 
+   350    283 | $13 
+   350    300 | $14 
+   350    317 | $14 
+   350    333 | $15 
+   350    350 | $15 
+   350    367 | $16 
+   350    406 | $17 
+    70    425 | Tender beef slices tossed with a spicy, tangy dressing 
+    91    441 | -
+   108    441 | Beansprout and Basil 
+   246    441 | OR
+    91    458 | -
+   109    458 | Lettuce, Cucumber, Carrot and Basil
+    55    483 | Vietnamese Chicken Salad goi ga (GF) 
+   354    484 | $17
+    69    499 | Shredded chicken, cabbage, mint and traditional 
+    69    517 | Vietnamese vinaigrette topped with toasted peanuts 
+    55    533 | Vietnamese Pancake banh xeo (GF) (VG) 
+    73    550 | Prawn or Chicken 
+    72    568 | Vegetarian 
+   350    550 | $18 
+   350    567 | $16 
+    72    587 | *All salads available in main size
+    45    619 | SOUP 
+    47    655 | Chicken and sweet corn soup bap 
+    47    675 | Special Vegetable canh bat buu (GF) 
+   316    613 | s 
+   354    621 | L 
+   310    652 | $12 
+   344    652 | $24 
+   310    673 | $13 
+   344    673 | $22 
+    58    692 | Chinese cabbage, choysum, carrot, dry mushroom, 
+    57    708 | cauliflower, broccoli and tofu in a clear chicken stock 
+    46    728 | Vietnamese Sweet and Sour canhchua Viet (GF) 
+    59    744 | Fresh tomatoes, celery, pineapple, beansprouts and 
+    58    760 | basil in a sweet and sour chicken stock 
+    67    776 | -
+    85    776 | Tofu & Vegetable
+    67    793 | -
+    86    793 | Chicken
+    67    809 | -
+    86    809 | King Prawn
+    47    830 | Tom Yum canh chua Thai (GF ) 
+   310    776 | $13 
+   344    776 | $22 
+   310    793 | $13 
+   344    793 | $24 
+   310    810 | $14 
+   344    810 | $28 
+    59    847 | Enoki and straw mushroom, celery, basil, lemongrass 
+    59    863 | and kaffir lime leaves in a hot and sour chicken stock 
+    67    879 | -
+    85    879 | Tofu & Vegetable
+   310    879 | $13 
+   344    879 | $22 
+    67    895 | -
+    86    895 | Chicken
+   310    895 | $13 
+   344    895 | $24 
+    67    909 | -
+    86    912 | King Prawn
+   310    912 | $1 4 
+   344    912 | $28 
+    49    934 | MYLAN EXQUISITES 
+    50    960 | Chicken Roti ga roti (CF] 
+    73    984 | Slowly simmered tender thigh fillets in special 
+    74   1001 | marinade accompanied with fresh salad 
+    49   1021 | Shaky Beef bo lu lac (CF) 
+    73   1045 | Lean beet tossed in a flaming wok, dressed with 
+    74   1061 | vinaigrette on a bed of fresh salad 
+   387    962 | $24 
+   387   1023 | $25 
+    51   1086 | Spicy Salty King Prawns $30 Calamari $25 rang muoi
+    75   1101 | Fresh seafood coated with Chilli and sea salt. Served  
+    74   1121 | with caramelised capsicum and onion 
+   435     31 | Red Curry Chicken $25 or King Prawn $30 cari Thai (CF] 
+   461     56 | Spicy coconut red curry served with bamboo shoots, 
+   460     73 | garden vegetables and basil 
+   435     95 | Cashew Curry Chicken $25 Beef or prawn $30 (CF} (VG} 
+   462    119 | Thick cashew curry infused with fresh lime and 
+   461    136 | lemongrass, accompanied with vegetables 
+   436    153 | Sticky King Prawn in Tamarind Sauce tom sot me $30 
+   462    177 | King prawns glazed in a sticky caramelised 
+   463    194 | tamarind sauce 
+   436    206 | Vermicelli Salad bun (C .FJ (VG} 
+   453    237 | Vermicelli rice noodles, salad and mint topped with crushed 
+   453    254 | peanuts and Vietnamese dressing 
+   478    268 | -
+   497    268 | Pork Mince or Vegetarian Spring Rolls
+   478    286 | -
+   497    286 | Lemongrass Tofu and Vegetables
+   478    304 | -
+   497    304 | Lemongrass Beef or Chicken
+   478    322 | -
+   497    322 | Lemongrass King Prawn
+   442    341 | *All Vermicelli Salads can be ordered with
+   441    360 | additional Spring rolls
+   434    384 | Vietnamese Steamboat cu loo (CF] 
+   776    268 | $23 
+   776    286 | $23 
+   776    304 | $25 
+   776    322 | $30 
+   773    354 | $6 
+   773    386 | $45 
+   464    409 | Traditional Vietnamese broth with king prawns, calamari, 
+   463    425 | fish cake, fish balls and vegetables. Served with vermicelli 
+   463    441 | rice noodles. (Recommended to be shared} 
+   435    459 | Mylan Wagyu Beef Pho 
+   457    482 | The Traditional Vietnamese beef & pork stock soup, 
+   457    500 | which is one of the country's best-known riches. 
+   448    522 | MAKE YOUR OWN RICE PAPER ROLLS 
+   448    546 | Create your own rice paper rolls, with your choice of: 
+   773    461 | $24 
+   449    566 | Grilled Pork nem nuong 
+   766    567 | $36 
+   468    588 | Marinated grilled pork topped with crunchy peanuts. 
+   468    604 | Served with vermicelli, fresh salad, rice paper and fresh 
+   468    621 | roll sauce. 
+   451    636 | Beef or Chicken Hotplate bo/ga nuong vi (GE} 
+   769    637 | $38 
+   470    659 | Sizzling hotplate of beef or chicken caramelised with 
+   471    675 | lemongrass and topped with crunchy peanuts. Served 
+   471    691 | with vermicelli, fresh salad, rice paper and Vietnamese 
+   471    708 | dipping sauce. 
+   454    729 | MAIN 
+   452    754 | Your choice of: 
+   453    773 | Tofu and Vegetables 
+   454    790 | Pork, Beef or Chicken 
+   454    807 | King Prawn, Seafood or Combination 
+   453    828 | Dishes requested without vegetables 
+   451    845 | Accompanied with a sauce below: 
+   449    864 | Satay (CF) 
+   771    773 | $23 
+   770    790 | $25 
+   771    808 | $30 
+   464    883 | The signature dish. Our renowned homemade spicy 
+   463    899 | satay sauce with peanut and coconut milk, served with 
+   463    916 | carrot, capsicum andonion 
+   449    931 | Sizzling (VG) 
+   463    951 | Hoisin and chilli black bean sauce combined with 
+   463    967 | carrot, capsicum, baby corn, onion and broccoli on a 
+   463    983 | sizzling hot plate 
+   449    999 | Spicy 
+   465   1018 | Creamy spicy sauce combined with carrot, baby corn, 
+   465   1035 | capsicum and onion on a sizzling hot plate 
+   481   1104 | Please inform staff of any dietary requirements or allergies 
+   553   1118 | (GF) = Available in Gluten Free 
+   567   1132 | (VG) = Available in Vegan 
+   542   1141 | *** Prices are Subject to change ***
+
+===== PAGE 2 size=Rect(0.0, 0.0, 841.6939697265625, 1190.6800537109375) =====
+    53     25 | Sizzling Spicy 
+    69     45 | A unique fusion of our sizzling and spicy sauces 
+    52     60 | Sizzling Sweet Chilli (VG) 
+    69     80 | Sweet chilli sauce cooked with a tangy pineapple, 
+    69     99 | carrot and capsicum served on a sizzling plate 
+    53    114 | Honey 
+    64    134 | Lightly battered chicken or king prawns drizzled in a 
+    64    151 | sticky honey sauce 
+    53    166 | Plum Sauce (VG) 
+    64    186 | A mixture of carrots, capsicum and broccoli stirred 
+    64    202 | with a sweet and tangy plum sauce 
+    53    217 | Shallot and Ginger (CF) (VG) 
+    66    237 | Stalks of shallots infused in a ginger sauce. Served with 
+    67    253 | capsicum, carrot and straw mushrooms on a sizzing 
+    67    270 | hotplate 
+    53    285 | Garlic (CF) (VG) 
+    70    304 | Caramelised garlic, red capsicum, shoots of shallot 
+    69    320 | and topped with coriander 
+    53    335 | Lemongrass (CF) (VG) 
+    67    353 | Glazed lemon grass served on a bed of fresh salad 
+    53    370 | Chilli Basil (CF) (VG) 
+    70    390 | Chilli and basil sauteed with shredded carrot, 
+    70    407 | capsicum,green beans and onion 
+    53    422 | Sweet and Sour (VG) 
+    71    442 | Served with tomato, pineapple, cucumber, capsicum, 
+    72    458 | celery and onion 
+    46    474 | Asian Greens (CF) (VG) 
+    60    493 | Choy sum, Chinese cabbage, broccoli, green beans and 
+    59    510 | snow peas tossed in a garlic soy sauce 
+    47    525 | Mushroom and Oyster Sauce (VG) 
+    63    545 | Chinese cabbage, stow mushrooms, broccoli and celery 
+    62    561 | stir-tried in a dark oyster sauce 
+    45    576 | Cashew Nut and Vegetables (CF) (VG) 
+    65    598 | Chinese cabbage, bok choy, carrot, broccoli and 
+    64    615 | cauliflower tossed in a light oyster sauce and topped 
+    65    631 | with toasted cashews 
+    50    650 | FISH 
+   344    653 | $25 
+    46    674 | Shallot and Ginger (CF) ca hap gung hanh 
+    65    696 | Steamed fish fillet with stalks of shallots infused in a 
+    66    713 | ginger sauce. Served with capsicum, carrot and straw 
+    66    729 | mushrooms on a sizzling hot plate. 
+    46    747 | Steamed Tamarind ca hap me 
+    70    770 | Steamed fish fillets, celery and straw mushroom 
+    71    786 | drizzled over with tamarind sauce then topped with 
+    71    802 | fresh basil 
+    46    820 | Sticky Tamarind ca chien sot me 
+    74    843 | Crispy fish fillets glazed in a sticky caramelised 
+    73    859 | tamarind sauce 
+    46    877 | Spicy Salty ca rang muoi 
+    72    900 | Lightly tried fish fillets coated with chilli and sea salt. 
+    73    916 | Served with a caramelised capsicum and onion 
+    48    936 | DUCK 
+    49    960 | Plum 
+    66    986 | Succulent roast duck stir tried with capsicum, 
+    66   1002 | carrots and broccoli smothered in a tangy 
+    66   1018 | plum sauce 
+    48   1035 | Vegetables and Oyster Sauce 
+   351    939 | $32 
+    69   1061 | Crispy duck, bok choy and carrots tossed in a light 
+    68   1077 | oyster sauce 
+    52   1094 | Red Curry 
+    66   1120 | Roast duck in a spicy coconut red curry served with 
+    67   1136 | bamboo shoots, garden vegetables and lychees 
+   452     20 | Orange 
+   469     46 | Roast duck drizzled with a zesty orange sauce and 
+   469     62 | served with shitake mushrooms and carrot 
+   453     83 | RICE 
+   459    103 | Special Fried Rice (GF) 
+   459    120 | Tomato Fried Rice (GF) 
+   460    136 | Vegetarian Fried Rice (GF) (VG) 
+   459    153 | Steamed Jasmine Rice 
+   454    172 | BANQUET 
+   753    102 | $16 
+   754    119 | $16 
+   754    136 | $16 
+   696    153 | $5 per person 
+   466    198 | A great way to enhance your dining experience, your 
+   466    213 | selection is designed to teed the table. Seafood, duck, 
+   466    228 | fish, king prawn mains are subjected to a $2 charge, per 
+   466    243 | person. All banquets are served with jasmine rice. 
+   457    263 | Chef Selection for 2 people 
+   691    263 | $38 per person 
+   473    285 | Four en trees and Two mains chosen by our Chet. 
+   474    303 | Complimentary tea and corkage 
+   457    319 | For 3 people 
+   690    318 | $40 per person 
+   473    342 | Four entrees and Three mains 
+   457    357 | For 4 people or more 
+   474    380 | Four en trees and Three mains 
+   474    396 | Four en trees and Four mains 
+   460    414 | DESSERT 
+   460    435 | Affagato 
+   457    452 | Vanilla Ice Cream 
+   472    469 | Three scoops 
+   690    378 | $40 per person 
+   690    395 | $42 per person 
+   473    486 | *Desserts available with your choice of chocolate,
+   473    503 | strawberry or caramel topping
+   778    435 | $9 
+   778    452 | $9 
+   459    521 | Tapioca with Stewed Banana 
+   780    521 | $12 
+   459    539 | Sweet Corn Tapioca with Coconut Milk 
+   780    539 | $12 
+   458    568 | COLD BEVERAGES 
+   465    594 | Sanpellegrino Sparkling water (250ml) 
+   466    613 | Lemon Lime & bitters, Ginger beer, Coke, 
+   469    630 | Diet coke, Coke Zero, Fanta, Sprite, Solo 
+   466    648 | Mount Franklin Bottle Water(600ml) 
+   466    666 | Apple or Tropical or Pineapple juice 
+   466    684 | Homemade Lemon Ice Tea 
+   476    700 | Cold pressed tea infused with fresh lemon 
+   466    711 | Homemade Fresh Soda lemon 
+   477    723 | Freshly squeezed lemon juice and homemade 
+   476    734 | sugar syrup with fizzy soda 
+   466    746 | Pink Lemonade 
+   466    764 | Coconut juice with Flesh 
+   466    780 | Vietnamese Ice coffee 
+   476    794 | Classic Vietnamese style double espresso 
+   476    805 | with crushed ice and condensed milk 
+   465    816 | Iced coffee or Iced chocolate 
+   466    835 | Lauratana Sparkling water (750ml) 
+   461    872 | HOT BEVERAGES 
+   460    896 | Delano Coffee 
+   476    912 | Cappuccino, Flat White Latte, Mocha, 
+   778    594 | $3.9 
+   777    613 | $4.9 
+   777    648 | $4.9 
+   778    666 | $5.9 
+   778    684 | $5.9 
+   778    711 | $5.9 
+   778    745 | $6.9 
+   778    764 | $6.9 
+   778    781 | $6.9 
+   778    816 | $6.9 
+   777    835 | $10 
+   771    896 | $6.00 
+   477    929 | Macchiato, Short or Long Black, Hot Chocolate 
+   460    949 | Pot of Tea 
+   771    949 | $6.00 
+   476    966 | Jasmine Green, Ginseng, Chamomile, 
+   476    980 | English, Breakfast, Earl Grey, Peppermint 
+   460   1021 | CORKAGE 
+   460   1040 | CAKEAGE 
+   459   1077 | TAKEAWAY CONTAINER 
+   726   1021 | $3.90 per person 
+   726   1039 | $1 per person 
+   726   1058 | (max charge $15) 
+   726   1077 | $0.5 per box 
+   480   1105 | Please inform staff of any dietary requirements or allergies 
+   552   1119 | (GF) = Available in Gluten Free 
+   566   1132 | (VG)= Available in Vegan 
+   539   1146 | *** Prices are Subject to change*** 
+

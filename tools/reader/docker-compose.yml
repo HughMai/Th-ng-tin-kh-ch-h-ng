@@ -1,0 +1,26 @@
+# Reader — app service only. Same pattern as htp-crm: joins the external
+# `caddy_shared` network and the speed-to-lead Caddyfile has a site block:
+#
+#   reader.187-77-133-39.sslip.io {
+#       reverse_proxy reader-app:8000
+#   }
+
+services:
+  app:
+    build: .
+    container_name: reader-app
+    restart: unless-stopped
+    env_file: .env            # READER_PASSWORD
+    # 1-core box: voice generation is CPU-heavy, so speed-to-lead calls and the CRM win when both are busy.
+    cpu_shares: 128
+    volumes:
+      - ./library:/app/library
+      - ./models:/app/models
+    expose:
+      - "8000"
+    networks:
+      - caddy_shared
+
+networks:
+  caddy_shared:
+    external: true
