@@ -271,13 +271,23 @@ _TABS = [
 ]
 
 
+_SIDEBAR_TABS = [
+    ("/", "Hôm nay"),
+    ("/leads", "Leads"),
+    ("/bao-gia", "Báo giá"),
+    ("/khach", "Khách"),
+    ("/don-hang", "Đơn hàng"),
+    ("/cong-no", "Công nợ"),
+    ("/bao-cao", "Báo cáo"),
+    ("/admin/calibration", "Hiệu chuẩn"),
+]
+
+
 def _sidebar_html(active: str) -> str:
-    """Desktop-only GHL-style nav rail (hidden <900px via CSS). Reads the same
-    _TABS data as the bottom nav below, without touching the bottom nav's own
-    tested rendering loop."""
+    """Desktop-only GHL-style nav rail (hidden <900px via CSS)."""
     links = "".join(
         f'<a href="{href}" class="{"on" if href == active else ""}">{label}</a>'
-        for href, label in _TABS
+        for href, label in _SIDEBAR_TABS
     )
     return f'<nav class="sidebar"><div class="brand">HTP</div>{links}</nav>'
 
@@ -789,7 +799,7 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
 
 # ---------------------------------------------------------------- customers
 
-def customers_page(rows: list, q: str = "", loai: str = "") -> str:
+def customers_page(rows: list, q: str = "", loai: str = "", open_uncalled_count: int = 0) -> str:
     """One list, everyone on it. The lead/khách-chính split only ever hid rows
     the family had typed in themselves — they think in "khách", not pipeline
     stages, so the page no longer filters by stage at all."""
@@ -817,7 +827,21 @@ def customers_page(rows: list, q: str = "", loai: str = "") -> str:
         '<div class="empty">Chưa tìm thấy khách nào.</div>' if q
         else '<div class="empty">Chưa có khách nào — bấm "Khách hàng mới" để thêm.</div>'
     )
+    banner = ""
+    if open_uncalled_count > 0:
+        banner = f"""
+<div class="card mb-3" style="background:#fce8e6; border-left:4px solid #c5221f; padding:14px 18px; margin-bottom:16px;">
+  <div class="row between" style="align-items:center;">
+    <div>
+      <div style="font-weight:700; color:#c5221f; font-size:16px;">🚨 Đang có <strong>{open_uncalled_count}</strong> khách mới chờ gọi ngay!</div>
+      <div class="sub mt-1" style="color:#555;">Cam kết gọi lại trong 5 phút. Sau 15 phút chưa gọi hệ thống sẽ báo động Telegram.</div>
+    </div>
+    <a href="/leads" class="btn" style="background:#c5221f; color:#fff; font-weight:700; text-decoration:none; white-space:nowrap; padding:8px 14px;">Vào xử lý ngay &rarr;</a>
+  </div>
+</div>"""
+
     return f"""
+{banner}
 <form class="search" method="get" action="/khach">
   <input id="khach-q" name="q" value="{esc(q)}" placeholder="Tìm tên, SĐT hoặc địa chỉ…" autocomplete="off">
   <input type="hidden" name="loai" value="{esc(loai)}"><button>Tìm</button>
@@ -1545,7 +1569,8 @@ def _customer_quote_card(c: dict, q: dict) -> str:
 
 def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
                          balance: int, today: str, touches: list = None,
-                         phone_dups: list = None) -> str:
+                         phone_dups: list = None,
+                         copilot_draft: dict | None = None) -> str:
     qs = "".join(_customer_quote_card(c, q) for q in quotes)
     os_ = "".join(f"""
 <a href="/don-hang/{o["id"]}"><div class="card">
@@ -1557,6 +1582,84 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
 <div class="card"><div class="sub">{esc(r["note"])} — {fmt_date(r["due_date"])}</div>
 <div class="row">{_post_btn(f'/nhac/{r["id"]}/xong', "Xong", next_url=f'/khach/{c["id"]}')}</div></div>"""
         for r in reminders)
+
+    copilot_block = ""
+    if copilot_draft:
+        table_subtotal = fmt_vnd(copilot_draft.get("table_subtotal_vnd"))
+        table_vat = fmt_vnd(copilot_draft.get("table_vat_vnd"))
+        table_total = fmt_vnd(copilot_draft.get("table_total_vnd"))
+        ups_addon = fmt_vnd(copilot_draft.get("ups_addon_vnd")) if copilot_draft.get("ups_addon_vnd") else None
+        range_low = fmt_vnd(copilot_draft.get("range_low_vnd"))
+        range_high = fmt_vnd(copilot_draft.get("range_high_vnd"))
+        draft_text = esc(copilot_draft.get("draft_text") or "")
+        draft_id = copilot_draft.get("id")
+        actual_quoted = copilot_draft.get("actual_quoted_vnd")
+        is_calibrated = actual_quoted is not None
+
+        delta_info = ""
+        if is_calibrated:
+            delta_vnd = copilot_draft.get("price_delta_vnd") or 0
+            delta_pct = copilot_draft.get("price_delta_pct") or 0.0
+            sign = "+" if delta_vnd > 0 else ""
+            delta_info = f"""
+<div class="mt-2" style="background:#e6f4ea; padding:8px 12px; border-radius:6px; font-weight:600; color:#137333;">
+  ✓ Đã hiệu chuẩn: Ba chốt {fmt_vnd(actual_quoted)} (Lệch: {sign}{fmt_vnd(delta_vnd)} / {sign}{delta_pct:.1f}%)
+</div>"""
+
+        copilot_block = f"""
+<div class="card" style="border: 2px solid #0f4c81; background: #fafcff; margin-bottom: 16px;">
+  <div class="row between" style="align-items:center;">
+    <div style="font-weight:700; color:#0f4c81; font-size:16px;">🤖 Trợ lý Copilot Báo giá (Bảng giá chuẩn)</div>
+    <span class="badge" style="background:#e8f0fe; color:#0f4c81; font-weight:600; padding:2px 8px; border-radius:12px;">10% VAT BẬT</span>
+  </div>
+
+  <div class="sub mt-2" style="background:#fff; padding:10px; border-radius:6px; border:1px solid #e0e0e0;">
+    <div><strong>Bảng giá chuẩn (pricing.py):</strong></div>
+    <div>• Cửa: {table_subtotal}</div>
+    <div>• Thuế VAT 10%: {table_vat}</div>
+    <div>• Tổng bảng giá: <strong>{table_total}</strong></div>
+    {f"<div>• Bình lưu điện (UPS): {ups_addon}</div>" if ups_addon else ""}
+    <div class="mt-1" style="color:#0f4c81; font-size:15px;">• Khoảng giá đề xuất: <strong>{range_low} — {range_high}</strong></div>
+  </div>
+
+  <div class="mt-3">
+    <div class="sub strong">Tin nhắn đề xuất (gửi khách):</div>
+    <textarea id="copilot-draft-box" rows="5" readonly style="width:100%; font-family:monospace; font-size:14px; background:#f8f9fa; padding:8px; border-radius:6px; border:1px solid #ccc; margin-top:4px;">{draft_text}</textarea>
+    <button type="button" class="btn w-full mt-2" style="background:#0f4c81; color:#fff; font-weight:600;" onclick="navigator.clipboard.writeText(document.getElementById('copilot-draft-box').value); alert('Đã sao chép tin nhắn!');">📋 Sao chép tin nhắn</button>
+  </div>
+
+  <div class="sub mt-2" style="color:#b06000; font-size:13px; background:#fef7e0; padding:8px; border-radius:6px; border-left:3px solid #b06000;">
+    ⚠️ <strong>LƯU Ý KÊNH GỬI:</strong> Mẹ hoặc Ba gửi trực tiếp từ Zalo cá nhân/OA của cửa hàng. Tuyệt đối <strong>KHÔNG</strong> gửi báo giá số tiền vào nhóm Zalo chung.
+  </div>
+  {delta_info}
+
+  <details class="mt-3" {'open' if not is_calibrated else ''}>
+    <summary style="font-weight:600; cursor:pointer; color:#1a73e8;">📝 Ghi nhận giá thực tế Ba báo khách (Hiệu chuẩn bảng giá)</summary>
+    <form method="post" action="/api/leads/{c['id']}/quote-drafts/{draft_id}/log-actual" class="mt-2" style="background:#fff; padding:12px; border-radius:6px; border:1px solid #e0e0e0;">
+      <label>Số tiền thực tế Ba báo khách (VND):</label>
+      <input type="number" name="actual_quoted_vnd" required placeholder="VD: 17300000" value="{actual_quoted or ''}">
+      
+      <label class="mt-2" style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" name="edited_before_send" value="1" {'checked' if copilot_draft.get('edited_before_send') else ''}>
+        <span>Có sửa nội dung tin nhắn trước khi gửi</span>
+      </label>
+
+      <label class="mt-2">Lý do chênh lệch giá:</label>
+      <select name="discount_reason">
+        <option value="none">-- Chọn lý do chênh lệch --</option>
+        <option value="homeowner_haggle">Khách bớt / trả giá (Homeowner haggling)</option>
+        <option value="builder_tier">Giá thợ / Nhà thầu quen (Builder discount)</option>
+        <option value="rounding">Làm tròn số chẵn</option>
+        <option value="other">Lý do khác</option>
+      </select>
+
+      <label class="mt-2">Ghi chú của Ba:</label>
+      <input name="ba_notes" placeholder="VD: Khách quen chú Bảy giới thiệu" value="{esc(copilot_draft.get('ba_notes') or '')}">
+
+      <button type="submit" class="btn done w-full mt-3">Lưu giá thực tế & Hiệu chuẩn</button>
+    </form>
+  </details>
+</div>"""
 
     dup_banner = ""
     if phone_dups:
@@ -1615,6 +1718,7 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
   {contact_buttons(c["phone"], c.get("zalo_phone") or "", customer_id=c["id"])}
   <div class="row"><a class="btn done" href="/khach/{c["id"]}/sua">Sửa</a></div>
 </div>
+{copilot_block}
 {zalo_block}
 <details class="card"><summary>+ Nhắc lại (hẹn gọi sau)</summary>
   <form method="post" action="/khach/{c["id"]}/nhac">
@@ -3557,3 +3661,255 @@ def zalo_admin_page(connected: bool, configured: bool, unlinked: list,
         unlinked_html = '<h2>Tin nhắn Zalo chưa gắn khách</h2><div class="empty">Chưa có tin nhắn nào.</div>'
 
     return f"{status}{bot_html}{unlinked_html}"
+
+
+# ---------------------------------------------------------------- leads queue & copilot
+
+
+def leads_page(leads: list[dict], now_utc=None) -> str:
+    """Queue of active stage='lead' records showing age badges and callback actions."""
+    from datetime import datetime, timezone
+    if now_utc is None:
+        now_utc = datetime.now(timezone.utc)
+
+    uncalled_count = sum(1 for l in leads if not l.get("called_at"))
+    overdue_count = 0
+    cards = []
+
+    for l in leads:
+        lead_id = l["id"]
+        name = esc(l.get("name") or "Khách mới")
+        phone = l.get("phone") or ""
+        district = esc(l.get("district") or "")
+        note = esc(l.get("note") or "")
+        owner = esc(l.get("lead_owner") or "Hùng")
+        ack_at = l.get("acknowledged_at")
+        called_at = l.get("called_at")
+        photo_id = l.get("latest_photo_event_id")
+
+        # Age calculation
+        rec_str = l.get("lead_received_at")
+        mins = 0
+        if rec_str:
+            try:
+                rec_dt = datetime.fromisoformat(rec_str)
+                if rec_dt.tzinfo is None:
+                    rec_dt = rec_dt.replace(tzinfo=timezone.utc)
+                mins = max(0, int((now_utc - rec_dt).total_seconds() // 60))
+            except Exception:
+                mins = 0
+
+        if not called_at and mins >= 5:
+            overdue_count += 1
+
+        if mins < 5:
+            age_badge = f'<span class="badge" style="background:#e6f4ea; color:#137333; font-weight:700; padding:4px 10px; border-radius:12px;">⏱️ {mins}p trước (Trong hạn 5m)</span>'
+        elif mins < 15:
+            age_badge = f'<span class="badge" style="background:#fef7e0; color:#b06000; font-weight:700; padding:4px 10px; border-radius:12px;">⚠️ {mins}p trước (Quá 5m — Cần gọi!)</span>'
+        else:
+            age_badge = f'<span class="badge" style="background:#fce8e6; color:#c5221f; font-weight:800; padding:4px 10px; border-radius:12px; border:1px solid #c5221f;">🚨 {mins}p trước (LEO THANG TELEGRAM)</span>'
+
+        ack_badge = (
+            f'<span class="badge" style="background:#e8f0fe; color:#1a73e8; padding:3px 8px; border-radius:8px;">✓ Đã nhận: {owner}</span>'
+            if ack_at else
+            '<span class="badge" style="background:#f1f3f4; color:#5f6368; padding:3px 8px; border-radius:8px;">Chưa nhận</span>'
+        )
+
+        called_badge = (
+            f'<span class="badge" style="background:#e6f4ea; color:#137333; padding:3px 8px; border-radius:8px;">✓ Đã gọi</span>'
+            if called_at else
+            '<span class="badge" style="background:#fce8e6; color:#c5221f; font-weight:700; padding:3px 8px; border-radius:8px;">Chưa gọi</span>'
+        )
+
+        photo_html = ""
+        if photo_id:
+            photo_html = f"""
+<div class="mt-2">
+  <a href="/api/leads/media/{photo_id}" target="_blank">
+    <img src="/api/leads/media/{photo_id}" alt="Ảnh công trình" style="max-height:110px; border-radius:6px; border:1px solid #ddd; object-fit:cover;">
+  </a>
+</div>"""
+
+        ack_btn = ""
+        if not ack_at:
+            ack_btn = f"""
+<form method="post" action="/api/leads/{lead_id}/ack" style="display:inline;">
+  <button type="submit" class="btn" style="background:#1a73e8; color:#fff; font-weight:600;">Nhận lead</button>
+</form>"""
+
+        called_btn = ""
+        if not called_at:
+            called_btn = f"""
+<details style="display:inline-block; position:relative;">
+  <summary class="btn done" style="cursor:pointer; display:inline-block; font-weight:600;">✓ Báo đã gọi</summary>
+  <form method="post" action="/api/leads/{lead_id}/called" class="card" style="position:absolute; right:0; z-index:20; background:#fff; box-shadow:0 6px 18px rgba(0,0,0,0.2); width:280px; padding:12px;">
+    <div style="font-weight:700; font-size:14px; margin-bottom:6px;">Kết quả cuộc gọi:</div>
+    <select name="call_outcome" style="width:100%; margin-bottom:8px;">
+      <option value="survey_booked">Đã chốt lịch khảo sát</option>
+      <option value="quoted">Đã báo giá qua điện thoại</option>
+      <option value="call_back_later">Khách hẹn gọi lại sau</option>
+      <option value="no_answer">Không nghe máy / Bận</option>
+      <option value="other">Khác</option>
+    </select>
+    <input name="note" placeholder="Ghi chú nhanh..." style="width:100%; margin-bottom:8px;">
+    <button type="submit" class="btn done w-full">Lưu kết quả gọi</button>
+  </form>
+</details>"""
+
+        cards.append(f"""
+<div class="card" style="border-left:4px solid {'#137333' if called_at else ('#c5221f' if mins >= 15 else '#f2994a')};">
+  <div class="row between" style="align-items:flex-start;">
+    <div>
+      <div class="name" style="font-size:18px;">{name}</div>
+      <div class="sub" style="margin-top:2px;">
+        {f'Khu vực: <strong>{district}</strong> · ' if district else ''}Người phụ trách: <strong>{owner}</strong>
+      </div>
+    </div>
+    <div style="text-align:right;">{age_badge}</div>
+  </div>
+
+  <div class="row mt-2" style="gap:8px; align-items:center;">
+    {ack_badge}
+    {called_badge}
+  </div>
+
+  {f'<div class="sub mt-2" style="background:#f8f9fa; padding:10px; border-radius:6px; font-style:italic;">"{note}"</div>' if note else ''}
+  {photo_html}
+
+  <div class="row between mt-3" style="align-items:center; flex-wrap:wrap; gap:8px;">
+    <div>
+      {f'<a href="tel:{phone}" class="btn" style="background:#0f4c81; color:#fff; font-weight:700; font-size:15px; padding:8px 14px; text-decoration:none;">📞 Gọi {phone}</a>' if phone else ''}
+    </div>
+    <div class="row" style="gap:6px;">
+      {ack_btn}
+      {called_btn}
+      <a href="/khach/{lead_id}" class="btn" style="background:#f1f3f4; color:#333; text-decoration:none;">Chi tiết &rarr;</a>
+    </div>
+  </div>
+</div>""")
+
+    cards_html = "".join(cards) if cards else '<div class="empty">Hiện không có lead nào đang mở.</div>'
+
+    return f"""
+<div class="stat-row">
+  <div class="stat-card">
+    <div class="n">{len(leads)}</div>
+    <div class="lbl">Tổng lead đang mở</div>
+  </div>
+  <div class="stat-card">
+    <div class="n" style="color:{'#c5221f' if uncalled_count > 0 else '#137333'}">{uncalled_count}</div>
+    <div class="lbl">Chưa gọi điện</div>
+  </div>
+  <div class="stat-card">
+    <div class="n" style="color:{'#c5221f' if overdue_count > 0 else '#137333'}">{overdue_count}</div>
+    <div class="lbl">Quá hạn 5 phút</div>
+  </div>
+</div>
+<div class="cards-grid mt-3">
+  {cards_html}
+</div>"""
+
+
+def calibration_dashboard_page(stats: dict, recent_quotes: list[dict]) -> str:
+    """Analytics dashboard comparing pricing.py table prices against Ba's actual charged prices."""
+    total = stats.get("total", 0)
+    within_5 = stats.get("within_5_pct_rate", 0.0)
+    median_delta = stats.get("median_delta_pct_overall", 0.0)
+    by_product = stats.get("by_product", {})
+    streaks = stats.get("streaks", {})
+
+    cuacuon_streak = streaks.get("quote_cuacuon", 0)
+    cuakeo_streak = streaks.get("quote_cuakeo", 0)
+
+    cuacuon_badge = (
+        f'<span class="badge" style="background:#e6f4ea; color:#137333; font-weight:700;">{cuacuon_streak}/30 (Đủ điều kiện Auto-send)</span>'
+        if cuacuon_streak >= 30 else
+        f'<span class="badge" style="background:#fef7e0; color:#b06000;">{cuacuon_streak}/30 (Cần thêm {30 - cuacuon_streak} tin không sửa)</span>'
+    )
+
+    rows = []
+    for q in recent_quotes:
+        c_name = esc(q.get("customer_name") or "")
+        ptype = esc(q.get("product_type") or "cuacuon")
+        table_val = fmt_vnd(q.get("table_total_vnd"))
+        actual_val = fmt_vnd(q.get("actual_quoted_vnd"))
+        delta_val = fmt_vnd(q.get("price_delta_vnd"))
+        delta_pct = q.get("price_delta_pct") or 0.0
+        reason = esc(q.get("discount_reason") or "—")
+        sign = "+" if delta_pct > 0 else ""
+        date_str = fmt_date(q.get("sent_at") or q.get("created_at"))
+        rows.append(f"""
+<tr>
+  <td style="padding:8px;"><strong>{c_name}</strong><br><span class="sub">{ptype}</span></td>
+  <td style="padding:8px; text-align:right;">{table_val}</td>
+  <td style="padding:8px; text-align:right; font-weight:700;">{actual_val}</td>
+  <td style="padding:8px; text-align:right; color:{'#137333' if abs(delta_pct) <= 5 else '#c5221f'}; font-weight:600;">
+    {sign}{delta_pct:.1f}%<br><span class="sub">{delta_val}</span>
+  </td>
+  <td style="padding:8px;">{reason}</td>
+  <td style="padding:8px;" class="sub">{date_str}</td>
+</tr>""")
+
+    table_html = "".join(rows) if rows else '<tr><td colspan="6" class="empty" style="text-align:center; padding:16px;">Chưa có dữ liệu hiệu chuẩn nào.</td></tr>'
+
+    return f"""
+<div class="stat-row">
+  <div class="stat-card">
+    <div class="n">{total}</div>
+    <div class="lbl">Báo giá đã hiệu chuẩn</div>
+  </div>
+  <div class="stat-card">
+    <div class="n" style="color:{'#137333' if within_5 >= 70 else '#b06000'}">{within_5}%</div>
+    <div class="lbl">Khớp trong ±5%</div>
+  </div>
+  <div class="stat-card">
+    <div class="n">{median_delta:+.1f}%</div>
+    <div class="lbl">Lệch trung vị (Median Delta)</div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div style="font-weight:700; font-size:16px; margin-bottom:8px;">🚦 Cổng Kích Hoạt Tự Động Gửi (Auto-Send Gate)</div>
+  <div class="sub mb-2">Quy tắc: Chỉ kích hoạt tự động gửi cho loại cửa có <strong>30 tin nhắn liên tiếp</strong> gửi đi mà không cần Ba sửa nội dung.</div>
+  <div class="row between mt-2" style="padding:8px 12px; background:#f8f9fa; border-radius:6px;">
+    <div><strong>Cửa cuốn (quote_cuacuon):</strong></div>
+    <div>{cuacuon_badge}</div>
+  </div>
+  <div class="row between mt-2" style="padding:8px 12px; background:#f8f9fa; border-radius:6px;">
+    <div><strong>Cửa kéo (quote_cuakeo):</strong></div>
+    <div><span class="badge" style="background:#fef7e0; color:#b06000;">{cuakeo_streak}/30</span></div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div style="font-weight:700; font-size:16px; margin-bottom:8px;">📊 Phân Tích Lệch Giá Theo Sản Phẩm</div>
+  <div class="row mt-2" style="gap:16px;">
+    <div class="grow" style="background:#f8f9fa; padding:10px; border-radius:6px;">
+      <div class="sub">Cửa cuốn ({by_product.get('cuacuon', {}).get('count', 0)} đơn)</div>
+      <div style="font-size:18px; font-weight:700;">{by_product.get('cuacuon', {}).get('median_delta_pct', 0.0):+.1f}%</div>
+    </div>
+    <div class="grow" style="background:#f8f9fa; padding:10px; border-radius:6px;">
+      <div class="sub">Cửa kéo ({by_product.get('cuakeo', {}).get('count', 0)} đơn)</div>
+      <div style="font-size:18px; font-weight:700;">{by_product.get('cuakeo', {}).get('median_delta_pct', 0.0):+.1f}%</div>
+    </div>
+  </div>
+</div>
+
+<h2 class="mt-4">Lịch sử hiệu chuẩn gần đây</h2>
+<div class="card" style="overflow-x:auto;">
+  <table style="width:100%; border-collapse:collapse; font-size:14px;">
+    <thead>
+      <tr style="border-bottom:2px solid #eee; text-align:left;">
+        <th style="padding:8px;">Khách</th>
+        <th style="padding:8px; text-align:right;">Bảng giá</th>
+        <th style="padding:8px; text-align:right;">Ba chốt</th>
+        <th style="padding:8px; text-align:right;">Lệch</th>
+        <th style="padding:8px;">Lý do</th>
+        <th style="padding:8px;">Ngày</th>
+      </tr>
+    </thead>
+    <tbody>
+      {table_html}
+    </tbody>
+  </table>
+</div>"""

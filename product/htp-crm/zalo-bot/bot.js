@@ -140,19 +140,37 @@ async function crmGet(pathName) {
 
 // A customer who got the catalog replies to this account, which no one reads.
 // Forward the gist to the Khách hàng qua web group so a person answers from the
-// shop's own Zalo. No VND in group messages (locked decision): amounts are masked.
+// shop's own Zalo. Forward the actual photos instead of placeholder strings.
+// No VND in group messages (locked decision): amounts are masked.
 async function onDirectMessage(message) {
     if (message.isSelf || !GROUP_THREAD_ID || !api) return;
     const content = message.data.content;
-    const text = typeof content === "string" ? content : "[ảnh, tệp hoặc sticker]";
+    let photoUrl = null;
+    let text = "";
+
+    if (typeof content === "string") {
+        text = content;
+    } else if (content && typeof content === "object") {
+        photoUrl = content.href || content.url || content.thumbUrl || null;
+        text = content.description || content.title || (photoUrl ? "Khách gửi kèm ảnh công trình/cửa" : "Khách gửi tệp tin");
+    } else {
+        text = "Khách gửi tin nhắn trực tiếp";
+    }
+
     const masked = text
         .replace(/\d[\d.,]*\s*(?:triệu|tr|nghìn|ngàn|k|vnđ|vnd|đ|₫)(?!\p{L})/giu, "[số tiền]")
         .slice(0, 300);
     const who = message.data.dName || "Khách";
     state.lastEventAt = new Date().toISOString();
     try {
+        const msgPayload = {
+            msg: `💬 Khách nhắn vào Zalo của bot: ${who}\n"${masked}"\n→ Trả lời khách bằng Zalo của cửa hàng hoặc gọi lại.`
+        };
+        if (photoUrl) {
+            msgPayload.attachments = [photoUrl];
+        }
         await api.sendMessage(
-            { msg: `💬 Khách nhắn vào Zalo của bot: ${who}\n"${masked}"\n→ Trả lời khách bằng Zalo của cửa hàng hoặc gọi lại.` },
+            msgPayload,
             groupId("web"),
             ThreadType.Group
         );

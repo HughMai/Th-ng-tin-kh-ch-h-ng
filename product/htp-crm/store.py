@@ -372,11 +372,62 @@ def configure(db_path: str) -> None:
             "id IN (SELECT customer_id FROM quotes WHERE status='won') "
             "OR id IN (SELECT customer_id FROM orders))"
         )
+        # Lead SLA events timeline & photo storage
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS lead_events (
+                id               INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_id      INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+                event_type       TEXT NOT NULL,
+                actor            TEXT NOT NULL,
+                summary          TEXT,
+                media_local_path TEXT,
+                media_mime       TEXT,
+                payload_json     TEXT,
+                created_at       TEXT NOT NULL
+            )
+            """
+        )
+        db.execute("CREATE INDEX IF NOT EXISTS idx_lead_events_customer ON lead_events(customer_id, created_at DESC)")
+        # Quote drafts & calibration against Ba's actual charged prices
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS quote_drafts (
+                id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_id            INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+                source_event_id        INTEGER REFERENCES lead_events(id),
+                intent_key             TEXT NOT NULL,
+                product_type           TEXT,
+                extracted_specs_json   TEXT NOT NULL,
+                pricing_engine_version TEXT NOT NULL,
+                table_subtotal_vnd     INTEGER,
+                table_vat_vnd          INTEGER,
+                table_total_vnd        INTEGER,
+                ups_addon_vnd          INTEGER DEFAULT 0,
+                range_low_vnd          INTEGER,
+                range_high_vnd         INTEGER,
+                draft_text             TEXT NOT NULL,
+                status                 TEXT NOT NULL DEFAULT 'draft',
+                edited_before_send     INTEGER,
+                actual_quoted_vnd      INTEGER,
+                price_delta_vnd        INTEGER,
+                price_delta_pct        REAL,
+                discount_reason        TEXT,
+                ba_notes               TEXT,
+                created_at             TEXT NOT NULL,
+                sent_at                TEXT
+            )
+            """
+        )
+        db.execute("CREATE INDEX IF NOT EXISTS idx_quote_drafts_calibration ON quote_drafts(product_type, status, sent_at DESC)")
     # Outside configure()'s transaction — the snapshot helpers open their own
     # connections and would deadlock against an uncommitted write lock.
     _backfill_order_items()
     _backfill_order_deposits()
     _recompute_order_values_with_vat()
+
+
+init_db = configure
 
 
 def _backfill_order_deposits() -> None:
@@ -438,6 +489,16 @@ def _migrate_customers_columns(db: sqlite3.Connection) -> None:
         ("stage", "TEXT NOT NULL DEFAULT 'lead'"),  # lead (xin báo giá) -> customer (khách chính, on chốt)
         ("email", "TEXT"),               # completes the contact profile (name/phone/email/address)
         ("source_detail", "TEXT"),       # machine attribution for web leads (utm) — see attribution_from_utm
+        ("lead_owner", "TEXT DEFAULT 'shop_owner'"),
+        ("lead_status", "TEXT DEFAULT 'new'"),
+        ("district", "TEXT"),
+        ("lead_received_at", "TEXT"),
+        ("acknowledged_at", "TEXT"),
+        ("called_at", "TEXT"),
+        ("first_quoted_at", "TEXT"),
+        ("last_sla_alert_at", "TEXT"),
+        ("sla_alert_count", "INTEGER DEFAULT 0"),
+        ("escalated_tg_at", "TEXT"),
     ):
         if col not in existing:
             db.execute(f"ALTER TABLE customers ADD COLUMN {col} {coltype}")
@@ -2506,3 +2567,479 @@ def unlink_customer_zalo(customer_id: int) -> bool:
             (customer_id,),
         )
         return cur.rowcount > 0
+
+
+
+# -----------------------------------------------------------------------------
+# Lead SLA, Copilot & Calibration Helpers (Phase 1–3)
+# -----------------------------------------------------------------------------
+
+def get_conn(db_path: str | None = None) -> sqlite3.Connection:
+    """Return a standalone sqlite3 connection with WAL mode and row factory."""
+    target = db_path or _db_path
+    conn = sqlite3.connect(target, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA foreign_keys=ON;")
+    return conn
+
+
+def save_lead_media_bytes(media_dir, customer_id: int, msg_id: str, content: bytes, mime: str) -> Path:
+    """Persist raw lead image bytes to disk and return relative path."""
+    media_dir = Path(media_dir)
+    ext = "jpg" if "jpeg" in mime or "jpg" in mime else ("png" if "png" in mime else "webp")
+    folder = media_dir / str(customer_id)
+    folder.mkdir(parents=True, exist_ok=True)
+    file_path = folder / f"{msg_id}.{ext}"
+    file_path.write_bytes(content)
+    return Path(str(customer_id)) / f"{msg_id}.{ext}"
+
+
+def ingest_inbound_lead(
+    conn: sqlite3.Connection | None = None,
+    *,
+    phone: str,
+    name: str,
+    zalo_user_id: str | None = None,
+    district: str | None = None,
+    message_text: str = "",
+    media_local_path: str | None = None,
+    media_mime: str | None = None,
+    received_at: str | None = None,
+) -> int:
+    """Ingest a new or returning inbound lead into customers and lead_events."""
+    from datetime import datetime, timezone
+    now_str = received_at or datetime.now(timezone.utc).isoformat()
+    digits = normalize_phone(phone)
+    name_clean = " ".join(name.split())
+    name_search = strip_diacritics(name_clean)
+
+    def _exec(db: sqlite3.Connection) -> int:
+        existing = db.execute("SELECT id, lead_received_at FROM customers WHERE phone = ?", (digits,)).fetchone() if digits else None
+        if existing:
+            cid = existing["id"]
+            db.execute(
+                """
+                UPDATE customers
+                SET stage = 'lead',
+                    lead_status = 'new',
+                    lead_received_at = COALESCE(lead_received_at, ?),
+                    district = COALESCE(district, ?),
+                    zalo_user_id = COALESCE(zalo_user_id, ?),
+                    updated_at = datetime('now')
+                WHERE id = ?
+                """,
+                (now_str, district, zalo_user_id, cid),
+            )
+        else:
+            cur = db.execute(
+                """
+                INSERT INTO customers (
+                    name, name_search, phone, stage, lead_status,
+                    district, lead_owner, lead_received_at, zalo_user_id
+                ) VALUES (?, ?, ?, 'lead', 'new', ?, 'shop_owner', ?, ?)
+                """,
+                (name_clean, name_search, digits, district, now_str, zalo_user_id),
+            )
+            cid = cur.lastrowid
+
+        ev_type = "photo_received" if media_local_path else "inbound_msg"
+        db.execute(
+            """
+            INSERT INTO lead_events (
+                customer_id, event_type, actor, summary, media_local_path, media_mime, created_at
+            ) VALUES (?, ?, 'customer', ?, ?, ?, ?)
+            """,
+            (cid, ev_type, message_text or "[Ảnh]", media_local_path, media_mime, now_str),
+        )
+        db.commit()
+        return cid
+
+    if conn is not None:
+        return _exec(conn)
+    with _connect() as db:
+        return _exec(db)
+
+
+def list_open_leads(conn: sqlite3.Connection | None = None) -> list[dict]:
+    """Return all active stage='lead' records ordered by uncalled first, oldest first."""
+    query = """
+        SELECT c.*,
+               (SELECT id FROM lead_events WHERE customer_id = c.id AND media_local_path IS NOT NULL ORDER BY id DESC LIMIT 1) AS latest_photo_event_id,
+               (SELECT media_local_path FROM lead_events WHERE customer_id = c.id AND media_local_path IS NOT NULL ORDER BY id DESC LIMIT 1) AS latest_photo_path,
+               (SELECT id FROM quote_drafts WHERE customer_id = c.id ORDER BY id DESC LIMIT 1) AS latest_draft_id,
+               (SELECT status FROM quote_drafts WHERE customer_id = c.id ORDER BY id DESC LIMIT 1) AS latest_draft_status
+        FROM customers c
+        WHERE c.stage = 'lead' AND c.lead_status NOT IN ('closed', 'lost')
+        ORDER BY (c.called_at IS NOT NULL) ASC, c.lead_received_at ASC
+    """
+    if conn is not None:
+        return [dict(r) for r in conn.execute(query).fetchall()]
+    with _connect() as db:
+        return [dict(r) for r in db.execute(query).fetchall()]
+
+
+def acknowledge_lead(conn: sqlite3.Connection | None = None, customer_id: int = 0, actor: str = "shop_owner") -> bool:
+    """Mark lead as acknowledged, stopping repeated 5-minute alerts."""
+    from datetime import datetime, timezone
+    now_str = datetime.now(timezone.utc).isoformat()
+
+    def _exec(db: sqlite3.Connection) -> bool:
+        db.execute(
+            """
+            UPDATE customers
+            SET acknowledged_at = COALESCE(acknowledged_at, ?),
+                lead_status = CASE WHEN lead_status = 'new' THEN 'ack' ELSE lead_status END,
+                updated_at = datetime('now')
+            WHERE id = ?
+            """,
+            (now_str, customer_id),
+        )
+        db.execute(
+            "INSERT INTO lead_events (customer_id, event_type, actor, created_at) VALUES (?, 'ack', ?, ?)",
+            (customer_id, actor, now_str),
+        )
+        db.commit()
+        return True
+
+    if conn is not None:
+        return _exec(conn)
+    with _connect() as db:
+        return _exec(db)
+
+
+def mark_lead_called(
+    conn: sqlite3.Connection | None = None,
+    customer_id: int = 0,
+    actor: str = "shop_owner",
+    outcome: str = "answered",
+    survey_booked: bool = False,
+) -> bool:
+    """Record that lead was called, stopping 15-minute Hughie Telegram escalation."""
+    from datetime import datetime, timezone
+    now_str = datetime.now(timezone.utc).isoformat()
+    new_status = "survey_booked" if survey_booked else "called"
+
+    def _exec(db: sqlite3.Connection) -> bool:
+        db.execute(
+            """
+            UPDATE customers
+            SET called_at = COALESCE(called_at, ?),
+                acknowledged_at = COALESCE(acknowledged_at, ?),
+                lead_status = ?,
+                updated_at = datetime('now')
+            WHERE id = ?
+            """,
+            (now_str, now_str, new_status, customer_id),
+        )
+        db.execute(
+            "INSERT INTO lead_events (customer_id, event_type, actor, summary, created_at) VALUES (?, 'called', ?, ?, ?)",
+            (customer_id, actor, outcome, now_str),
+        )
+        db.commit()
+        return True
+
+    if conn is not None:
+        return _exec(conn)
+    with _connect() as db:
+        return _exec(db)
+
+
+def evaluate_sla_tick(conn: sqlite3.Connection | None = None, now_utc=None) -> list[dict]:
+    """Check open leads against 5m / 15m SLAs during active Vietnam hours (07:30–21:00)."""
+    from datetime import datetime, timezone
+    if now_utc is None:
+        now_utc = datetime.now(timezone.utc)
+    
+    vn_hour = (now_utc.hour + 7) % 24
+    vn_minute = now_utc.minute
+
+    # Active window: 07:30 to 21:00 VN time
+    is_active = (7 < vn_hour < 21) or (vn_hour == 7 and vn_minute >= 30)
+    if not is_active:
+        return []
+
+    actions = []
+
+    def _exec(db: sqlite3.Connection) -> list[dict]:
+        rows = db.execute(
+            """
+            SELECT id, name, phone, lead_owner, lead_received_at, acknowledged_at,
+                   called_at, last_sla_alert_at, sla_alert_count, escalated_tg_at
+            FROM customers
+            WHERE stage = 'lead'
+              AND called_at IS NULL
+              AND lead_received_at IS NOT NULL
+            """
+        ).fetchall()
+
+        for r in rows:
+            rec_dt = datetime.fromisoformat(r["lead_received_at"])
+            elapsed_min = (now_utc - rec_dt).total_seconds() / 60.0
+
+            # 1. 5-min repeat alert if un-acknowledged
+            if elapsed_min >= 5.0 and not r["acknowledged_at"]:
+                last_alert = datetime.fromisoformat(r["last_sla_alert_at"]) if r["last_sla_alert_at"] else None
+                if last_alert is None or (now_utc - last_alert).total_seconds() >= 290:
+                    actions.append({
+                        "type": "owner_alert",
+                        "customer_id": r["id"],
+                        "name": r["name"],
+                        "phone": r["phone"],
+                        "owner": r["lead_owner"],
+                        "wait_minutes": int(elapsed_min),
+                    })
+                    db.execute(
+                        "UPDATE customers SET last_sla_alert_at = ?, sla_alert_count = COALESCE(sla_alert_count, 0) + 1 WHERE id = ?",
+                        (now_utc.isoformat(), r["id"]),
+                    )
+
+            # 2. 15-min Hughie Telegram escalation if still uncalled
+            if elapsed_min >= 15.0 and not r["escalated_tg_at"]:
+                actions.append({
+                    "type": "hughie_telegram_escalation",
+                    "customer_id": r["id"],
+                    "name": r["name"],
+                    "phone": r["phone"],
+                    "owner": r["lead_owner"],
+                    "wait_minutes": int(elapsed_min),
+                    "acked": bool(r["acknowledged_at"]),
+                })
+                db.execute(
+                    "UPDATE customers SET escalated_tg_at = ? WHERE id = ?",
+                    (now_utc.isoformat(), r["id"]),
+                )
+
+        db.commit()
+        return actions
+
+    if conn is not None:
+        return _exec(conn)
+    with _connect() as db:
+        return _exec(db)
+
+
+def save_quote_draft(
+    conn: sqlite3.Connection | None = None,
+    *,
+    customer_id: int,
+    intent_key: str = "quote_cuacuon",
+    product_type: str = "cuacuon",
+    extracted_specs: dict | None = None,
+    pricing_engine_version: str = "v1",
+    table_subtotal_vnd: int = 0,
+    table_vat_vnd: int = 0,
+    table_total_vnd: int = 0,
+    ups_addon_vnd: int = 0,
+    range_low_vnd: int = 0,
+    range_high_vnd: int = 0,
+    draft_text: str = "",
+) -> int:
+    """Save a generated copilot quote draft."""
+    import json
+    from datetime import datetime, timezone
+    now_str = datetime.now(timezone.utc).isoformat()
+    specs_json = json.dumps(extracted_specs or {}, ensure_ascii=False)
+
+    def _exec(db: sqlite3.Connection) -> int:
+        cur = db.execute(
+            """
+            INSERT INTO quote_drafts (
+                customer_id, intent_key, product_type, extracted_specs_json,
+                pricing_engine_version, table_subtotal_vnd, table_vat_vnd,
+                table_total_vnd, ups_addon_vnd, range_low_vnd, range_high_vnd,
+                draft_text, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?)
+            """,
+            (
+                customer_id, intent_key, product_type, specs_json,
+                pricing_engine_version, table_subtotal_vnd, table_vat_vnd,
+                table_total_vnd, ups_addon_vnd, range_low_vnd, range_high_vnd,
+                draft_text, now_str,
+            ),
+        )
+        db.commit()
+        return cur.lastrowid
+
+    if conn is not None:
+        return _exec(conn)
+    with _connect() as db:
+        return _exec(db)
+
+
+def log_actual_quote(
+    conn: sqlite3.Connection | None = None,
+    *,
+    draft_id: int,
+    actual_quoted_vnd: int,
+    edited_before_send: bool = False,
+    discount_reason: str = "exact_match",
+    ba_notes: str = "",
+) -> bool:
+    """Log what Ba actually charged vs. the table price, computing the delta."""
+    from datetime import datetime, timezone
+    now_str = datetime.now(timezone.utc).isoformat()
+
+    def _exec(db: sqlite3.Connection) -> bool:
+        draft = db.execute("SELECT customer_id, table_total_vnd FROM quote_drafts WHERE id = ?", (draft_id,)).fetchone()
+        if not draft:
+            return False
+        table_total = draft["table_total_vnd"] or 1
+        delta_vnd = actual_quoted_vnd - table_total
+        delta_pct = round((delta_vnd * 100.0) / table_total, 2)
+        status = "sent_edited" if edited_before_send else "sent_unedited"
+
+        db.execute(
+            """
+            UPDATE quote_drafts
+            SET actual_quoted_vnd = ?,
+                price_delta_vnd = ?,
+                price_delta_pct = ?,
+                edited_before_send = ?,
+                status = ?,
+                discount_reason = ?,
+                ba_notes = ?,
+                sent_at = ?
+            WHERE id = ?
+            """,
+            (
+                actual_quoted_vnd, delta_vnd, delta_pct,
+                1 if edited_before_send else 0, status,
+                discount_reason, ba_notes, now_str, draft_id,
+            ),
+        )
+        db.execute(
+            "UPDATE customers SET first_quoted_at = COALESCE(first_quoted_at, ?), updated_at = datetime('now') WHERE id = ?",
+            (now_str, draft["customer_id"]),
+        )
+        db.commit()
+        return True
+
+    if conn is not None:
+        return _exec(conn)
+    with _connect() as db:
+        return _exec(db)
+
+
+def get_consecutive_unedited_streak(conn: sqlite3.Connection | None = None, intent_key: str = "quote_cuacuon") -> int:
+    """Count consecutive sent drafts without edits for an intent."""
+    query = """
+        SELECT edited_before_send
+        FROM quote_drafts
+        WHERE intent_key = ? AND status IN ('sent_unedited', 'sent_edited')
+        ORDER BY id DESC
+        LIMIT 50
+    """
+    def _calc(rows) -> int:
+        streak = 0
+        for r in rows:
+            if r["edited_before_send"] == 0:
+                streak += 1
+            else:
+                break
+        return streak
+
+    if conn is not None:
+        return _calc(conn.execute(query, (intent_key,)).fetchall())
+    with _connect() as db:
+        return _calc(db.execute(query, (intent_key,)).fetchall())
+
+
+def get_lead_event(event_id: int, conn: sqlite3.Connection | None = None) -> dict | None:
+    """Retrieve a single lead event by id."""
+    query = "SELECT * FROM lead_events WHERE id = ?"
+    if conn is not None:
+        row = conn.execute(query, (event_id,)).fetchone()
+        return dict(row) if row else None
+    with _connect() as db:
+        row = db.execute(query, (event_id,)).fetchone()
+        return dict(row) if row else None
+
+
+def get_latest_quote_draft(customer_id: int, conn: sqlite3.Connection | None = None) -> dict | None:
+    """Retrieve the most recent quote draft for a customer."""
+    query = "SELECT * FROM quote_drafts WHERE customer_id = ? ORDER BY id DESC LIMIT 1"
+    if conn is not None:
+        row = conn.execute(query, (customer_id,)).fetchone()
+        return dict(row) if row else None
+    with _connect() as db:
+        row = db.execute(query, (customer_id,)).fetchone()
+        return dict(row) if row else None
+
+
+def list_calibrated_quotes(limit: int = 50, conn: sqlite3.Connection | None = None) -> list[dict]:
+    """List recent quote drafts with Ba's recorded actual pricing for calibration."""
+    query = """
+        SELECT qd.*, c.name AS customer_name, c.phone AS customer_phone
+        FROM quote_drafts qd
+        JOIN customers c ON qd.customer_id = c.id
+        WHERE qd.actual_quoted_vnd IS NOT NULL
+        ORDER BY qd.id DESC
+        LIMIT ?
+    """
+    if conn is not None:
+        return [dict(r) for r in conn.execute(query, (limit,)).fetchall()]
+    with _connect() as db:
+        return [dict(r) for r in db.execute(query, (limit,)).fetchall()]
+
+
+def get_calibration_stats(conn: sqlite3.Connection | None = None) -> dict:
+    """Compute calibration statistics comparing table pricing against Ba's actual charged prices."""
+    query = "SELECT * FROM quote_drafts WHERE actual_quoted_vnd IS NOT NULL"
+    if conn is not None:
+        rows = [dict(r) for r in conn.execute(query).fetchall()]
+    else:
+        with _connect() as db:
+            rows = [dict(r) for r in db.execute(query).fetchall()]
+
+    total = len(rows)
+    streaks = {
+        "quote_cuacuon": get_consecutive_unedited_streak(conn, "quote_cuacuon"),
+        "quote_cuakeo": get_consecutive_unedited_streak(conn, "quote_cuakeo"),
+    }
+    if total == 0:
+        return {
+            "total": 0,
+            "within_5_pct_rate": 0.0,
+            "median_delta_pct_overall": 0.0,
+            "by_product": {},
+            "by_reason": {},
+            "streaks": streaks,
+        }
+
+    within_5 = sum(1 for r in rows if abs(r["price_delta_pct"] or 0) <= 5.0)
+    pct_within_5 = round((within_5 / total) * 100, 1)
+
+    def _median(vals: list[float]) -> float:
+        if not vals:
+            return 0.0
+        s = sorted(vals)
+        n = len(s)
+        mid = n // 2
+        return s[mid] if n % 2 != 0 else round((s[mid - 1] + s[mid]) / 2.0, 2)
+
+    deltas_overall = [float(r["price_delta_pct"]) for r in rows if r["price_delta_pct"] is not None]
+    median_overall = _median(deltas_overall)
+
+    by_product = {}
+    for ptype in ("cuacuon", "cuakeo", "nhomkinh"):
+        p_deltas = [float(r["price_delta_pct"]) for r in rows if r.get("product_type") == ptype and r["price_delta_pct"] is not None]
+        if p_deltas:
+            by_product[ptype] = {
+                "count": len(p_deltas),
+                "median_delta_pct": _median(p_deltas),
+            }
+
+    by_reason = {}
+    for r in rows:
+        reason = r.get("discount_reason") or "unspecified"
+        by_reason[reason] = by_reason.get(reason, 0) + 1
+
+    return {
+        "total": total,
+        "within_5_pct_rate": pct_within_5,
+        "median_delta_pct_overall": median_overall,
+        "by_product": by_product,
+        "by_reason": by_reason,
+        "streaks": streaks,
+    }

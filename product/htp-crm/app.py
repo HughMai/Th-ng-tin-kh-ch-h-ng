@@ -448,6 +448,130 @@ def lead_api_submit(request: Request, payload: dict, background_tasks: Backgroun
     # group so someone calls. Any other website lead gets no group ping —
     # hungthanhphat.vn notifies Hughie's Telegram itself, and the lead still
     # raises its Nhắc việc in Hôm nay.
+    return {"ok": True, "customer_id": cid}
+
+
+# ---- Lead SLA & Copilot Routes -----------------------------------------------
+
+@app.get("/leads", response_class=HTMLResponse)
+def leads_dashboard(request: Request):
+    if r := _guard(request):
+        return r
+    leads = store.list_open_leads()
+    body = views.leads_page(leads)
+    return views.page("Hàng đợi Leads", body, active="/leads")
+
+
+@app.post("/api/leads/{customer_id}/ack")
+def api_lead_ack(customer_id: int, request: Request):
+    store.acknowledge_lead(customer_id=customer_id, actor="shop_owner")
+    if "text/html" in request.headers.get("accept", ""):
+        referer = request.headers.get("referer") or "/leads"
+        return RedirectResponse(referer, status_code=303)
+    return {"ok": True, "customer_id": customer_id}
+
+
+@app.post("/api/leads/{customer_id}/called")
+async def api_lead_called(customer_id: int, request: Request):
+    outcome = "answered"
+    survey_booked = False
+    note = ""
+    content_type = request.headers.get("content-type", "")
+    if "application/json" in content_type:
+        try:
+            p = await request.json()
+            outcome = str(p.get("outcome", "answered"))
+            survey_booked = bool(p.get("survey_booked", False))
+            note = str(p.get("note", ""))
+        except Exception:
+            pass
+    elif "form" in content_type:
+        form = await request.form()
+        outcome = str(form.get("call_outcome") or form.get("outcome") or "answered")
+        survey_booked = outcome == "survey_booked" or bool(form.get("survey_booked"))
+        note = str(form.get("note") or "")
+    else:
+        try:
+            p = await request.json()
+            outcome = str(p.get("outcome", "answered"))
+            survey_booked = bool(p.get("survey_booked", False))
+            note = str(p.get("note", ""))
+        except Exception:
+            try:
+                form = await request.form()
+                outcome = str(form.get("call_outcome") or form.get("outcome") or "answered")
+                survey_booked = outcome == "survey_booked" or bool(form.get("survey_booked"))
+                note = str(form.get("note") or "")
+            except Exception:
+                pass
+
+    store.mark_lead_called(
+        customer_id=customer_id, actor="shop_owner",
+        outcome=outcome, survey_booked=survey_booked,
+    )
+    if note:
+        store.add_touch(customer_id, "goi", detail=f"Cuộc gọi ({outcome}): {note}")
+
+    if "text/html" in request.headers.get("accept", ""):
+        referer = request.headers.get("referer") or "/leads"
+        return RedirectResponse(referer, status_code=303)
+    return {"ok": True, "customer_id": customer_id}
+
+
+@app.get("/api/leads/media/{event_id}")
+def api_lead_media(event_id: int, request: Request):
+    if r := _guard(request):
+        return r
+    ev = store.get_lead_event(event_id)
+    if not ev or not ev.get("media_local_path"):
+        raise HTTPException(status_code=404, detail="Media not found")
+    path = Path(ev["media_local_path"])
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Media file missing on disk")
+    mime = ev.get("media_mime") or "image/jpeg"
+    return FileResponse(str(path), media_type=mime)
+
+
+@app.post("/api/leads/{customer_id}/quote-drafts/{draft_id}/log-actual")
+async def api_log_actual_quote(customer_id: int, draft_id: int, request: Request):
+    if r := _guard(request):
+        return r
+    form = await request.form()
+    actual_quoted_raw = form.get("actual_quoted_vnd", "")
+    actual_quoted_vnd = int(re.sub(r"\D", "", str(actual_quoted_raw))) if actual_quoted_raw else 0
+    edited_before_send = bool(form.get("edited_before_send"))
+    discount_reason = str(form.get("discount_reason") or "unspecified")
+    ba_notes = str(form.get("ba_notes") or "")
+
+    store.log_actual_quote(
+        draft_id=draft_id,
+        actual_quoted_vnd=actual_quoted_vnd,
+        edited_before_send=edited_before_send,
+        discount_reason=discount_reason,
+        ba_notes=ba_notes,
+    )
+    referer = request.headers.get("referer") or f"/khach/{customer_id}"
+    return RedirectResponse(referer, status_code=303)
+
+
+@app.get("/admin/calibration", response_class=HTMLResponse)
+def calibration_dashboard(request: Request):
+    if r := _guard(request):
+        return r
+    stats = store.get_calibration_stats()
+    recent = store.list_calibrated_quotes(limit=50)
+    body = views.calibration_dashboard_page(stats, recent)
+    return views.page("Hiệu chuẩn bảng giá", body, active="/admin/calibration")
+
+
+@app.post("/api/internal/sla/tick")
+def api_internal_sla_tick(request: Request):
+    token = os.environ.get("INTERNAL_SLA_TOKEN", "")
+    if token and not secrets.compare_digest(request.headers.get("X-Internal-SLA-Token", ""), token):
+        raise HTTPException(status_code=401, detail="bad token")
+    actions = store.evaluate_sla_tick()
+    return {"ok": True, "actions": actions}
+
     if payload.get("catalog") is True:
         background_tasks.add_task(_deliver_catalog, cid, digits)
     return {"ok": True}
@@ -484,7 +608,8 @@ def customers(request: Request, q: str = "", loai: str = ""):
     # No stage filter — the list shows every khách. Filtering by stage here is
     # what made manually-added customers vanish from the only page that lists them.
     rows = store.list_customers(q=q, type_filter=loai)
-    return views.page("Khách hàng", views.customers_page(rows, q, loai), active="/khach")
+    open_uncalled = len([l for l in store.list_open_leads() if not l.get("called_at")])
+    return views.page("Khách hàng", views.customers_page(rows, q, loai, open_uncalled_count=open_uncalled), active="/khach")
 
 
 @app.get("/api/khach/tim")
@@ -656,6 +781,7 @@ def customer_detail(request: Request, customer_id: int):
         today=store.today_vn(),
         touches=store.list_touches(customer_id),
         phone_dups=store.customers_sharing_phone(customer_id),
+        copilot_draft=store.get_latest_quote_draft(customer_id),
     )
     return views.page(c["name"], body, active="/khach")
 
