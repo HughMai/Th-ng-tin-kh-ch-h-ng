@@ -17,3 +17,8 @@ htp-agency/leads/
 htp-agency/.fb-profile/
 htp-agency/.fb-state.json
 htp-agency/fb-posts/
+
+# Browser-tool page snapshots: they capture live pages, tokens included (found 21/11/2026)
+.playwright-cli/
+# Regenerable graphify cache
+graphify-out/cache/

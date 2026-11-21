@@ -2101,3 +2101,94 @@ Both are one-line reversals, listed in §6 of the record. There is no A/B test a
 **What would change it:** wanting fixed phụ kiện prices enforced (then the server should re-price quick-adds the way it does cửa); đại lý batch lines carrying phụ kiện per cửa (then SL could become per-cửa).
 
 **Owner:** Hughie
+
+
+## 2026-11-21 — Gemini browser subscription routing: Gemini 4 Neon (thinking) & Gemini 4 Hydrogen (execute)
+
+**Decision:** Route high-level reasoning and code execution to Google Gemini's web-only subscription models (**Gemini 4 Neon** and **Gemini 4 Hydrogen**) under `hitsu9703@gmail.com` using a Playwright CDP script (`tools/gemini_web.py`).
+- **Neon for Thinking:** Maps to `Phân tích sâu hơn (4 Neon)` with `Cấp độ tư duy` set to `Cao` (High) for deep reasoning, architectural plans, and complex code reviews.
+- **Hydrogen for Execute:** Maps to `Trợ giúp hằng ngày (4 Hydrogen)` for fast, reliable code generation, tool calls, and routine execution.
+- **Dual-Model Pipeline:** Implemented `pipeline` command in `tools/gemini_web.py`: Stage 1 sends the brief to Neon (Thinking: High) to write a complete step-by-step implementation plan; Stage 2 feeds the brief + Neon's plan to Hydrogen to write production code.
+- **Skills & Runbook:** Created `.claude/skills/gemini/SKILL.md` (triggering on `/gemini`, `/neon`, `/hydrogen`) and updated `CLAUDE.md` and `SYSTEM-MAP.md`.
+
+**Why:** Hughie's Google One / Gemini subscription on `hitsu9703@gmail.com` includes Gemini 4 Neon and Gemini 4 Hydrogen on `gemini.google.com`, but these models are not exposed in the Antigravity terminal CLI (`agy`). Driving Edge CDP via port 9333 bridges the browser subscription into the CLI/IDE environment without needing expensive cloud API keys.
+
+**Trade-offs:**
+- Requires Edge to be running with `--remote-debugging-port=9333` and profile `~/.argon-web-profile` (script automatically starts it if closed).
+- Generation speed is bounded by the web UI response and network latency (~9s for Hydrogen, ~25s for Neon High Thinking).
+- UI label changes on `gemini.google.com` would require updating `tools/gemini_web.py` selectors.
+
+**Owner:** Hughie
+
+
+## 2026-11-21 — Lead Response Reshape: Human Callback Loop First, AI Copilot Second, Auto-send Only After 30 Consecutive Unedited Drafts
+
+**Decision:** Halt deployment of autonomous AI salesperson bots. Shift focus entirely to guaranteeing human response speed (the 5-minute rule) with an AI copilot that drafts replies and logs pricing deltas against Ba's real quotes.
+- **Human Callback Loop First:**
+  - One lead owner per lead. Open queue dashboard at `/leads` with live urgency age badges (<5m green, 5-14m amber, 15m+ red pulse).
+  - 5-minute repeating internal alerts until acknowledged; 15-minute escalation to Hughie via Telegram (`@BaoBei09bot`) with customer details and photo attachments.
+  - Operating hours (07:30 to 21:00 VN). Leads received outside operating hours are promised a call at "7h30 sáng mai", never "ít phút nữa".
+  - Inbound photos are saved to disk (`./data/media/leads/...`) and forwarded directly rather than masked as `"[ảnh, tệp hoặc sticker]"`.
+- **AI Copilot Quoting (pricing.py engine):**
+  - Copilot generates quote drafts from extracted specs using `pricing.py` table formulas with 10% VAT ON by default, optional UPS accessory line, and a ±5% reference range ("giá tham khảo, chốt sau khảo sát").
+  - Copilot drafts are presented exclusively on the CRM customer detail page or owner's 1:1 chat for Mẹ/Ba to copy and send from the shop's own Zalo.
+  - Hard channel block: STRICTLY NO VND AMOUNTS in Zalo group chats.
+  - Removed all VietQR references, public warranty dumps, and the unauthenticated phone order lookup endpoint.
+- **Pricing Calibration & Auto-Send Gate:**
+  - Added Price Gap Logger (`POST /api/leads/{id}/quote-drafts/{draft_id}/log-actual`) recording Ba's actual charged price, delta VND & %, and categorized discount reasons (`homeowner_haggle`, `builder_tier`, `rounding`).
+  - Added `/admin/calibration` dashboard monitoring median delta % across product types.
+  - Auto-send gate rule: Autonomous sending is strictly gated until **30 consecutive drafts in a row** are sent by Ba without any manual edits.
+
+**Why:** The Council Roast Verdict ("THE VERDICT: RESHAPE") revealed that autonomous bots risk quoting inaccurate prices, hallucinating immediate night callbacks, and getting burner accounts banned. In contrast, 7 leads were lost simply because nobody called back. An average order is ~16.8M VND, so closing open leads with a 5-minute callback rule recovers ~22M VND/month immediately at zero token cost. Calibration against Ba's actual quotes turns his pricing judgment into training data before automating.
+
+**Owner:** Hughie
+
+## 2026-11-21 — Sổ Thu Chi voice entry: the phone's speech engine, parsed on the server, never auto-saves
+
+**Decision:** "Nói để nhập" uses the browser's built-in speech recognition (Web Speech API, `vi-VN`): no server-side speech-to-text, no API key. The text goes to `GET /ngay?noi=`, where `app._parse_noi` fills the quick form; the person checks it and taps Lưu. One sentence = one entry.
+
+**Why:** Hughie wants to say "Thu 25 triệu, Tuấn Cái Răng" / "Chi 13 triệu tiền kính" on the phone. The phone's engine costs nothing and needs no new service. Parsing in Python keeps the money logic next to the tests (`tests_smoke.py`).
+
+**Trade-offs:**
+- Works only where the browser has speech recognition (Chrome on Android, Safari on iOS). Elsewhere the mic stays hidden and typing works as before. Audio goes to Google/Apple, as it does with the keyboard's own mic.
+- One tap (Lưu) more than auto-save would need. A misheard "13 triệu" vs "30 triệu" in a money book costs more than a tap.
+- Heuristics: a bare number under 1000 is read as nghìn; "X triệu Y" (Y up to 3 digits) as X,Y triệu.
+
+**What would change it:** the iPhone home-screen app not getting speech recognition (then a server-side STT, or the keyboard mic into a text line); wanting several entries in one sentence; wanting hình thức read from speech.
+
+**Owner:** Hughie
+
+## 2026-11-21 — Sổ Thu Chi takes a khách's payment off their nợ in the CRM, after a person picks the đơn
+
+**Decision:** A Thu from a khách is written into the CRM, not into Sổ Thu Chi. Saving a Thu opens a "chọn đúng người" screen listing the CRM's open debts (KH đơn still owing, ĐL with a balance) ranked by the spoken/typed name and khu vực. The person taps the exact đơn / đại lý and confirms. The CRM writes an `order_payments` row (KH: cọc or thanh toán) or a `debt_entries` payment (ĐL), and Sổ Thu Chi shows it as a CRM row via `/api/thu`. "Không phải khách nợ" keeps a plain Thu in the sổ.
+
+This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reason behind that rule: each đồng lives in one book only.
+
+**Why:** Hughie: "i will input amount of money on there with name. then sync with open thu nợ on crm. sometimes, đặt cọc - then substract the person. need a way to verify the correct customer before substracting their money." Entering the money twice (sổ + CRM) was the double-count risk flagged in the voice-entry session.
+
+**Trade-offs:**
+- One more screen for every Thu, including money that isn't from a khách (one tap: "ghi vào sổ thường").
+- Anyone with a Sổ Thu Chi password, the kế toán included, can now record payments against khách debts and sees open debts with names, khu vực and the last 3 phone digits. Each payment's note says who did it ("Sổ Thu Chi · <person>").
+- Safety is a unique `ref` per payment (CRM schema: `ref` on `order_payments` and `debt_entries`, partial UNIQUE index) plus a confirm naming the person. A payment on the wrong person is fixed in the CRM, as before.
+- `/api/no` and `/api/no/tra` are token-gated and refuse anything that came through Caddy (`X-Forwarded-For`), so they work only over the Docker network. Moving thu chi off that network, or pointing `CRM_URL` at the public URL, breaks them on purpose.
+- Matching is word overlap on name + address, not fuzzy search. The fallback is the full list (14 open items at launch) plus a search box.
+
+**What would change it:** many more open debts (then search-first instead of a list); wanting cọc before a đơn exists (the CRM has no place for that money today); wanting the kế toán read-only for khách money.
+
+**Owner:** Hughie
+
+## 2026-11-21 — Sổ Thu Chi's mic is transcribed by Deepgram on the server, not by the phone
+
+**Decision:** With `DEEPGRAM_API_KEY` set, the thu chi page records the entry and the server sends it to Deepgram nova-3 (Vietnamese). The phone's own recognizer is only the fallback when no key is set.
+
+**Why:** Hughie uses an iPhone. Apple's recognizer returned "Chi …" as "Chị chỉ …" and "Thi …" in the live log, and he called it terrible. On six test entries Deepgram nova-3 was word-perfect. The key was already on the VPS from the decommissioned speed-to-lead product, so nothing new had to be bought.
+
+**Trade-offs:**
+- The audio of every entry goes to Deepgram (US) instead of Apple. It contains amounts and customer names.
+- Billed to the old speed-to-lead Deepgram account (cents a month at this volume). If that account lapses, `/nghe` returns 502 and the page asks to retry or type. Blank the key to go back to the phone's recognizer.
+- One reading per entry (nova-3 has no alternatives) and lowercase text ("anh tuấn cái răng").
+- Amounts come as words; `_say_digits` converts them, and a number word right after a unit can be misread ("5 triệu năm nay" → 5,5 triệu). The form is always checked before Lưu.
+
+**What would change it:** real iPhone results worse than the test; Deepgram account closed; wanting no customer audio to leave for a US service.
+
+**Owner:** Hughie

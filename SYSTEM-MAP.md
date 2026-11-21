@@ -46,7 +46,7 @@
 | `agents/` | **AI agent architectures** | `hermes/` (Telegram assistant bot), `claude-worker/`, `session-digest/`, `onboarder/` |
 | `references/` | **Knowledge bases & runbooks** | `vps-access.md`, `hermes-setup.md`, `3ms-framework.md`, `hormozi/` (15 books/playbooks) |
 | `decisions/` | **Append-only decisions log** | `log.md` (40+ architectural and strategic decisions with rationales) |
-| `tools/` | **Operational scripts & utilities** | `system_map.py` (structure fingerprint), `agy_opus.py`, `collect-env.py`, `scripts/pull-backups.ps1` |
+| `tools/` | **Operational scripts & utilities** | `system_map.py` (structure fingerprint), `gemini_web.py` (Gemini 4 Neon/Hydrogen browser subscription driver), `argon_web.py`, `agy_opus.py`, `collect-env.py`, `scripts/pull-backups.ps1` |
 | `.claude/skills/` | **Custom agent skills** | `htp-agency`, `htp-review`, `quote-followup`, `content-machine`, `outreach`, `hormozi`, `taste-skill` |
 | `ventures/` | **Strategic venture analyses** | `2026-07-31-can-tho-venture-analysis.md` |
 
@@ -82,7 +82,7 @@ flowchart TD
             AdsIntake["ads-intake (Port 8080)<br>Search Term Ingestion"]
             
             CRM <-->|Direct API :8100| Bot
-            CRM <-->|GET /api/thu (X-Thuchi-Token)| ThuChi
+            CRM <-->|GET /api/thu, GET /api/no, POST /api/no/tra (X-Thuchi-Token, Docker network only)| ThuChi
         end
         
         subgraph Background Operations & Backups
@@ -140,6 +140,7 @@ sequenceDiagram
     CRM->>CRM: Records payment against order
     ThuChi->>CRM: GET /api/thu (syncs daily revenue)
     ThuChi->>ThuChi: Automatically records payment in Thu ledger
+    ThuChi->>CRM: Thu tiền khách: GET /api/no, person picks the đơn / đại lý, POST /api/no/tra (one ref per payment)
 ```
 
 ---

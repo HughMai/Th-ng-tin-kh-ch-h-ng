@@ -1,10 +1,11 @@
 {
- "stamped_at": "2026-11-18T14:21:12",
+ "stamped_at": "2026-11-21T16:42:49",
  "parts": {
   "htp/": [
    "3x-plan-2026-11-13.md",
    "ACCESS.md",
    "ANIMATION-BRIEF.md",
+   "LOCAL-SEO-ANALYSIS-hungthanhphat.vn.md",
    "SYSTEM-MAP.md",
    "acquisition-proof.md",
    "ads/",
@@ -35,8 +36,10 @@
    "gbp-maps-ranking.md",
    "gbp-redressal-pack.md",
    "gbp-seo-audit.md",
+   "geo-analysis-2026-11-19.md",
    "gia_them.py",
    "growth-plan.md",
+   "ho-so-thanh-toan/",
    "map-listings-pack.md",
    "market-visibility-2026-11-05.md",
    "onpage-vs-competitors.md",
@@ -44,7 +47,6 @@
    "operations-discovery.md",
    "page-qr/",
    "paid-acquisition-plan.md",
-   "phieu-thu/",
    "product-marketing.md",
    "reactivation-campaign.md",
    "referral-program.md",
@@ -154,17 +156,16 @@
    "to-roi-khach-le.pdf",
    "to_roi_cua.py"
   ],
+  "htp/ho-so-thanh-toan/": [
+   "README.md",
+   "jobs/",
+   "make_ho_so.py",
+   "mau/"
+  ],
   "htp/page-qr/": [
    "fb-page-print.png",
    "fb-page-web.png",
    "fb-page.svg"
-  ],
-  "htp/phieu-thu/": [
-   "make_phieu_thu.py",
-   "phieu-thu-HD31-SHB.docx",
-   "phieu-thu-HD31-SHB.pdf",
-   "phieu-thu-mau-01TT.docx",
-   "phieu-thu-mau-01TT.pdf"
   ],
   "htp/review-qr/": [
    "README.md",
@@ -191,14 +192,18 @@
    "DESIGN.md",
    "Dockerfile",
    "INVOICEPLANE-SCHEMA-REFERENCE.md",
+   "LEAD-COPILOT-RESHAPE.brief.md",
+   "LEAD-COPILOT-RESHAPE.plan.md",
    "README.md",
    "SIMPLIFY-PLAN.md",
    "ZALO-BOT-PLAN.md",
    "app.py",
    "baogia.py",
    "chase_quotes.py",
+   "copilot_quote.py",
    "doc_draw.py",
    "docker-compose.yml",
+   "guardrails.py",
    "hopdong.py",
    "import_so_cu.py",
    "mau-nhap-so-cu.csv",
@@ -210,6 +215,7 @@
    "store.py",
    "templates_vi.py",
    "views.py",
+   "worker_lead_sla.py",
    "zalo-bot/",
    "zalo_client.py"
   ],
@@ -255,6 +261,7 @@
    "DIGEST_MINUTE",
    "FAMILY_PASSWORD",
    "GROUP_THREAD_ID",
+   "INTERNAL_SLA_TOKEN",
    "PORT",
    "PUBLIC_HOSTNAME",
    "SESSION_SECRET",
@@ -266,7 +273,14 @@
    "ZALO_WEBHOOK_TOKEN"
   ],
   "crm /api endpoints": [
+   "/api/internal/sla/tick",
    "/api/khach/tim",
+   "/api/leads/media/{event_id}",
+   "/api/leads/{customer_id}/ack",
+   "/api/leads/{customer_id}/called",
+   "/api/leads/{customer_id}/quote-drafts/{draft_id}/log-actual",
+   "/api/no",
+   "/api/no/tra",
    "/api/thu",
    "/api/yeu-cau"
   ],

@@ -95,9 +95,13 @@ Apply these behavioral guidelines on every coding task:
 
 ---
 
-## 7. Model Routing (Argon Plans, Claude Executes)
+## 7. Model Routing & Gemini Web Subscription (Neon Plans, Hydrogen/Claude Executes)
 
-For substantive tasks (multi-file changes, deep research, code reviews):
-- Use `python tools/agy_opus.py --check` to verify model allowances.
-- Gemini 4 Argon plans at `high`; Claude Opus 5.5 executes on Antigravity CLI (`agy`).
+For substantive tasks (multi-file changes, deep research, code reviews, architectural planning):
+- **Browser Gemini Subscription (`hitsu9703@gmail.com`):** Models only available on the web version are driven headless via `tools/gemini_web.py` (CDP port 9333):
+  - Check status: `python tools/gemini_web.py status`
+  - **Thinking / Planning:** Gemini 4 Neon at High thinking (`Cao`): `python tools/gemini_web.py ask <brief.md> --model neon --thinking high -o <plan.md>`
+  - **Fast Execution:** Gemini 4 Hydrogen for rapid code generation: `python tools/gemini_web.py ask <brief.md> --model hydrogen -o <code.md>`
+  - **Dual-Model Pipeline:** Neon plans -> Hydrogen executes: `python tools/gemini_web.py pipeline <brief.md> -o <final.md>`
+- **Terminal CLI (`agy`):** Check allowances via `python tools/agy_opus.py --check`.
 - Claude Code / current agent verifies changes against tests and reports concise diffs to Hughie.

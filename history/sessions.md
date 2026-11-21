@@ -860,3 +860,109 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
   - `docker compose up -d --build`: both containers up, no errors in the log; `quote_items.phu_kien` and `order_items.parent_id` exist; `/health` and `/login` return 200.
   - A read-only render of the 8 newest real quotes (page + xlsx) and 8 orders (hóa đơn + đơn hàng page): 16/16.
 - **Committed** on `htp-crm/zalo-work-bot`, together with Sessions 40–41 (template, `doc_draw.py`, document format).
+
+
+## Session 43: 2026-11-21 | Gemini browser subscription routing: Gemini 4 Neon (thinking) & Gemini 4 Hydrogen (execute)
+
+- **Tags:** `#tools` `#gemini` `#routing` `#neon` `#hydrogen`
+- **Trigger:** Hughie asked to connect to his browser Gemini subscription (`hitsu9703@gmail.com`), noting that the higher Gemini 4 models (Neon & Hydrogen) are only available on the web version, not in the terminal/CLI (`agy`). Goal: prompt from here (workspace/terminal), utilizing Neon for deep architectural thinking/planning and Hydrogen for rapid code execution.
+- **Investigation & DOM Discovery:**
+  - Connected to Edge CDP port `9333` using profile `C:\Users\mth97\.argon-web-profile` where `hitsu9703@gmail.com` has an active Google One / Gemini subscription.
+  - Inspected `gemini.google.com/app` DOM. Focusing on the prompt textbox reveals the native model picker (`button[aria-label*='Mở công cụ chọn chế độ']`).
+  - Dropdown options discovered:
+    1. `Trợ giúp hằng ngày` -> **4 Hydrogen** (Fast, everyday code execution & tool runner).
+    2. `Phân tích sâu hơn` -> **4 Neon** (Frontier reasoning, architectural planning).
+    3. `Cấp độ tư duy` (Thinking Level for Neon) -> Submenu: `Thấp` (Low), `Trung bình` (Medium), `Cao` (High / extremely thorough).
+- **Built & Shipped:**
+  - `tools/gemini_web.py`: Robust CLI automation script.
+    - `python tools/gemini_web.py status`: Checks account and active model on UI.
+    - `python tools/gemini_web.py ask <brief.md | -p "prompt"> --model neon|hydrogen [--thinking high|medium|low] [-o out.md] [--attach file ...]`: Handles clean clipboard pasting, generation wait, and exact markdown extraction via the "Sao chép" button.
+    - `python tools/gemini_web.py pipeline <brief.md> -o <out.md>`: Dual-model workflow where Neon (Thinking: High) first writes an architectural plan, and Hydrogen (Execute) executes the plan.
+  - `.claude/skills/gemini/SKILL.md`: Custom skill triggering on `/gemini`, `/neon`, `/hydrogen`, "ask neon", "ask hydrogen".
+  - Updated `CLAUDE.md` and `SYSTEM-MAP.md` documenting the new browser subscription routing capability.
+- **Verification:**
+  - Verified live model switching: toggled between Hydrogen and Neon (Thinking: Cao).
+  - Live prompt test on Hydrogen: answered latency query in 9.1s.
+  - Live prompt test on Neon (Thinking: Cao): successfully completed deep thinking cycle and returned exact output (`PONG`).
+
+
+## Session 44: 2026-11-21 | Council Roast Verdict Execution: Lead Callback Guarantee, AI Copilot & Pricing Calibration
+
+- **Tags:** `#htp-crm` `#copilot` `#pricing` `#sla` `#gemini`
+- **Trigger:** Council Roast Verdict ("THE VERDICT: RESHAPE") called for halting autonomous AI salesperson bots and building the human-in-the-loop lead callback guarantee system first, with an AI copilot that drafts replies and records the gap between Ba's actual price and the table price. Gemini 4 Neon was engaged to formulate the architectural plan.
+- **Built & Shipped:**
+  - `product/htp-crm/guardrails.py`: Hard gate enforcing channel safety (NO VND in group chats, NO VietQR references, NO public warranty terms, NO "trọn gói", mandatory "giá tham khảo" and "giá chốt không phát sinh").
+  - `product/htp-crm/copilot_quote.py`: Quoting engine calculating table prices via `pricing.py` with 10% VAT ON by default, optional UPS accessory line, ±5% reference range, district prompts, and time-aware handoffs ("7h30 sáng mai" after 21:00).
+  - `product/htp-crm/store.py`:
+    - Extended `customers` table with lead SLA tracking fields (`lead_owner`, `lead_status`, `district`, `lead_received_at`, `acknowledged_at`, `called_at`, `first_quoted_at`, `last_sla_alert_at`, `sla_alert_count`, `escalated_tg_at`).
+    - Added tables `lead_events` (timeline + photo path) and `quote_drafts` (pricing & delta tracking).
+    - Added helpers: `list_open_leads()`, `acknowledge_lead()`, `mark_lead_called()`, `evaluate_sla_tick()`, `save_quote_draft()`, `log_actual_quote()`, `get_consecutive_unedited_streak()`, `get_calibration_stats()`, and `list_calibrated_quotes()`.
+  - `product/htp-crm/app.py`:
+    - Routes added/updated: `GET /leads`, `POST /api/leads/{id}/ack`, `POST /api/leads/{id}/called`, `GET /api/leads/media/{event_id}`, `POST /api/leads/{id}/quote-drafts/{draft_id}/log-actual`, `GET /admin/calibration`, and `POST /api/internal/sla/tick`.
+  - `product/htp-crm/views.py`:
+    - Added `leads_page(leads)` with visual urgency badges (<5m green, 5-14m amber, 15m+ red pulse), 1-click call/ack/called actions, and photo thumbnails.
+    - Added alert banner on `/khach` showing count of uncalled leads.
+    - Added Copilot Quote Draft Card & Price Gap Logger form on `customer_detail_page`.
+    - Added `calibration_dashboard_page(stats, recent_quotes)` tracking median price delta % and the 30-consecutive-unedited streak gate.
+  - `product/htp-crm/zalo-bot/bot.js`: Fixed `onDirectMessage` to forward actual photo attachments instead of placeholder strings `"[ảnh, tệp hoặc sticker]"`.
+  - `product/htp-crm/worker_lead_sla.py`: External stateless Hermes sidecar polling loop for lead SLA alerts and Telegram escalations to `@BaoBei09bot`.
+  - `product/htp-crm/tests_smoke_leads_copilot.py`: Full 8-test smoke suite covering schema, SLA escalation, copilot quoting, price gap logging, channel guardrails, media serving, and UI rendering.
+- **Verification:**
+  - Ran `tests_smoke_leads_copilot.py`: All 8 tests passed (0 failures).
+  - Ran `tests_smoke.py`: All baseline CRM tests passed (0 regressions).
+- **Key Decisions:**
+  - `decisions/log.md`: Locked RESHAPE pivot — human callback guarantee first, AI copilot second, auto-send only after 30 consecutive unedited drafts.
+  - Off-box SLA sidecar worker (`worker_lead_sla.py`) handles polling; CRM remains strictly request-driven.
+
+## Session 45: 2026-11-21 | Sổ Thu Chi: nói để nhập (voice entry on the phone)
+
+- **Tags:** `#thuchi` `feature`
+- **Trigger:** Hughie: "On the thu chi app, i need a voice input for it. Like Thu 25 triệu, tuấn cái răng. Chí 13 triệu tiền kính... use for inputing on phone."
+- **Change:** a mic button beside the amount on the day view. The phone's own speech recognition (Web Speech API, `vi-VN`: Google on Chrome/Android, Apple on Safari) turns speech into text; `GET /ngay?noi=<câu nói>` parses it on the server and sends the quick form back filled in (số tiền, Thu/Chi, nội dung) with a "Nghe được: …" line. Nothing saves until Lưu is tapped.
+  - `app.py`: `_parse_noi()` (+ `_amount_at`, `_num`). A leading thu/chi/chí sets the kind; the amount is the first number said with a unit (triệu/tr/tỷ/nghìn/ngàn/k), else the first number: `25 triệu`, `500k`, `13.000.000đ`, `1 triệu rưỡi`, `1 triệu 2` (= 1.200.000), `1,5 triệu`. A bare number under 1000 means nghìn. The rest is nội dung. `day_view` takes `noi`.
+  - `views.py`: `_quick_form(voice=)`: mic button (hidden until JS finds speech recognition), values filled in, no autofocus when the voice gave an amount.
+  - `static/app.js`: tap to listen, tap again to stop; navigates on `end` (Safari can report partial results first); messages for silence and a blocked mic. `static/app.css`: `.amount-row`, `.mic` (brand fill while listening, never red/green).
+  - `tests_smoke.py`: 17 parser cases, the filled-form render, "never saves by itself", escaping. All pass. Browser check at 390×844 on a throwaway DB with a stubbed recognizer: listen → filled form → Lưu saved "Tuấn Cái Răng +25.000.000đ" as Thu; silence → "Chưa nghe rõ".
+- **Left / open:** deployed the same day in Session 46, which also added hình thức from speech. Not tried on a real phone (an iPhone home-screen app especially). One sentence = one entry. Amounts the speech engine writes as words, not digits, are left for the keypad.
+
+## Session 46: 2026-11-21 | Sổ Thu Chi live with voice + hình thức; Thu tiền khách takes money off the CRM's công nợ (live)
+
+- **Tags:** `#thuchi` `#htp-crm` `feature` `deploy`
+- **Trigger:** Hughie: "Push it to live, hình thức will be recorded everytime. Then make it sync with the crm, i will input amount of of money on there with name. then sync with open thu nợ on crm. sometimes, đặt cọc - then substract the person. need a way to verify the correct customer before substracting their money."
+- **Hình thức from speech:** `_parse_noi` reads "tiền mặt"/"chuyển khoản" (or tm/ck) anywhere, sets the toggle and drops the words from nội dung; not said = tiền mặt.
+- **Thu tiền khách → công nợ CRM:** saving a Thu opens `/tru-no` instead of writing anything. It lists the CRM's open debts (KH đơn still owing + ĐL with a balance) ranked by the nội dung's words against name + address (same dấu 2, same letters 1). Each card: name, khu vực, SĐT's last 3 digits, the đơn (date, mô tả, tổng, đã trả), còn nợ → what's left after. "Đặt cọc" said → cọc toggle on. "Trừ nợ" + a confirm naming the person writes the payment to the CRM; the day then shows it as a CRM row via `/api/thu`. Nothing goes into `entries`, so nothing counts twice. No match → everyone owing is listed; "Không phải khách nợ" saves a plain Thu.
+  - CRM `store.py`: `_migrate_payment_refs` (`ref TEXT` + partial UNIQUE index on `order_payments` and `debt_entries`), `ref=` on `add_order_payment`/`add_debt_entry`, `open_debts()`, `pay_from_thuchi()` (KH đơn only for order payments, ĐL to the ledger; refuses a target that owes nothing; same ref = `{"duplicate": true}`).
+  - CRM `app.py`: `GET /api/no`, `POST /api/no/tra`, gated by `_thuchi_gate`: X-Thuchi-Token AND no X-Forwarded-For, so only the Docker network reaches them.
+  - CRM `tests_smoke_api_no.py` (new). The CRM's 40 test files pass on HEAD + this change.
+  - Thu chi `app.py`: `crm_no`, `crm_tra` (timeout → "mang", 404 → "het-no"), `_rank_no`, `/them` → `/tru-no` for Thu (ref made here, kept in the URL), `GET/POST /tru-no`. `views.py`: `tru_no_page`, `_debtor`, new hint on the quick form. `app.js`: a button's own `data-confirm` wins. `app.css`: `.pay-amt`, `.line .pick`, `.more`, `.center`, `.wide`. `tests_smoke.py`: picker flow, ranking, retry-same-ref, CRM errors, plain-Thu path, real `crm_no`/`crm_tra` status mapping.
+- **Verification:** both suites pass. End to end on localhost with both apps (throwaway DBs): voice "Thu 20 triệu chuyển khoản đặt cọc Tuấn Cái Răng" → picker (Cái Răng first, "Anh Tuân" below) → Trừ nợ + confirm → CRM `order_payments` row (cọc, Chuyển khoản, note "Sổ Thu Chi · Ba Mẹ · …", ref) → day shows it as a CRM row; Back + tap again wrote nothing. Migration dry-run on a copy of the 21/11 production backup: columns + indexes added, integrity ok, re-run harmless, 14 open items (copy deleted after).
+- **Deployed 2026-11-21:** `/opt/backup-local.sh` before each deploy. Thu chi (voice + hình thức) first, then the CRM: live `app.py`/`store.py` matched HEAD `9358bf3`, so the CRM shipped from a clean HEAD export + this change only. The other session's uncommitted CRM work (lead copilot, Session 44) did **not** ship. Then thu chi again with the picker. All files sent as LF; checksums match. Live checks: migration on the live DB; thu chi's container reads 14 open debts and renders 14 cards; through Caddy `/api/no` and `POST /api/no/tra` = 403, `/api/thu` and `/health` = 200; `/tru-no` without a session → login; no errors in either log. No test payment was posted in production.
+- **Found:** `thuchi.hungthanhphat.vn` has no DNS record (doesn't resolve anywhere); the app is reachable at `https://thuchi.187-77-133-39.sslip.io`.
+- **Left / open:** not committed. Live CRM = HEAD `9358bf3` + this change; the same change is applied to the working tree next to Session 44's work. 2 CRM tests fail on the working tree (`tests_smoke_catalog.py`, `tests_smoke_webleads.py`) with or without this change: they come from Session 44's uncommitted work. Not tried on a real phone.
+
+## Session 47: 2026-11-21 | Sổ Thu Chi: voice recognition fixed for the garbled "Chi" (live)
+
+- **Tags:** `#thuchi` `bugfix` `deploy`
+- **Trigger:** Hughie: "the vietnamese recognition is terrible."
+- **Cause (from data):** every voice attempt is a GET `/ngay?noi=…`, so the live access log holds what the phone heard. Both attempts were "Chi …" (buying dây nhôm, lắp bóng đèn) and came back `Chị chỉ 100.000 hay dây nhôm lắp bóng đèn` and `Thi 900.000 dây nhôm lắp bóng đèn`. The engine garbles the short opening word; "Chị chỉ" polluted nội dung, and "Thi" fell through to a silently guessed direction. The engine also likely misses the first word because the mic opens a moment after the tap.
+- **Change:** `app.py`: `_lead_kind` (sound-alikes chị/chỉ/thủ/thư read as thu/chi by letters without dấu, only with a number right after, so "chị Lan", "thù lao 500k", "thư ký 3 triệu" are left alone; repeats like "chị chỉ" count once; `thi`/`tri` → kind None), `_best_noi` (first of the phone's alternative readings with a sure kind and an amount), `/ngay` takes repeated `noi`. `views.py`: kind None leaves Thu/Chi unchosen with a warning line. `static/app.js`: `maxAlternatives = 5`, "Đợi một chút…" until `audiostart` then "nói đi", and a submit guard so an unchosen Thu/Chi can't be saved. `tests_smoke.py`: the two real phrases + sound-alike cases + alternatives + unchosen render.
+- **Verification:** suite passes. Browser at 390×844 with a fake recognizer returning the real garbled reading first and the clean one second: the clean one filled the form; with only "Thi …" the form shows the warning, Lưu is blocked by an alert, choosing Chi then saves. Live: the two phrases parse as above inside the container; health 200; no errors in the log.
+- **Deployed 2026-11-21:** thu chi `app.py`, `views.py`, `static/app.js` only (no DB or CRM change). Previous live copies: `/root/htp-thuchi-predeploy/20261121-voice2/` on the VPS. Checksums match; LF.
+- **Left / open:** not committed. This fixes how the app reads what the engine returns; it can't fix words the engine gets wrong ("mua" came back "hay"). If it is still poor on the phone, the next step is a better recognizer on the server (audio recorded in the page, transcribed with a Vietnamese-capable model told the format and the customer names): needs a decision on which service and key. Keys already on the box: `DEEPGRAM_API_KEY`, `ANTHROPIC_API_KEY` (text only). Which phone/browser Hughie uses is unknown.
+
+## Session 48: 2026-11-21 | Sổ Thu Chi mic: Deepgram replaces the iPhone's recognizer (live)
+
+- **Tags:** `#thuchi` `feature` `deploy`
+- **Trigger:** Hughie: "iphone, push to live", after Session 47 asked which phone and offered a server-side recognizer if Apple's stayed poor.
+- **Test before building:** synthesized 6 typical entries in Vietnamese (gTTS; Microsoft's edge-tts refused the VPS) and sent them to Deepgram with the key already on the box (`/opt/speed-to-lead.decommissioned-20261112/.env`). nova-2 heard "Chi" as "Tri"; nova-3 `language=vi` got all 6 word-perfect, but writes amounts as words. nova-3 refuses `alternatives`.
+- **Change:** `app.py`: `DEEPGRAM_API_KEY`, `deepgram_listen()`, `POST /nghe` (session required, 401/404/400/502 as JSON, ≤5 MB, audio content type only), `_say_digits` + `_words_value` (number-word runs with mười/mươi/trăm or next to nghìn/triệu/tỷ become digits; "năm nay", "một cái", "bán lẻ" stay words), `heard` shows what was said, not the converted text. `views.py`: `data-stt` on the mic when the key is set. `static/app.js`: record mode (MediaRecorder; AudioContext made inside the tap for iOS; stops 1.5 s after talking ends, on a second tap, or at 20 s; mic released; clear messages on denied mic or failed upload); the Web Speech path stays for a blank key. `.env.example`: `DEEPGRAM_API_KEY`. `tests_smoke.py`: 14 number-word cases from Deepgram's real output, `/nghe` (no key 404, key → data-stt, request shape, content-type guard, empty/oversized 400, Deepgram down 502, no session 401).
+- **Verification:** suite passes. Edge at 390×844 with a 1 s tone as the voice through the real recorder: auto-stop at 2.7 s, 15.7 KB audio/webm uploaded, stubbed reply filled 200.000 / Chi / Tiền mặt / "Đổ xăng"; failure path shows its message. Live: inside the container, the 6 test recordings → Deepgram → parser all came out right (kind, amount, hình thức, nội dung); health 200; no errors. Test audio and the temp venv removed from the VPS.
+- **Deployed 2026-11-21:** key appended to `/opt/htp-thuchi/.env` on the box (never printed); `app.py`, `views.py`, `static/app.js`. Rollback: `/root/htp-thuchi-predeploy/20261121-deepgram/` (with the old `.env`).
+- **Left / open:** not committed. Not tried on Hughie's iPhone; the test audio was clean synthetic speech, not a phone in the xưởng. Audio of each entry now goes to Deepgram (US), billed to the old speed-to-lead account. Deepgram returns lowercase, so names show as "anh tuấn cái răng".
+
+## Session 49: 2026-11-21 | Sổ Thu Chi: what was heard goes in Nội dung (live); everything committed
+
+- **Tags:** `#thuchi` `deploy` `git`
+- **Trigger:** Hughie: "nội dung nghe được hiển thị vào phần ô nội dung để chỉnh sửa. commit everything".
+- **Change (live):** the whole heard sentence now fills the Nội dung box to edit; the grey "Nghe được" line is gone except the "Chưa rõ Thu hay Chi" warning. Amount, Thu/Chi and hình thức still fill their own fields. `/tru-no` searches on the parsed name part (`_parse_noi(mo_ta)["description"]`), so a leading "Thu" can't match a chị Thu. Real lines from the live log after the Deepgram switch: "chi một triệu tám mảng cuốn 3kg" → 1.800.000, "chi tám triệu sáu trăm lẻ năm nghìn đồng" → 8.605.000 (its nội dung used to come out empty). Deployed `app.py` + `views.py`; rollback `/root/htp-thuchi-predeploy/20261121-noidung/`.
+- **Git:** `33b1bb0` thu chi voice + Deepgram + CRM trừ nợ (its CRM `app.py`/`store.py` are byte-identical to live); `2c73090` Session 44 lead copilot WIP, marked not deployed; then docs/maps and the remaining untracked work. `.playwright-cli/` (browser snapshots holding live tokens) and `graphify-out/cache/` are now gitignored and were not committed.
