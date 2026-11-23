@@ -534,6 +534,7 @@ def _migrate_orders_columns(db: sqlite3.Connection) -> None:
         ("urgent", "INTEGER NOT NULL DEFAULT 0"),
         ("urgent_at", "TEXT"),  # when it was flagged gấp (for the notify message)
         ("note", "TEXT"),  # ghi chú sản xuất/lắp đặt — carried from the báo giá on chốt, editable after
+        ("dia_chi", "TEXT"),  # địa chỉ lắp đặt of this đơn (khách with several nhà/cửa hàng); NULL = the khách's address
         ("apply_vat", "INTEGER NOT NULL DEFAULT 1"),  # from the báo giá at chốt; editable after (set_order_vat)
     ):
         if col not in existing:
@@ -1030,10 +1031,24 @@ def add_quote_item(quote_id: int, product: str, cong_nghe: str, mau: str,
     return item_id
 
 
+_CAP_FIELDS = ("mau_sac", "ghi_chu", "description")
+
+
+def _item(r) -> dict:
+    """A quote / order item row with màu sắc, ghi chú and mô tả starting
+    uppercase (pricing.cap_text) on every page, document and message that
+    reads it. The stored text is left as typed."""
+    d = dict(r)
+    for k in _CAP_FIELDS:
+        if d.get(k):
+            d[k] = pricing.cap_text(d[k])
+    return d
+
+
 def get_quote_item(item_id: int) -> Optional[dict]:
     with _connect() as db:
         r = db.execute("SELECT * FROM quote_items WHERE id = ?", (item_id,)).fetchone()
-    return dict(r) if r else None
+    return _item(r) if r else None
 
 
 def update_quote_item(item_id: int, product: str, cong_nghe: str, mau: str,
@@ -1073,7 +1088,7 @@ def quote_items_for(quote_id: int) -> list:
         rows = db.execute(
             "SELECT * FROM quote_items WHERE quote_id = ? ORDER BY sort_order", (quote_id,)
         ).fetchall()
-    return [dict(r) for r in rows]
+    return [_item(r) for r in rows]
 
 
 _SINGLE_TYPE_PRODUCTS = {"nhom_kinh", "cua_cuon", "cua_keo"}
@@ -1327,7 +1342,7 @@ def order_items_for(order_id: int) -> list:
         rows = db.execute(
             "SELECT * FROM order_items WHERE order_id = ? ORDER BY sort_order, id", (order_id,)
         ).fetchall()
-    return [dict(r) for r in rows]
+    return [_item(r) for r in rows]
 
 
 def _insert_phu_kien(db: sqlite3.Connection, order_id: int, parent_id: int, sort: int,
@@ -1403,7 +1418,7 @@ def add_order_item(order_id: int, description: str = "", thanh_tien: int = 0, so
 def get_order_item(item_id: int) -> Optional[dict]:
     with _connect() as db:
         r = db.execute("SELECT * FROM order_items WHERE id = ?", (item_id,)).fetchone()
-    return dict(r) if r else None
+    return _item(r) if r else None
 
 
 def update_order_item_door(item_id: int, product: str, cong_nghe: str, mau: str,
@@ -1630,7 +1645,11 @@ def set_order_urgent(order_id: int, urgent: bool) -> bool:
 
 
 _ORDER_SELECT = (
-    "SELECT o.*, c.name AS customer_name, c.phone, c.zalo_phone, c.address, c.email, c.type AS customer_type, "
+    # address = where this đơn is lắp đặt (its own dia_chi, else the khách's);
+    # customer_address = the khách's own, for documents addressed to the buyer.
+    "SELECT o.*, c.name AS customer_name, c.phone, c.zalo_phone, "
+    "COALESCE(o.dia_chi, c.address) AS address, c.address AS customer_address, "
+    "c.email, c.type AS customer_type, "
     "date(o.created_at, '+7 hours') AS chot_date, "  # created_at is UTC; +7h = VN calendar day
     "CASE WHEN o.install_date IS NOT NULL "
     "     THEN date(o.install_date, '+' || o.warranty_months || ' months') END AS expiry_date, "
@@ -1758,6 +1777,17 @@ def set_order_note(order_id: int, note: str) -> bool:
         return cur.rowcount > 0
 
 
+def set_order_address(order_id: int, dia_chi: str) -> bool:
+    """Địa chỉ lắp đặt of one đơn — an address or a pasted Google Maps / Zalo
+    location link. Blank = back to the khách's own address."""
+    with _connect() as db:
+        cur = db.execute(
+            "UPDATE orders SET dia_chi = ?, updated_at = datetime('now') WHERE id = ?",
+            ((dia_chi or "").strip() or None, order_id),
+        )
+        return cur.rowcount > 0
+
+
 def set_order_vat(order_id: int, apply_vat: bool) -> bool:
     """Flip có/không xuất VAT after chốt. value_vnd is re-derived from the invoice
     lines, so còn nợ (KH) moves with it automatically.
@@ -1828,6 +1858,24 @@ def orders_install_due(today: str = "") -> list:
     return [dict(r) for r in rows]
 
 
+def orders_install_upcoming(today: str = "", days: int = 7) -> list:
+    """Hôm nay "Sắp lắp đặt · 7 ngày tới": đơn whose ngày lắp falls in the next ``days`` days
+    (after today — today and overdue are orders_install_due), soonest first,
+    each with made_n / items_n hạng mục so the board shows whether the xưởng
+    will be ready in time."""
+    today = today or today_vn()
+    with _connect() as db:
+        rows = [dict(r) for r in db.execute(
+            _ORDER_SELECT + " WHERE o.stage != 'dang_lap' "
+            "AND o.install_date > ? AND o.install_date <= date(?, '+' || ? || ' days') "
+            "ORDER BY o.install_date ASC, o.urgent DESC, o.id ASC",
+            (today, today, days),
+        ).fetchall()]
+    for o in rows:
+        o["made_n"], o["items_n"] = item_make_counts(o["id"])
+    return rows
+
+
 def items_to_make(order_id: int) -> list:
     """Hạng mục of an order still to be produced, in the order they're printed.
     Single source of truth for the group's sub-numbering: the digest renders
@@ -1839,7 +1887,7 @@ def items_to_make(order_id: int) -> list:
             "ORDER BY sort_order, id",
             (order_id,),
         ).fetchall()
-    return [dict(r) for r in rows]
+    return [_item(r) for r in rows]
 
 
 def save_digest(digest_date: str, order_ids: list) -> None:
@@ -1882,7 +1930,7 @@ def get_digest_item(digest_date: str, item_no: int, sub_no: int) -> Optional[dic
             "WHERE d.digest_date = ? AND d.item_no = ? AND d.sub_no = ?",
             (digest_date, item_no, sub_no),
         ).fetchone()
-    return dict(row) if row else None
+    return _item(row) if row else None
 
 
 def set_item_made(item_id: int, made: bool = True) -> bool:

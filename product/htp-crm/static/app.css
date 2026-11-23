@@ -96,7 +96,7 @@ h2{font-size:var(--fs-label);color:var(--ink-faint);margin:20px 2px 8px;
 
 /* ---- chips + badges ---- */
 .chip{display:inline-block;padding:3px 10px;border-radius:var(--r-pill);
- font-size:var(--fs-xs);font-weight:500;letter-spacing:.01em}
+ font-size:var(--fs-xs);font-weight:500;letter-spacing:.01em;font-variant-numeric:tabular-nums}
 .chip.kh{background:var(--info-bg);color:var(--info-text)}
 .chip.dl{background:var(--warn-bg);color:var(--warn-text)}
 .chip.sent{background:var(--surface-sunken);color:var(--ink-muted)}
@@ -372,6 +372,12 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .dw .dw-dim{stroke:var(--dw-dim)}
 .dw .dw-line{stroke:var(--dw-line)}
 .inv-words{text-align:right;font-style:italic;font-size:var(--fs-xs);margin-top:var(--sp-2)}
+/* Hóa đơn of every đơn of a khách: one heading per đơn above its table. */
+.inv-don{margin-top:var(--sp-5);font-weight:700;color:var(--brand);break-after:avoid}
+/* "Chọn đơn để in" above it: one 48px row per đơn, the whole row taps. */
+.pick-row{display:flex;align-items:center;gap:var(--sp-3);min-height:48px;margin:0;
+ padding:var(--sp-2) 0;border-top:1px solid var(--line);font-weight:500;color:var(--ink);cursor:pointer}
+.pick-row input{width:22px;height:22px;flex:0 0 auto;margin:0}
 .inv-sign-hint{font-size:var(--fs-xs);font-style:italic;color:var(--ink-faint)}
 .inv-sign-name{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-weight:700}
 .inv-sign-img{display:block;max-width:100%;height:auto;margin-bottom:4px}

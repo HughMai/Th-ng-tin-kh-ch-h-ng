@@ -354,15 +354,26 @@ def phu_kien_nhanh(customer_type: str) -> dict:
     }
 
 
+_CAP_AT = re.compile(r"(^|: |· )(\w)")
+
+
+def cap_text(s):
+    """Capital first letter — and each part of a cửa kéo màu 'U: xanh · Nhíp:
+    trắng' → 'U: Xanh · Nhíp: Trắng' — so màu sắc and nội dung start uppercase
+    on báo giá / đơn hàng / hóa đơn (Hughie, 23/11/2026). Never lowercases the
+    rest: 'Đức', 'KV 380', 'Xingfa' stay as typed."""
+    return _CAP_AT.sub(lambda m: m.group(1) + m.group(2).upper(), s) if s else s
+
+
 def clean_phu_kien(lines) -> list[dict]:
     """Submitted or stored lines -> [{ten, sl, gia, thanh_tien}]: name trimmed
-    and capped, SL clamped to 1…MAX_SO_LUONG, giá whole đồng ≥ 0. A line with
-    no name is dropped; junk input never raises."""
+    and capped, starting uppercase, SL clamped to 1…MAX_SO_LUONG, giá whole
+    đồng ≥ 0. A line with no name is dropped; junk input never raises."""
     out = []
     for x in lines if isinstance(lines, list) else []:
         if not isinstance(x, dict):
             continue
-        ten = " ".join(str(x.get("ten") or "").split())[:PK_TEN_MAX]
+        ten = cap_text(" ".join(str(x.get("ten") or "").split())[:PK_TEN_MAX])
         if not ten:
             continue
         try:

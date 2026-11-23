@@ -134,7 +134,8 @@ sequenceDiagram
     Customer->>CRM: Confirms order -> One-tap "Chốt"
     CRM->>CRM: Converts to Đơn Hàng (locks Báo Giá)
     CRM->>Customer: Prints Biên nhận at the counter or with the thợ (bien-nhan route, VietQR for Còn lại)
-    CRM->>Group: Pings workshop item-by-item (#29.1 Cửa kéo, #29.2 Nhôm kính)
+    CRM->>Customer: Prints one Hóa đơn for every đơn of a khách / đại lý (/khach/{id}/hoa-don; ĐL closes on sổ công nợ)
+    CRM->>Group: Pings workshop item-by-item (#29.1 Cửa kéo, #29.2 Nhôm kính), with a Google Maps "Chỉ đường" link to the đơn's địa chỉ lắp đặt (orders.dia_chi, else the khách's address). Each morning (GET /bot/digest) the group gets "🚚 LẮP HÔM NAY" (every đơn due today/overdue, any stage, đ/c + chỉ đường) before the chờ-sản-xuất list; Hôm nay shows "Sắp lắp đặt · 7 ngày tới"
     
     Customer->>CRM: Transfers 30% advance deposit via VietQR
     CRM->>CRM: Records payment against order

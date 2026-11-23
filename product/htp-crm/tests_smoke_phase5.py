@@ -67,7 +67,7 @@ store.add_order_item(oid_d, product="cua_cuon", cong_nghe="Cửa cuốn công ng
                      ghi_chu="khung nhôm dày", thanh_tien=20_000_000)
 reply = bot_text(client.post("/bot/inbound", json={"uid": "1", "name": "", "text": "viec"},
                              headers=HDR))
-for needle in ("Anh Kích Thước", "3200 × 4500mm", "Màu: kem", "khung nhôm dày",
+for needle in ("Anh Kích Thước", "3200 × 4500mm", "Màu: Kem", "Khung nhôm dày",
                "Hẻm nhỏ, gọi trước", "KV 468 R", "⚡ GẤP"):
     assert needle in reply, f"digest missing {needle!r}:\n{reply}"
 assert "₫" not in reply and "20.000.000" not in reply, f"price leaked into viec:\n{reply}"

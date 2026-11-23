@@ -51,18 +51,19 @@ r = client.post(f"/don-hang/{oid}/hang-muc/{door_id}/sua-cua",
                 data={**DOOR, "mau_sac": "  ghi sần "}, follow_redirects=False)
 assert r.status_code == 303, f"sua-cua POST returned {r.status_code}"
 it = store.get_order_item(door_id)
-assert it["mau_sac"] == "ghi sần", f"màu not saved: {it['mau_sac']!r}"
+assert it["mau_sac"] == "Ghi sần", f"màu not saved: {it['mau_sac']!r}"
 assert it["cao_mm"] == 2200 and it["thanh_tien"] > 0, "re-spec broke the door line"
-assert "ghi sần" in client.get(f"/don-hang/{oid}").text, "new màu must show on the đơn"
+assert "Ghi sần" in client.get(f"/don-hang/{oid}").text, "new màu must show on the đơn"
 print("2. Sửa cửa saves a changed màu OK")
 
 # 3. cửa kéo multi-part màu round-trips through the edit page ---------------------
 keo = "U: xanh · Nhíp: trắng"
 r = client.post(f"/don-hang/{oid}/hang-muc/{door_id}/sua-cua",
                 data={**DOOR, "mau_sac": keo}, follow_redirects=False)
-assert store.get_order_item(door_id)["mau_sac"] == keo
+keo_shown = "U: Xanh · Nhíp: Trắng"  # read back starting uppercase (23/11/2026)
+assert store.get_order_item(door_id)["mau_sac"] == keo_shown
 form = client.get(f"/don-hang/{oid}/hang-muc/{door_id}/sua-cua").text
-assert f'value="{html.escape(keo)}"' in form or f'value="{keo}"' in form, \
+assert f'value="{html.escape(keo_shown)}"' in form or f'value="{keo_shown}"' in form, \
     "multi-part màu must prefill verbatim"
 print("3. cửa kéo 'U: … · Nhíp: …' round-trips OK")
 
@@ -72,7 +73,7 @@ r = client.post(f"/don-hang/{oid}/hang-muc/cua-moi",
                 data={**DOOR, "mau_sac": "trắng"}, follow_redirects=False)
 assert r.status_code == 303, f"cua-moi POST returned {r.status_code}"
 new = [i for i in store.order_items_for(oid) if i["id"] not in before]
-assert len(new) == 1 and new[0]["mau_sac"] == "trắng", "+ Thêm cửa must save màu"
+assert len(new) == 1 and new[0]["mau_sac"] == "Trắng", "+ Thêm cửa must save màu"
 print("4. + Thêm cửa saves màu OK")
 
 # 5. free line: inline edit sets and clears màu -----------------------------------
@@ -84,7 +85,7 @@ r = client.post(f"/don-hang/{oid}/hang-muc/{free_id}/sua",
                       "mau_sac": "đen"}, follow_redirects=False)
 assert r.status_code == 303
 it = store.get_order_item(free_id)
-assert it["mau_sac"] == "đen" and it["so_luong"] == 2 and it["thanh_tien"] == 300_000
+assert it["mau_sac"] == "Đen" and it["so_luong"] == 2 and it["thanh_tien"] == 300_000
 client.post(f"/don-hang/{oid}/hang-muc/{free_id}/sua",
             data={"description": "Tay nắm", "so_luong": "2", "thanh_tien": "300.000",
                   "mau_sac": ""}, follow_redirects=False)
@@ -101,7 +102,7 @@ client.post(f"/don-hang/{oid}/hang-muc/moi",
             follow_redirects=False)
 new = sorted((i for i in store.order_items_for(oid) if i["id"] not in before),
              key=lambda i: i["id"])
-assert [i["mau_sac"] for i in new] == ["vàng đồng", None], [i["mau_sac"] for i in new]
+assert [i["mau_sac"] for i in new] == ["Vàng đồng", None], [i["mau_sac"] for i in new]
 print("6. + Thêm dòng saves màu (optional) OK")
 
 # 7. báo giá calculator does NOT show a màu field it can't save -------------------

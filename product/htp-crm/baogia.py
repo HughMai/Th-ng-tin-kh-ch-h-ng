@@ -415,14 +415,13 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
     # the block, as on the nhôm kính template. Skipped entirely on a báo giá
     # with no cửa (chi phí khác only): a header with no rows under it looks
     # broken on a document the khách receives.
-    door_total, m2 = 0, 0.0
+    door_total = 0
     if items:
         group("I. HẠNG MỤC CỬA")
         for item in items:
             d = _door_line(item, customer_type)
             pk = pricing.phu_kien_of(item)
             area = d["area"] * d["so_luong"]  # tổng diện tích: every cửa on the line
-            m2 += area
             door_total += d["thanh_tien"] + sum(x["thanh_tien"] for x in pk)
             note, mau_sac = item.get("ghi_chu") or "", item.get("mau_sac") or ""
             lines = max(_lines(d["desc"], _COL_WIDTHS["B"], _SZ)
@@ -485,9 +484,7 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
     apply_vat = bool(quote.get("apply_vat", 1))
     vat = pricing.vat_amount(tong_cong, apply_vat)
     tong_tien = tong_cong + vat
-    put(f"A{row}:G{row}", "CỘNG TIỀN HÀNG", bold=True, h="left")
-    put(f"H{row}", round(m2, 2) if m2 else None, bold=True, fmt="0.00")
-    put(f"I{row}")
+    put(f"A{row}:I{row}", "CỘNG TIỀN HÀNG", bold=True, h="left")
     put(f"J{row}", tong_cong, bold=True, h="right", fmt=_VND)
     height(row, 21)
     row += 1

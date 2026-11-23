@@ -10,6 +10,7 @@ import re
 from collections import Counter
 from itertools import groupby
 from pathlib import Path
+from urllib.parse import quote_plus
 
 from templates_vi import (
     LOST_REASON_LABELS,
@@ -454,6 +455,21 @@ def contact_buttons(phone: str, zalo_phone: str = "", msg: str = "",
     return f'<div class="row">{zalo}{call}{api_send}</div>'
 
 
+def maps_url(address: str) -> str:
+    """Google Maps chỉ đường to an address — opens the Maps app on a phone
+    with the route from where the thợ stands. A pasted Maps / Zalo location
+    link is already the destination, so it is used as is."""
+    a = (address or "").strip()
+    if a.startswith(("https://", "http://")):
+        return a
+    return "https://www.google.com/maps/dir/?api=1&destination=" + quote_plus(a)
+
+
+def maps_button(address: str) -> str:
+    return (f'<a class="btn done" href="{esc(maps_url(address))}" target="_blank" '
+            'rel="noopener">Chỉ đường</a>') if address else ""
+
+
 def _post_btn(action: str, label: str, cls: str = "done", next_url: str = "", data_ajax: str = "") -> str:
     nxt = f'<input type="hidden" name="next" value="{esc(next_url)}">' if next_url else ""
     ajax = f' data-ajax="{esc(data_ajax)}"' if data_ajax else ""
@@ -480,9 +496,9 @@ def _door_desc(item: dict) -> str:
     """'Cửa Cuốn Đức KV 380' — door label + short technology + model. Order
     items carry an explicit description for phụ kiện/generic lines — it wins."""
     if item.get("description"):
-        return item["description"]
+        return pricing.cap_text(item["description"])
     if item["product"] == "khac":  # free-form item — its name rides in cong_nghe
-        return item.get("cong_nghe") or "Sản phẩm khác"
+        return pricing.cap_text(item.get("cong_nghe") or "Sản phẩm khác")
     label = DOOR_CONFIG.get(item["product"], {}).get("label", item["product"])
     parts = [label]
     cong_nghe = item.get("cong_nghe") or ""
@@ -547,6 +563,8 @@ def production_message_no_price(order: dict, items: list) -> str:
         L.append(f"SĐT: {order['phone']}")
     if order.get("address"):
         L.append(f"Địa chỉ: {order['address']}")
+        if (url := maps_url(order["address"])) != order["address"]:
+            L.append(f"Chỉ đường: {url}")
     if order.get("install_date"):
         L.append(f"Ngày lắp: {fmt_date(order['install_date'])}")
     L.append("— Bộ cửa —" if any(i.get("ngang_mm") and i.get("cao_mm") for i in items)
@@ -566,6 +584,14 @@ def production_message_no_price(order: dict, items: list) -> str:
 
 def stage_badge(stage: str) -> str:
     return f'<span class="chip stage-{esc(stage)}">{esc(STAGE_LABELS.get(stage, stage))}</span>'
+
+
+def _install_text(o: dict) -> str:
+    """'lắp 14/11/2026' / 'Chưa lắp'. A đơn đã lắp with no ngày lắp (marked
+    before set_order_stage stamped one) is still đã lắp, not 'Chưa lắp'."""
+    if o.get("install_date"):
+        return f"lắp {fmt_date(o['install_date'])}"
+    return "Đã lắp (chưa ghi ngày)" if o.get("stage") == "dang_lap" else "Chưa lắp"
 
 
 # ---------------------------------------------------------------- touches (chăm sóc)
@@ -654,9 +680,10 @@ def _board_html(columns: list, extra_class: str = "") -> str:
 def today_page(chase: list, checkins: list, expiring: list, debts: list,
                reminders: list, reviews: list, summary: dict, kh_debts: list = None,
                debt_total: int = 0, bot_ready: bool = False,
-               installs: list = None, today: str = "") -> str:
+               installs: list = None, today: str = "", upcoming: list = None) -> str:
     kh_debts = kh_debts or []
     installs = installs or []
+    upcoming = upcoming or []
     # Stat-card row (GHL-style dashboard convention) — visible on all
     # viewports. The pipeline total reuses the already-existing
     # open_quotes_summary(); the task count is derived from the SAME lists
@@ -675,7 +702,9 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
   <div class="stat-card"><div class="n">{fmt_vnd_short(summary["total"])}</div><div class="lbl">Báo giá đang theo dõi</div></div>
   <div class="stat-card"><div class="n">{fmt_vnd_short(debt_total)}</div><div class="lbl">Công nợ quá hạn</div></div>
 </div>"""
-    if task_count == 0:
+    # Sắp lắp đặt is a heads-up, not a task for today: it stays out of
+    # task_count but still keeps the board up when it is all there is.
+    if task_count == 0 and not upcoming:
         return (stat_row + '<div class="empty" style="padding-top:70px;font-size:18px">'
                 "Hôm nay không có việc cần làm.</div>")
 
@@ -704,14 +733,41 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
   <div class="sub">{esc(label.capitalize())} — {esc(STAGE_LABELS.get(o["stage"], o["stage"]))}{
       f' — {esc(o["address"])}' if o.get("address") else ""}</div>
   {contact_buttons(o["phone"], o["zalo_phone"], customer_id=o["customer_id"])}
+  <div class="row"><a class="btn done" href="/don-hang/{o["id"]}">Xem đơn</a>{maps_button(o.get("address"))}</div>
   <div class="row">
     <form method="post" action="/don-hang/{o["id"]}/giai-doan" class="flex grow" data-ajax="remove">
       <input type="hidden" name="stage" value="dang_lap">
       <input type="hidden" name="next" value="/">
       <button class="btn done w-full">Đã lắp xong</button></form>
-    <a class="btn done" href="/don-hang/{o["id"]}">Xem đơn</a>
   </div>""")
     col("Lắp hôm nay", "danger", install_cards)
+
+    # Next to it, the week ahead: when (Ngày mai / thứ + ngày · còn N ngày) and
+    # whether the xưởng is done, so a job that won't be ready shows red the day
+    # before instead of on the day.
+    from datetime import date
+    thu = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
+    upcoming_cards = []
+    for o in upcoming:
+        d = date.fromisoformat(o["install_date"])
+        n = (d - date.fromisoformat(today)).days
+        day = f"{thu[d.weekday()]} {d:%d/%m}"
+        when = (f'<span class="chip dl">Ngày mai · {day}</span>' if n == 1
+                else f'<span class="chip kh">{day} · còn {n} ngày</span>')
+        if o["stage"] == "dang_san_xuat":
+            ready = '<span class="chip won">Sản xuất xong</span>'
+        else:
+            made = f' · đã làm {o["made_n"]}/{o["items_n"]}' if o.get("items_n") else ""
+            ready = f'<span class="chip {"warn" if n == 1 else "chasing"}">Chưa sản xuất xong{made}</span>'
+        gap = '<span class="chip warn">Gấp</span>' if o.get("urgent") else ""
+        label = PRODUCT_LABELS.get(o["product"], "sản phẩm")
+        upcoming_cards.append(f"""
+  <div class="name">{esc(o["customer_name"])} {gap}</div>
+  <div class="sub">{when} {ready}</div>
+  <div class="sub">{esc(label.capitalize())}{f' — Đ/c: {esc(o["address"])}' if o.get("address") else ' — <b>chưa có địa chỉ</b>'}</div>
+  {contact_buttons(o["phone"], o["zalo_phone"], customer_id=o["customer_id"])}
+  <div class="row"><a class="btn done" href="/don-hang/{o["id"]}">Xem đơn</a>{maps_button(o.get("address"))}</div>""")
+    col("Sắp lắp đặt · 7 ngày tới", "info", upcoming_cards)
 
     chase_cards = []
     for q in chase:
@@ -1575,7 +1631,7 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
     os_ = "".join(f"""
 <a href="/don-hang/{o["id"]}"><div class="card">
   <div class="sub">{esc(PRODUCT_LABELS.get(o["product"], "").capitalize())} — {fmt_vnd(o["value_vnd"])}
-   — {"lắp " + fmt_date(o["install_date"]) if o["install_date"] else "Chưa lắp"}
+   — {_install_text(o)}
    {f'<span class="chip warn">còn nợ {fmt_vnd(o["balance_vnd"])}</span>' if o["customer_type"] == "KH" and o.get("balance_vnd", 0) > 0 else ""}</div>
 </div></a>""" for o in orders)
     rs = "".join(f"""
@@ -1731,6 +1787,7 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
 {debt}
 {f"<h2>Báo giá ({len(quotes)})</h2>{qs}" if quotes else ""}
 {f"<h2>Đơn hàng ({len(orders)})</h2>{os_}" if orders else ""}
+{f'<div class="row"><a class="btn done w-full" href="/khach/{c["id"]}/hoa-don">In hóa đơn nhiều đơn (chọn đơn)</a></div>' if len(orders) > 1 else ""}
 </div>
 <aside class="detail-side">
 <h2>Lịch sử chăm sóc</h2>
@@ -2589,7 +2646,7 @@ def orders_page(active: list, completed: list, today: str, loai: str = "",
             # Paper book marks paid in red/green — no chip for DL (money lives
             # in /cong-no) or unpriced orders (nothing to have collected).
             badges += ' <span class="chip won">Đã thu đủ</span>'
-        inst = f"lắp {fmt_date(o['install_date'])}" if o["install_date"] else "Chưa lắp"
+        inst = _install_text(o)
         cls = " dim" if dim else ""
         # Every action on this card re-renders just this card from the server's
         # answer (data-ajax="swap") — tick a đơn đã giao, the next one is right
@@ -2935,15 +2992,24 @@ def order_detail_page(o: dict, calls: list, today: str,
 <div class="card">
   <div class="name">{esc(o["customer_name"])} {type_chip(o["customer_type"])} {stage_badge(stage_now)}</div>
   <div class="sub">{esc(label.capitalize())} — {fmt_vnd(o["value_vnd"])}</div>
-  <div class="sub">{"Lắp " + fmt_date(o["install_date"]) if o["install_date"] else "Chưa lắp"}
+  <div class="sub">{_install_text(o).capitalize()}
    · BH {o["warranty_months"]} tháng{f" · hết BH {fmt_date(o['expiry_date'])}" if o["expiry_date"] else ""}</div>
-  {f'<div class="sub">Đ/c: {esc(o["address"])}</div>' if o.get("address") else ""}
+  {f'<div class="sub">Đ/c lắp đặt: {esc(o["address"])}</div>' if o.get("address") else ""}
   {f'<div class="sub">Ghi chú: {esc(o["note"])}</div>' if o.get("note") else ""}
   {contact_buttons(o["phone"], o["zalo_phone"])}
-  <div class="row"><a class="btn done" href="/khach/{o["customer_id"]}">Xem khách</a>{debt_link}</div>
+  {f'<div class="row">{maps_button(o["address"])}</div>' if o.get("address") else ""}
+  <div class="row"><a class="btn done" href="/khach/{o["customer_id"]}">Xem khách</a>
+    <a class="btn done" href="/khach/{o["customer_id"]}/sua?next=/don-hang/{o["id"]}">Sửa thông tin khách</a>{debt_link}</div>
 </div>
 </div>
 {tien_do}
+<details class="card"><summary>Sửa địa chỉ lắp đặt</summary>
+<form method="post" action="/don-hang/{o["id"]}/dia-chi" class="mt-2">
+  <input name="dia_chi" value="{esc(o.get("dia_chi") or "")}"
+         placeholder="{esc(o.get("customer_address") or "VD: 12 Trần Phú, Ninh Kiều, Cần Thơ")}">
+  <div class="sub mt-1">Chỉ cho đơn này. Dán link Google Maps / vị trí Zalo cũng được. Để trống = địa chỉ của khách.</div>
+  <button class="btn big mt-2">Lưu địa chỉ</button>
+</form></details>
 <details class="card"><summary>Sửa ghi chú</summary>
 <form method="post" action="/don-hang/{o["id"]}/ghi-chu" class="mt-2">
   <textarea name="note" placeholder="VD: nhà trong hẻm, gọi trước khi tới, khách cần lắp buổi sáng">{esc(o.get("note") or "")}</textarea>
@@ -3001,16 +3067,24 @@ def _doc_head(company: dict) -> str:
             f'<div class="bn-contact">{_inv_company_html({**company, "tagline": ""})}</div>')
 
 
-_DOC_HEAD = (
+_DOC_COLS = (
     '<colgroup><col class="c-pic"><col class="c-name"><col class="c-mau"><col class="c-dvt">'
     '<col class="c-mm"><col class="c-mm"><col class="c-sl"><col class="c-m2"><col class="c-gia">'
-    '<col class="c-tien"></colgroup>'
+    '<col class="c-tien"></colgroup>')
+_DOC_HEAD = (
+    _DOC_COLS +
     '<thead><tr><th rowspan="2">Hình minh họa</th><th rowspan="2">Nội dung sản phẩm</th>'
     '<th rowspan="2">Màu sắc</th><th rowspan="2">ĐVT</th><th colspan="2">Kích thước (mm)</th>'
     '<th rowspan="2">SL</th><th rowspan="2">Tổng diện tích (m²)</th>'
     '<th rowspan="2">Đơn giá (đ)</th><th rowspan="2">Thành tiền (đ)</th></tr>'
     '<tr><th>Rộng</th><th>Cao</th></tr><tr class="doc-idx">'
     + "".join(f"<td>({n})</td>" for n in range(1, 11)) + "</tr></thead>")
+
+
+def _doc_sum(summary: list) -> str:
+    """Totals rows [(label, amount, css class)] that close a document table."""
+    return "".join(f'<tr{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}><th colspan="9">{label}</th>'
+                   f'<td class="num">{fmt_vnd(value)}</td></tr>' for label, value, cls in summary)
 
 
 def _doc_table(items: list, summary: list) -> str:
@@ -3023,8 +3097,8 @@ def _doc_table(items: list, summary: list) -> str:
     drawing spanning them all. Lines that belong to no cửa (an old báo giá's
     phụ kiện, chi phí khác) follow under their own group row. ``summary`` =
     [(label, amount, css class)] closes the table (Cộng tiền hàng / VAT / TỔNG
-    CỘNG / Đặt trước / CÒN LẠI); the first row also carries the total m². 10
-    columns scroll sideways on a phone rather than crushing."""
+    CỘNG / Đặt trước / CÒN LẠI). 10 columns scroll sideways on a phone rather
+    than crushing."""
     doors = [i for i in items if i.get("ngang_mm") and i.get("cao_mm")]
     door_ids = {i.get("id") for i in doors} - {None}
     kids: dict = {}
@@ -3053,13 +3127,12 @@ def _doc_table(items: list, summary: list) -> str:
                 f'<td class="num">{_pk_amt(i["thanh_tien"])}</td>')
 
     # One <tbody> per cửa block so print keeps a cửa and its phụ kiện together.
-    bodies, m2 = [], 0.0
+    bodies = []
     if doors:
         bodies.append('<tbody><tr class="doc-grp"><td colspan="10">I. HẠNG MỤC CỬA</td></tr></tbody>')
     for i in doors:
         sl = max(1, i.get("so_luong") or 1)
         area = i["ngang_mm"] * i["cao_mm"] * sl / 1_000_000  # every cửa on the line
-        m2 += area
         pk = kids.get(i.get("id"), [])
         span = f' rowspan="{1 + len(pk)}"' if pk else ""
         # Đơn giá is đ/m², as on the báo giá — derived from the stored line total
@@ -3083,17 +3156,11 @@ def _doc_table(items: list, summary: list) -> str:
         bodies.append(f'<tbody>{"".join(rows)}</tbody>')
     if not bodies:
         bodies.append('<tbody><tr><td colspan="10" class="empty">Chưa có hạng mục nào.</td></tr></tbody>')
-    foot = []
-    for n, (label, value, cls) in enumerate(summary):
-        lead = (f'<th colspan="7">{label}</th><td class="c">{round(m2, 2):g}</td><td></td>'
-                if n == 0 and m2 else f'<th colspan="9">{label}</th>')
-        foot.append(f'<tr{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}>{lead}'
-                    f'<td class="num">{fmt_vnd(value)}</td></tr>')
     # Totals in their own tbody, not a tfoot: a printed table repeats its tfoot
     # at the foot of every page, which would print the totals under a partial
     # list on page 1 of a long job. The thead repeating is what we want.
     return (f'<div class="inv-scroll"><table class="inv-tbl doc">{_DOC_HEAD}'
-            f'{"".join(bodies)}<tbody class="doc-sum">{"".join(foot)}</tbody>'
+            f'{"".join(bodies)}<tbody class="doc-sum">{_doc_sum(summary)}</tbody>'
             '</table></div>')
 
 
@@ -3139,7 +3206,8 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
     def field(label, value):
         return f'<div><b>{label}</b> {esc(value)}</div>' if value else ""
     left = (field("Kính gửi:", (o.get("customer_name") or "—").upper())
-            + field("Địa chỉ:", o.get("address") or "—")
+            # The buyer's own address, not the đơn's địa chỉ lắp đặt (which may be a Maps link).
+            + field("Địa chỉ:", o.get("customer_address") or "—")
             + field("Điện thoại:", o.get("phone") or "—")
             + field("Email:", o.get("email")))
     right = (field("Số hóa đơn:", so)
@@ -3163,6 +3231,100 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
 <div class="row no-print mt-3">
   <button type="button" class="btn copy" onclick="window.print()">In hóa đơn</button>
   <a class="btn done" href="/don-hang/{o["id"]}">← Về đơn hàng</a>
+</div>
+</div>"""
+
+
+def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
+                          dl_balance: int | None = None, choices: list | None = None) -> str:
+    """One printable hóa đơn for the chosen đơn hàng of a khách / đại lý (Hughie,
+    23/11/2026), on the hóa đơn's design: header, khách block, then each đơn
+    under its own heading (#, sản phẩm, ngày lắp, its đ/c lắp đặt when it isn't
+    the khách's) with its own table closing on Cộng tiền hàng / VAT / Tổng đơn,
+    then the grand total. Khách lẻ: Đã thanh toán / CÒN LẠI from the payments
+    on the đơn, as on each đơn's own hóa đơn. Đại lý: CÒN NỢ from sổ công nợ
+    (``dl_balance``) — their payments go in the ledger, not on a đơn.
+    ``blocks`` = [(order, items)] to print, oldest first. ``choices`` =
+    [(order, ticked)] for the "Chọn đơn để in" box above the sheet (not printed)."""
+    pick = ""
+    if choices:
+        rows = []
+        for o, on in choices:
+            tong = o.get("value_vnd") or 0
+            bal = o.get("balance_vnd") or 0
+            chip = ("" if c["type"] == "DL" or not tong
+                    else f'<span class="chip warn">Còn nợ {fmt_vnd(bal)}</span>' if bal > 0
+                    else '<span class="chip won">Đã thu đủ</span>')
+            rows.append(
+                f'<label class="pick-row"><input type="checkbox" name="don" value="{o["id"]}"'
+                f'{" checked" if on else ""}><span class="grow">#{o["id"]} — '
+                f'{esc(PRODUCT_LABELS.get(o["product"], "sản phẩm").capitalize())} — '
+                f'{_install_text(o)} — {fmt_vnd(tong)}</span>{chip}</label>')
+        hint = ("" if c["type"] == "DL"
+                else '<div class="sub">Đơn đã thu đủ không được chọn sẵn — tick vào nếu muốn in cả đơn đó.</div>')
+        pick = f"""
+<form method="get" class="card no-print"><input type="hidden" name="chon" value="1">
+  <div class="name">Chọn đơn để in</div>{hint}
+  {"".join(rows)}
+  <button class="btn big mt-2">Xem hóa đơn</button>
+</form>"""
+    if not blocks:
+        return (f'{pick}<div class="empty">Chưa chọn đơn nào — tick ít nhất 1 đơn rồi bấm Xem hóa đơn.</div>'
+                f'<div class="row"><a class="btn done" href="/khach/{c["id"]}">← Về khách</a></div>')
+    total = paid = 0
+    sections = []
+    for o, items in blocks:
+        tong_cong = sum(i["thanh_tien"] for i in items)
+        apply_vat = bool(o.get("apply_vat", 1))
+        vat = pricing.vat_amount(tong_cong, apply_vat)
+        total += tong_cong + vat
+        paid += o.get("paid_vnd") or 0
+        summary = [("Cộng tiền hàng:", tong_cong, "")]
+        if apply_vat:
+            summary.append(("Thuế VAT (10%):", vat, ""))
+        summary.append((f"Tổng đơn #{o['id']}:", tong_cong + vat, "inv-due"))
+        addr = o.get("address") or ""
+        where = (f" — Đ/c lắp đặt: {esc(addr)}"  # a pasted Maps link doesn't belong on paper
+                 if addr and addr != o.get("customer_address") and maps_url(addr) != addr else "")
+        sections.append(
+            f'<div class="inv-don">Đơn hàng #{o["id"]} — '
+            f'{esc(PRODUCT_LABELS.get(o["product"], "sản phẩm").capitalize())} — '
+            f'{_install_text(o)}{where}</div>{_doc_table(items, summary)}')
+    grand = [(f"TỔNG CỘNG ({len(blocks)} đơn):", total, "inv-total")]
+    if dl_balance is None:
+        grand += [("Đã thanh toán:", paid, ""), ("CÒN LẠI:", max(0, total - paid), "inv-due")]
+    else:
+        grand.append(("CÒN NỢ (theo sổ công nợ):", dl_balance, "inv-due"))
+
+    def field(label, value):
+        return f'<div><b>{label}</b> {esc(value)}</div>' if value else ""
+    left = (field("Kính gửi:", (c.get("name") or "—").upper())
+            + field("Địa chỉ:", c.get("address") or "—")
+            + field("Điện thoại:", c.get("phone") or "—")
+            + field("Email:", c.get("email")))
+    right = (field("Số hóa đơn:", f'HĐ-{today[:4]}-K{int(c["id"]):04d}')
+             + field("Ngày:", fmt_date(today))
+             + field("Gồm đơn hàng:", ", ".join(f'#{o["id"]}' for o, _ in blocks)))
+
+    return f"""{pick}
+<div class="inv bn">
+<div class="inv-sheet">
+  {_doc_head(company)}
+  <div class="inv-title">HÓA ĐƠN</div>
+  <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
+  {"".join(sections)}
+  <div class="inv-scroll"><table class="inv-tbl doc">{_DOC_COLS}<tbody class="doc-sum">{_doc_sum(grand)}</tbody></table></div>
+  <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(total))})</div>
+  <div class="bn-sign">
+    <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
+      <div class="inv-sign-name"></div></div>
+    <div><b>NGƯỜI LẬP HÓA ĐƠN</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
+      <div class="inv-sign-name">{_inv_signature_html(company)}{esc(company.get("signer") or "")}</div></div>
+  </div>
+</div>
+<div class="row no-print mt-3">
+  <button type="button" class="btn copy" onclick="window.print()">In hóa đơn</button>
+  <a class="btn done" href="/khach/{c["id"]}">← Về khách</a>
 </div>
 </div>"""
 

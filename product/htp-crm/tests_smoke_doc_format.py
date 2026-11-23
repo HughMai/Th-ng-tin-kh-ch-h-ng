@@ -110,10 +110,9 @@ assert len(ws._images) == 1 + has_sig + len(drawable), \
 row = next(c.row for c in cells if isinstance(c.value, str) and c.value.startswith("Cửa Nhôm Kính Nhôm Việt Cửa sổ"))
 got = [ws[f"{col}{row}"].value for col in "DEFGHIJ"]
 assert got == ["m²", 1200, 1400, 2, 3.36, round(7_056_000 / 2 / 1.68), 7_056_000], got
-# Cộng tiền hàng carries the total m² of every cửa line
-m2 = round(sum(i["ngang_mm"] * i["cao_mm"] * i["so_luong"] for i in items) / 1_000_000, 2)
+# Cộng tiền hàng carries no tổng diện tích (Hughie, 23/11/2026) — label spans A:I
 cong = next(c.row for c in cells if c.value == "CỘNG TIỀN HÀNG")
-assert ws[f"H{cong}"].value == m2, (ws[f"H{cong}"].value, m2)
+assert ws[f"H{cong}"].value is None, ws[f"H{cong}"].value
 motor = next(c.row for c in cells if c.value == "Moto + rmoc 300kg")
 assert ws[f"D{motor}"].value == "bộ" and ws[f"A{motor}"].value is None
 words = next(v for v in values if v.startswith("(Bằng chữ"))
@@ -131,8 +130,22 @@ for name, html in (("biên nhận", bien_nhan), ("hóa đơn", hoa_don)):
         assert f'aria-label="Hình minh họa: {label}"' in html, f"{name}: no {label} drawing"
     for needle in ('class="inv-tbl doc"', "(10)", "I. HẠNG MỤC CỬA", "II. PHỤ KIỆN",
                    "Cổng xếp inox", "Moto + rmoc 300kg", "Trắng sứ", "Kính cường lực 8mm",
-                   '<td class="c">bộ</td>', f'<td class="c">{m2:g}</td>', "Thuế VAT (10%)"):
+                   '<td class="c">bộ</td>', '<th colspan="9">Cộng tiền hàng:</th>',
+                   "Thuế VAT (10%)"):
         assert needle in html, f"{name} missing {needle!r}"
 print("4. hóa đơn + biên nhận: same table, a drawing per cửa OK")
+
+# ---- 5. sửa thông tin khách from the đơn hàng --------------------------------------
+o = store.get_order(oid)
+edit_url = f'/khach/{o["customer_id"]}/sua?next=/don-hang/{oid}'
+assert edit_url in client.get(f"/don-hang/{oid}").text, "order page links to Sửa thông tin khách"
+assert f'name="next" value="/don-hang/{oid}"' in client.get(edit_url).text
+r = client.post(f'/khach/{o["customer_id"]}/sua', follow_redirects=False,
+                data={"name": "Chị Lan Mới", "phone": "0909123456", "type": o["customer_type"],
+                      "source": "khac", "address": "12 Trần Phú, Cần Thơ", "next": f"/don-hang/{oid}"})
+assert r.status_code == 303 and r.headers["location"] == f"/don-hang/{oid}", r.headers
+hoa_don = client.get(f"/don-hang/{oid}/hoa-don").text
+assert "CHỊ LAN MỚI" in hoa_don and "12 Trần Phú, Cần Thơ" in hoa_don and "0909123456" in hoa_don
+print("5. sửa thông tin khách on the đơn hàng → back to the đơn, hóa đơn shows it OK")
 
 print("\nAll document-format smoke tests passed.")

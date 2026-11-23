@@ -2192,3 +2192,48 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **What would change it:** real iPhone results worse than the test; Deepgram account closed; wanting no customer audio to leave for a US service.
 
 **Owner:** Hughie
+
+## 2026-11-23 — Each đơn hàng has its own địa chỉ lắp đặt; the hóa đơn stays on the buyer's address
+
+**Decision:** `orders.dia_chi` overrides the khách's address for that đơn on the đơn page, the Hôm nay lắp đặt card and every Zalo message, as a Google Maps "Chỉ đường" link. Blank = the khách's address. The hóa đơn's "Địa chỉ" stays the khách's own (the buyer).
+
+**Why:** a đại lý or a khách with several nhà / cửa hàng has jobs at different places, and the thợ need the destination on lắp đặt day. Making a second khách per address split their history and công nợ. One field read through the shared order query reaches every crew-facing screen without changing each caller.
+
+**Trade-offs:**
+- The hóa đơn doesn't show the công trình. If the family wants it there, add a second line rather than replacing the buyer's address.
+- The field takes free text or a pasted Maps / Zalo link. A typed address is only as exact as Google's match; a pasted pin is exact.
+- Set after chốt, so the instant chốt ping still has the khách's address.
+
+**What would change it:** the family wanting the công trình address on the hóa đơn / biên nhận, or wanting it captured on the báo giá before chốt.
+
+**Owner:** Hughie
+
+## 2026-11-23 — Deploy CRM by patching the live files while Session 44 WIP is undeployed
+
+**Decision:** until the Session 44 lead copilot ships, a CRM deploy means taking the live `app.py`/`store.py`/`views.py` and applying only the new diff. The local files are never copied up. Run the suite on that exact set before uploading.
+
+**Why:** local HEAD (`2c73090`) carries the undeployed lead copilot in those three files. Copying them up would ship it half-tested, together with whatever was asked for.
+
+**Trade-offs:** more steps per deploy, and the live files drift from any commit (live = `9358bf3`/`33b1bb0` + Sessions 50–55 diffs). Ends when Session 44 is either deployed or moved to its own branch.
+
+**Owner:** Hughie
+
+## 2026-11-23 — One hóa đơn for all of a khách's đơn: khách lẻ closes on payments, đại lý on sổ công nợ
+
+**Decision:** `/khach/{id}/hoa-don` prints every đơn of the khách (oldest first), each with its own table and Tổng đơn, then TỔNG CỘNG. Khách lẻ: Đã thanh toán / CÒN LẠI from the payments recorded on the đơn (same numbers as each đơn's own hóa đơn). Đại lý: CÒN NỢ (theo sổ công nợ) = `dealer_balance`, with no Đã thanh toán line.
+
+**Why:** đại lý money lives in the công nợ ledger. Live has 22 ledger payments against 7 order payments for đại lý, so a payments-on-đơn CÒN LẠI would show đại lý owing money they already paid.
+
+**Trade-offs:** the đại lý ledger also holds charges not tied to a đơn (sổ cũ opening balances), and 10 of 31 đại lý đơn were never "Ghi nợ". So CÒN NỢ can differ from TỔNG CỘNG minus what's printed. It's the ledger's number, and the same one /cong-no shows.
+
+**Owner:** Hughie
+
+## 2026-11-23 — Màu sắc / nội dung start uppercase at read time, not in the database
+
+**Decision:** `pricing.cap_text` capitalises the first letter (and each "U: … · Nhíp: …" part) of item màu sắc, ghi chú and mô tả when store reads an item, plus phụ kiện names in `clean_phu_kien`. The stored text is untouched; it becomes capitalised only when someone re-saves it.
+
+**Why:** Hughie wants colours and words on báo giá / đơn hàng / hóa đơn to start uppercase. Doing it in the six store readers covers every page, document, xlsx and Zalo message at once and needs no production data migration. SQLite's `upper()` can't capitalise "đ", so a SQL backfill wouldn't have worked anyway.
+
+**Trade-offs:** Zalo messages capitalise too. `cong_nghe` is left alone because prices are looked up by it; `_door_desc` capitalises free-form names instead.
+
+**Owner:** Hughie

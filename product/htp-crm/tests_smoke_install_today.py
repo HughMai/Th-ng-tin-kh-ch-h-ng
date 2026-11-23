@@ -91,4 +91,74 @@ assert oid3 not in [o["id"] for o in store.orders_install_due(today)], "undated 
 assert oid3 in [o["id"] for o in store.orders_for_digest(today)], "undated order missing from viec"
 print("6. undated order stays out of Hôm nay, stays in viec OK")
 
+# ---- 7. Sắp lắp đặt: the next 7 days, with when + whether the xưởng is done -----
+import datetime
+
+
+def _in(n: int) -> str:
+    return (datetime.date.fromisoformat(today) + datetime.timedelta(days=n)).isoformat()
+
+
+def _thu(n: int) -> str:
+    d = datetime.date.fromisoformat(_in(n))
+    return ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật")[d.weekday()] + f" {d:%d/%m}"
+
+
+before = client.get("/").text
+count_before = before.split('<div class="stat-card"><div class="n">')[1].split("<")[0]
+kh4 = store.create_customer("Cô Ba Ninh Kiều", "0905111555", "KH", "khac", address="88 Mậu Thân")
+tmr = store.create_order(kh4, "cua_cuon", "Cửa cuốn", value_vnd=9_000_000)
+store.set_order_install(tmr, _in(1))
+store.add_order_item(tmr, product="cua_cuon", description="Cửa A", ngang_mm=3000, cao_mm=2800,
+                     mau_sac="ghi", thanh_tien=9_000_000)
+kh5 = store.create_customer("Đại lý Tư", "0905111666", "DL", "khac")
+wk = store.create_order(kh5, "cua_keo", "Cửa kéo", value_vnd=5_000_000)
+store.set_order_install(wk, _in(3))
+store.set_order_stage(wk, "dang_san_xuat")
+far = store.create_order(kh5, "cua_keo", "Cửa kéo xa", value_vnd=5_000_000)
+store.set_order_install(far, _in(8))
+
+up = [o["id"] for o in store.orders_install_upcoming(today)]
+assert up == [tmr, wk], f"next 7 days, soonest first, not today/overdue/8 days: {up}"
+body = client.get("/").text
+assert "Sắp lắp đặt · 7 ngày tới" in body, "no Sắp lắp đặt column"
+assert body.index("Lắp hôm nay") < body.index("Sắp lắp đặt"), "Sắp lắp đặt sits after Lắp hôm nay"
+col_html = body[body.index("Sắp lắp đặt"):]
+assert f'<span class="chip dl">Ngày mai · {_thu(1)}</span>' in col_html
+assert f'<span class="chip kh">{_thu(3)} · còn 3 ngày</span>' in col_html
+# tomorrow and not made yet → red; made → green
+made, total = store.item_make_counts(tmr)
+assert f'<span class="chip warn">Chưa sản xuất xong · đã làm {made}/{total}</span>' in col_html, \
+    "tomorrow and not made → red chip with the count"
+assert '<span class="chip won">Sản xuất xong</span>' in col_html
+assert "Đ/c: 88 Mậu Thân" in col_html and "chưa có địa chỉ" in col_html
+assert app.views.maps_url("88 Mậu Thân").replace("&", "&amp;") in col_html, "no Chỉ đường"
+assert "Cửa kéo xa" not in col_html and "Đại lý Tư" in col_html
+after_count = body.split('<div class="stat-card"><div class="n">')[1].split("<")[0]
+assert after_count == count_before, "a heads-up is not a task for today"
+print("7. Sắp lắp đặt column: 7 days, ngày mai/còn N ngày, sản xuất xong or not OK")
+
+# ---- 8. nothing due today, only upcoming → the board still shows them ----------
+body = app.views.today_page(chase=[], checkins=[], expiring=[], debts=[], reminders=[],
+                            reviews=[], summary={"total": 0}, today=today,
+                            upcoming=store.orders_install_upcoming(today))
+assert "Hôm nay không có việc cần làm" not in body and "Cô Ba Ninh Kiều" in body, \
+    "upcoming hidden behind the empty state"
+assert '<div class="n">0</div>' in body, "still 0 việc hôm nay"
+print("8. upcoming installs show even with nothing to do today OK")
+
+# ---- 9. đã lắp with no ngày lắp is not "Chưa lắp" -------------------------------
+# 69 live đơn were marked đã lắp before set_order_stage stamped a date; the khách
+# page read the blank date as "Chưa lắp" (Hughie, 23/11/2026).
+kh6 = store.create_customer("Chú Sáu", "0905111888", "KH", "khac")
+old = store.create_order(kh6, "cua_keo", "Cửa kéo cũ", value_vnd=6_175_000)
+new = store.create_order(kh6, "cua_keo", "Cửa kéo mới", value_vnd=7_455_500)
+with store._connect() as db:  # the legacy state: đã lắp, install_date NULL
+    db.execute("UPDATE orders SET stage = 'dang_lap', install_date = NULL WHERE id = ?", (old,))
+khach = client.get(f"/khach/{kh6}").text
+assert khach.count("Đã lắp (chưa ghi ngày)") == 1 and khach.count("Chưa lắp") == 1, \
+    "đã lắp đơn shows as đã lắp, the other stays Chưa lắp"
+assert "Đã lắp (chưa ghi ngày)" in client.get(f"/don-hang/{old}").text
+print("9. đã lắp without a ngày lắp reads 'Đã lắp (chưa ghi ngày)' OK")
+
 print("ALL INSTALL-TODAY SMOKE TESTS PASSED")

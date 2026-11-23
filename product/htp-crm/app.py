@@ -586,6 +586,7 @@ def today_page(request: Request):
     body = views.today_page(
         chase=store.quotes_to_chase(today),
         installs=store.orders_install_due(today),
+        upcoming=store.orders_install_upcoming(today),
         checkins=store.orders_checkin_due(today),
         expiring=store.orders_expiring(today),
         debts=store.debts_overdue(today),
@@ -1418,6 +1419,16 @@ def order_set_note(request: Request, order_id: int, note: str = Form("")):
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 
+@app.post("/don-hang/{order_id}/dia-chi")
+def order_set_address(request: Request, order_id: int, dia_chi: str = Form("")):
+    if r := _guard(request):
+        return r
+    if not store.get_order(order_id):
+        raise HTTPException(status_code=404)
+    store.set_order_address(order_id, dia_chi)
+    return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
+
+
 @app.post("/don-hang/{order_id}/vat")
 def order_set_vat(request: Request, order_id: int, apply_vat: str = Form("")):
     """Đổi thuế sau khi chốt — recomputes value_vnd from the invoice lines and,
@@ -1626,6 +1637,31 @@ def order_invoice(request: Request, order_id: int):
     items = store.order_items_for(order_id)
     body = views.invoice_page(o, items, COMPANY, store.today_vn())
     return views.page(f"Hóa đơn #{order_id}", body, show_nav=False, wrap_class="doc")
+
+
+@app.get("/khach/{customer_id}/hoa-don", response_class=HTMLResponse)
+def customer_invoice(request: Request, customer_id: int):
+    """One hóa đơn for the chosen đơn hàng of this khách / đại lý, oldest first.
+    ?chon=1&don=… is the "Chọn đơn để in" box. Without it: a khách lẻ's đơn
+    still owed (all of them when none is), every đơn of a đại lý — their
+    payments sit in sổ công nợ, not on a đơn."""
+    if r := _guard(request):
+        return r
+    c = store.get_customer(customer_id)
+    orders = list(reversed(store.orders_for_customer(customer_id))) if c else []
+    if not orders:
+        raise HTTPException(status_code=404)
+    ids = {o["id"] for o in orders}
+    if request.query_params.get("chon"):
+        picked = {int(x) for x in request.query_params.getlist("don") if x.isdigit()} & ids
+    else:
+        picked = {o["id"] for o in orders if c["type"] == "DL" or o["balance_vnd"] > 0} or ids
+    blocks = [(o, store.order_items_for(o["id"])) for o in orders if o["id"] in picked]
+    body = views.customer_invoice_page(
+        c, blocks, COMPANY, store.today_vn(),
+        dl_balance=store.dealer_balance(customer_id) if c["type"] == "DL" else None,
+        choices=[(o, o["id"] in picked) for o in orders])
+    return views.page(f"Hóa đơn — {c['name']}", body, show_nav=False, wrap_class="doc")
 
 
 # ---- biên nhận ---------------------------------------------------------------
@@ -2305,13 +2341,58 @@ def _digest_block(o: dict, item_no: int, today: str) -> str:
         head += f" · đã xong {done}/{total}"
     lines = [head, _digest_when(o, today)]
     lines.extend(_digest_items(o, item_no))
+    lines.extend(_place_lines(o))
+    return "\n".join(lines)
+
+
+def _place_lines(o: dict, need_address: bool = False) -> list:
+    """Đ/c lắp đặt (+ a Google Maps chỉ đường link the thợ tap), SĐT, ghi chú."""
+    lines = []
     if o.get("address"):
         lines.append(f"📍 {o['address']}")
+        if (url := views.maps_url(o["address"])) != o["address"]:
+            lines.append(f"🧭 Chỉ đường: {url}")
+    elif need_address:
+        lines.append("📍 Chưa có địa chỉ lắp đặt — gọi khách hỏi")
     if o.get("phone"):
         lines.append(f"📞 {o['phone']}")
     if o.get("note"):
         lines.append(f"📝 {o['note']}")
-    return "\n".join(lines)
+    return lines
+
+
+def _install_messages(today: str) -> list:
+    """LẮP HÔM NAY — one message per đơn due on the wall today (or overdue and
+    not yet lắp), whatever its production stage. The chờ-sản-xuất list drops a
+    job the moment the xưởng says xong, so on lắp đặt day the group heard
+    nothing about where to go. Same list as the Hôm nay "Lắp hôm nay" card.
+    Every hạng mục, so the thợ know what to load; never a price."""
+    rows = store.orders_install_due(today)
+    blocks = []
+    for o in rows:
+        lines = [f"🚚 {o['customer_name']}", _digest_when(o, today)]
+        for i in store.order_items_for(o["id"]):
+            sl = i.get("so_luong") or 1
+            qty = f" ×{sl}" if sl > 1 else ""
+            if i.get("ngang_mm") and i.get("cao_mm"):
+                lines.append(f"🚪 {views._door_desc(i)}{qty} — {i['ngang_mm']}×{i['cao_mm']}mm")
+            else:
+                lines.append(f"🔧 {views._door_desc(i)}{qty}")
+        if len(lines) == 2:
+            lines.append(f"🚪 {_job_desc(o)}")
+        lines.extend(_place_lines(o, need_address=True))
+        blocks.append("\n".join(lines))
+    if blocks:
+        blocks[0] = (f"🚚 LẮP HÔM NAY · {views.fmt_date(today)}\n"
+                     f"{len(rows)} đơn đi lắp\n{_DIGEST_RULE}\n" + blocks[0])
+    return blocks
+
+
+def _morning_texts(today: str) -> list:
+    """What the group gets each morning (and from the /zalo send button): today's lắp đặt first
+    (the thợ leave early), then the numbered chờ-sản-xuất list, whose "xong N"
+    footer has to stay last."""
+    return _install_messages(today) + _digest_messages(today)
 
 
 def _digest_messages(today: str) -> list:
@@ -2458,7 +2539,7 @@ async def bot_inbound(request: Request):
         return {"reply": f"{done}\n🎉 Xong cả đơn {o['customer_name']} — SẢN XUẤT XONG."}
 
     if text.lower() in ("viec", "việc"):
-        msgs = _digest_messages(today)
+        msgs = _digest_messages(today)  # the make board only; lắp đặt goes out each morning
         return {"replies": msgs} if msgs else {"reply": "Không có cửa nào chờ sản xuất 🎉"}
 
     if text.lower() in ("nhac", "nhắc"):
@@ -2477,7 +2558,8 @@ async def bot_inbound(request: Request):
 @app.get("/bot/digest")
 def bot_digest_pull(request: Request):
     """Pulled once a day by the bot sidecar's morning schedule (DIGEST_HOUR/
-    DIGEST_MINUTE) — chờ-sản-xuất work list + chăm sóc khách summary (quote
+    DIGEST_MINUTE) — lắp hôm nay (with đ/c lắp đặt + chỉ đường) and the
+    chờ-sản-xuất work list + chăm sóc khách summary (quote
     nudges / review asks due). The work list carries kích thước/màu/ghi chú per
     hạng mục, so the xưởng needs nothing else in the morning message.
 
@@ -2488,7 +2570,7 @@ def bot_digest_pull(request: Request):
     _check_bot_token(request)
     today = store.today_vn()
     chase, reviews = _care_lists(today)
-    parts = _digest_messages(today)
+    parts = _morning_texts(today)
     care = _care_summary_text(chase, reviews, hint=True)
     return {"texts": parts, "web_texts": [care] if care else [], "text": "\n\n".join(parts)}
 
@@ -2562,5 +2644,5 @@ def zalo_bot_qr(request: Request):
 def zalo_bot_send_digest(request: Request):
     if r := _guard(request):
         return r
-    _bot_send_many(_digest_messages(store.today_vn()))
+    _bot_send_many(_morning_texts(store.today_vn()))
     return RedirectResponse("/zalo", status_code=303)
