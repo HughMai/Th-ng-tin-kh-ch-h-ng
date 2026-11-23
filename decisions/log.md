@@ -2237,3 +2237,13 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Trade-offs:** Zalo messages capitalise too. `cong_nghe` is left alone because prices are looked up by it; `_door_desc` capitalises free-form names instead.
 
 **Owner:** Hughie
+
+## 2026-11-23 — Hóa đơn / biên nhận PDFs are rendered on the server (WeasyPrint), shared through the Web Share API on phones
+
+**Decision:** `?pdf=1` on the four document routes renders the page's own `@media print` layout to PDF with WeasyPrint inside the app container, as an attachment named `<TÊN KHÁCH ASCII> - DH<id>.pdf`. On touch devices, `static/app.js` fetches the PDF when the page loads, and the Tải PDF tap calls `navigator.share({files})`.
+
+**Why:** the family uses phones, which have no printer. On iPhone, `window.print()` or a plain download opens a viewer with no Share button, especially from the Home Screen app. WeasyPrint reuses the existing HTML and print CSS, so there's one layout to maintain. The file is about 200 KB with real text, compared with an image-based html2canvas/jsPDF render on the client. `share()` must run straight from the tap, so the PDF has to be fetched before the tap.
+
+**Trade-offs:** the image is about 40 MB bigger (pango), and the PDF renders on the VPS on every phone view of a document (about 1–2 s of CPU). WeasyPrint doesn't apply app.css to inline SVG, so `doc_draw._Svg` also writes the colours as attributes, mirroring `_RGB`. The pango-dependent test step skips on Windows. Desktop lost its direct Print button.
+
+**Owner:** Hughie
