@@ -65,7 +65,7 @@ for needle in ("BIÊN NHẬN", "ANH BIÊN NHẬN", "12 Trần Phú", phone, so,
                '<td class="c">2630</td><td class="c">3500</td>', "Màu xanh",
                'aria-label="Hình minh họa: Cửa cuốn"', "II. PHỤ KIỆN",
                "Bình Tích Điện", "Hệ thống tự dừng", "TỔNG CỘNG", "Bằng chữ",
-               "NGƯỜI ĐẶT", "NGƯỜI VIẾT BIÊN NHẬN", "window.print()"):
+               "NGƯỜI ĐẶT", "NGƯỜI VIẾT BIÊN NHẬN", 'href="?pdf=1" download'):
     assert needle in html, f"biên nhận missing {needle!r}"
 assert f"<b>Ngày nhận:</b> {views.fmt_date(q['sent_date'])}" in html, "Ngày nhận = ngày báo giá"
 assert '<b>Ngày giao:</b> <span class="bn-fill"></span>' in html, "Ngày giao is filled in by hand"
@@ -161,5 +161,20 @@ assert client.get(f"/bao-gia/{empty}/bien-nhan").status_code == 400
 assert client.get("/bao-gia/99999/bien-nhan").status_code == 404
 assert client.get("/don-hang/99999/bien-nhan").status_code == 404
 print("10. empty báo giá 400, unknown ids 404 OK")
+
+# ---- ?pdf=1 downloads the same page as a PDF named '<KHÁCH> - <mã>.pdf' ----------
+try:
+    import weasyprint  # noqa: F401 — needs pango: present in the Docker image, not on Windows
+except Exception:
+    print("11. PDF download SKIPPED (weasyprint/pango not installed here)")
+else:
+    # The chốt báo giá's route hands over to the đơn hàng and must keep ?pdf=1.
+    for url in (f"/bao-gia/{qid}/bien-nhan?pdf=1", f"/don-hang/{oid}/hoa-don?pdf=1"):
+        r = client.get(url)
+        assert r.status_code == 200 and r.content.startswith(b"%PDF"), (url, r.status_code)
+        assert r.headers["content-type"] == "application/pdf"
+        assert r.headers["content-disposition"] == f'attachment; filename="ANH BIEN NHAN - DH{oid}.pdf"', \
+            r.headers["content-disposition"]
+    print("11. PDF download with khách + mã filename OK")
 
 print("\nAll biên nhận smoke tests passed.")

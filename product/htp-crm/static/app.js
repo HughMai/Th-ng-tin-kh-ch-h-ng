@@ -1,3 +1,31 @@
+// <a data-share-pdf> (hóa đơn / biên nhận): on a phone, a PDF download opens a bare
+// viewer with no Share button (iPhone, above all from the Home Screen). So fetch
+// the PDF when the page loads, and the tap opens the share sheet with the named
+// file (Lưu vào Tệp, Zalo, …). Desktop, or no file sharing: the link just downloads.
+document.querySelectorAll("a[data-share-pdf]").forEach(function (a) {
+  var probe = window.File && new File([""], "x.pdf", { type: "application/pdf" });
+  if (!probe || !navigator.canShare || !matchMedia("(pointer: coarse)").matches) return;
+  try { if (!navigator.canShare({ files: [probe] })) return; } catch (e) { return; }
+  var file = null, failed = false, label = a.textContent;
+  a.textContent = "Đang tạo PDF…";
+  fetch(a.href).then(function (r) {
+    if (!r.ok) throw new Error("pdf " + r.status);
+    var m = /filename="([^"]+)"/.exec(r.headers.get("content-disposition") || "");
+    return r.blob().then(function (b) {
+      file = new File([b], m ? m[1] : "HTP.pdf", { type: "application/pdf" });
+    });
+  }).catch(function () { failed = true; }).finally(function () { a.textContent = label; });
+  a.addEventListener("click", function (e) {
+    if (failed) return; // plain download
+    e.preventDefault();
+    if (!file) return; // still "Đang tạo PDF…"
+    // share() must run straight from the tap, so the file is fetched beforehand.
+    navigator.share({ files: [file] }).catch(function (err) {
+      if (err.name !== "AbortError") location.href = a.href;
+    });
+  });
+});
+
 // Progressive enhancement for <form data-ajax="remove|reload|swap">. JS off, or any
 // fetch failure -> falls back to the normal POST + server redirect (the form
 // still works exactly as before). Applied only where views.py opts in.

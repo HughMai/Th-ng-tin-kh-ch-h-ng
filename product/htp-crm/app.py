@@ -1627,6 +1627,26 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 
+# "/static/app.css?v=…" → "static/app.css", read off disk against base_url HERE.
+_STATIC_REF = re.compile(r'(["(])/static/([^"?)]+)(?:\?[^")]*)?')
+
+
+def _doc_response(request: Request, title: str, body: str, customer: str, code: str):
+    """A hóa đơn / biên nhận page — or, with ?pdf=1, the same page (its @media
+    print layout) as a PDF download named '<TÊN KHÁCH> - <mã>.pdf'. Phones have
+    no printer; iOS Safari saves an attachment straight to Files (Hughie 23/11)."""
+    html = views.page(title, body, show_nav=False, wrap_class="doc")
+    if not request.query_params.get("pdf"):
+        return HTMLResponse(html)
+    # Lazy: weasyprint needs pango, which the Docker image has and the Windows dev box doesn't.
+    from weasyprint import HTML
+    pdf = HTML(string=_STATIC_REF.sub(r"\1static/\2", html),
+               base_url=HERE.as_uri() + "/").write_pdf()
+    filename = f"{baogia._ascii_upper(customer) or 'KHACH'} - {code}.pdf"
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
 @app.get("/don-hang/{order_id}/hoa-don", response_class=HTMLResponse)
 def order_invoice(request: Request, order_id: int):
     if r := _guard(request):
@@ -1636,7 +1656,7 @@ def order_invoice(request: Request, order_id: int):
         raise HTTPException(status_code=404)
     items = store.order_items_for(order_id)
     body = views.invoice_page(o, items, COMPANY, store.today_vn())
-    return views.page(f"Hóa đơn #{order_id}", body, show_nav=False, wrap_class="doc")
+    return _doc_response(request, f"Hóa đơn #{order_id}", body, o["customer_name"], f"DH{order_id}")
 
 
 @app.get("/khach/{customer_id}/hoa-don", response_class=HTMLResponse)
@@ -1661,7 +1681,8 @@ def customer_invoice(request: Request, customer_id: int):
         c, blocks, COMPANY, store.today_vn(),
         dl_balance=store.dealer_balance(customer_id) if c["type"] == "DL" else None,
         choices=[(o, o["id"] in picked) for o in orders])
-    return views.page(f"Hóa đơn — {c['name']}", body, show_nav=False, wrap_class="doc")
+    return _doc_response(request, f"Hóa đơn — {c['name']}", body, c["name"],
+                         "-".join(f"DH{o['id']}" for o, _ in blocks) or "HD")
 
 
 # ---- biên nhận ---------------------------------------------------------------
@@ -1680,7 +1701,8 @@ def quote_bien_nhan(request: Request, quote_id: int):
     if not q:
         raise HTTPException(status_code=404)
     if q.get("order_id"):
-        return RedirectResponse(f"/don-hang/{q['order_id']}/bien-nhan", status_code=303)
+        qs = f"?{request.url.query}" if request.url.query else ""  # keeps ?pdf=1
+        return RedirectResponse(f"/don-hang/{q['order_id']}/bien-nhan{qs}", status_code=303)
     items = store.quote_items_for(quote_id)
     # Each cửa's phụ kiện right under it, then the báo giá's own phụ kiện /
     # chi phí khác — the same rows chốt snapshots onto the đơn hàng
@@ -1693,12 +1715,14 @@ def quote_bien_nhan(request: Request, quote_id: int):
     if not lines:
         raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để in biên nhận")
     so = store.bao_gia_so(quote_id, q.get("sent_date"))
+    customer = store.get_customer(q["customer_id"]) or {}
     body = views.bien_nhan_page(
-        so=so, customer=store.get_customer(q["customer_id"]) or {}, items=lines,
+        so=so, customer=customer, items=lines,
         apply_vat=bool(q.get("apply_vat", 1)), paid=q.get("deposit_vnd") or 0,
         ngay_nhan=q["sent_date"], today=store.today_vn(), company=COMPANY,
         back_url=f"/bao-gia/{quote_id}", back_label="Về báo giá")
-    return views.page(f"Biên nhận {so}", body, show_nav=False, wrap_class="doc")
+    # No đơn hàng before chốt — the báo giá number is the mã.
+    return _doc_response(request, f"Biên nhận {so}", body, customer.get("name") or "", so)
 
 
 @app.get("/don-hang/{order_id}/bien-nhan", response_class=HTMLResponse)
@@ -1719,7 +1743,7 @@ def order_bien_nhan(request: Request, order_id: int):
         paid=o.get("paid_vnd") or 0, ngay_nhan=q["sent_date"] if q else o["chot_date"],
         today=store.today_vn(), company=COMPANY,
         back_url=f"/don-hang/{order_id}", back_label="Về đơn hàng")
-    return views.page(f"Biên nhận {so}", body, show_nav=False, wrap_class="doc")
+    return _doc_response(request, f"Biên nhận {so}", body, o["customer_name"], f"DH{order_id}")
 
 
 # ---- hợp đồng kinh tế -------------------------------------------------------

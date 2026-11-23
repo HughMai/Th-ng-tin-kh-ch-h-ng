@@ -7,3 +7,4 @@ requests
 openpyxl
 python-docx
 pillow
+weasyprint==65.1

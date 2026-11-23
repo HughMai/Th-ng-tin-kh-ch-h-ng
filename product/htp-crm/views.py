@@ -3229,7 +3229,7 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
   </div>
 </div>
 <div class="row no-print mt-3">
-  <button type="button" class="btn copy" onclick="window.print()">In hóa đơn</button>
+  <a class="btn copy" href="?pdf=1" download data-share-pdf>Tải PDF hóa đơn</a>
   <a class="btn done" href="/don-hang/{o["id"]}">← Về đơn hàng</a>
 </div>
 </div>"""
@@ -3323,7 +3323,7 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
   </div>
 </div>
 <div class="row no-print mt-3">
-  <button type="button" class="btn copy" onclick="window.print()">In hóa đơn</button>
+  <a class="btn copy" href="?chon=1{"".join(f"&amp;don={o['id']}" for o, _ in blocks)}&amp;pdf=1" download data-share-pdf>Tải PDF hóa đơn</a>
   <a class="btn done" href="/khach/{c["id"]}">← Về khách</a>
 </div>
 </div>"""
@@ -3381,7 +3381,7 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
   </div>
 </div>
 <div class="row no-print mt-3">
-  <button type="button" class="btn copy" onclick="window.print()">In biên nhận</button>
+  <a class="btn copy" href="?pdf=1" download data-share-pdf>Tải PDF biên nhận</a>
   <a class="btn done" href="{esc(back_url)}">← {esc(back_label)}</a>
 </div>
 </div>"""

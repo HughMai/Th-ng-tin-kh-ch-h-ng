@@ -106,13 +106,19 @@ class _Svg:
     def __init__(self, w: int, h: int):
         self.w, self.h, self.out = w, h, []
 
+    # Colour attributes too, not just the class: the PDF renderer (weasyprint)
+    # doesn't apply app.css to inline SVG. In the browser the CSS overrides them.
     def rect(self, x0, y0, x1, y1, cls):
+        paint = (f'fill="rgb{_RGB["ink"]}"' if cls == "ink" else
+                 f'fill="rgb{_RGB[cls]}" stroke="rgb{_RGB["ink"]}" stroke-width="{_OUTLINE}"')
         self.out.append(f'<rect class="dw-{cls}" x="{x0:.1f}" y="{y0:.1f}" '
-                        f'width="{max(0, x1 - x0):.1f}" height="{max(0, y1 - y0):.1f}"/>')
+                        f'width="{max(0, x1 - x0):.1f}" height="{max(0, y1 - y0):.1f}" {paint}/>')
 
     def line(self, pts, cls, width):
         d = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
-        self.out.append(f'<polyline class="dw-{cls}" points="{d}" stroke-width="{width}"/>')
+        self.out.append(f'<polyline class="dw-{cls}" points="{d}" stroke-width="{width}" '
+                        f'fill="none" stroke="rgb{_RGB[cls]}" stroke-linecap="round" '
+                        'stroke-linejoin="round"/>')
 
     def done(self, aria: str) -> str:
         return (f'<svg class="dw" viewBox="0 0 {self.w} {self.h}" width="{self.w}" '
