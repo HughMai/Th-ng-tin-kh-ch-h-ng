@@ -2691,3 +2691,13 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** a cron that writes an `entries` row at month end (goes stale on any later edit, and needs a scheduler); Tổng Cộng only (would drop the ứng from the sổ entirely); one line per thợ (9 lines of clutter).
 **What would change it:** the family wanting ứng on the day it's paid (then ứng gets a date on the bảng lương, and this line becomes Tổng Cộng only).
 **Owner:** Hughie
+
+## 2026-11-30 — Thu tiền on every đơn: đại lý money stays in the sổ nợ; every khoản can be Sửa
+
+**Context:** Hughie: "on đơn hàng i have no where to input how much they pay and adjust". A đại lý đơn had no money block (only "Ghi nợ đơn này", which charged the sổ a second time after chốt); a khách lẻ đơn folded its form; a wrong khoản could only be deleted.
+**Decision:** Every đơn gets one Thanh toán panel. A khách lẻ pays into the đơn (order_payments) as before. A đại lý pays into its sổ nợ from the đơn page (a debt_entries payment naming the đơn); the đơn's đã trả is its share as the biên nhận prints it (doc_paid: what the sổ still owes sits on the newest đơn). A đại lý đơn no sổ line names yet is first "Ghi vào sổ nợ" in one tap. Every khoản and sổ nợ line gets Sửa (số tiền, ngày, loại / nội dung, hình thức), scoped to its đơn / đại lý like Xóa. The CRM's own form applies bớt lẻ as Thu Chi does (under 10.000đ short of a rounded tổng sets làm tròn).
+**Why:** báo cáo, Đã thu and Thu Chi count đại lý money only from debt_entries; a payment written to order_payments for a đại lý would vanish from all three. Sửa is the same correction Xóa already allowed, without making Mẹ/Bố delete and retype. One bớt lẻ rule for both entry points.
+**Trade-offs:** a đại lý payment named for one đơn still clears the oldest đơn first, so the newest đơn can read "còn" right after it was paid for; the panel says so. The sổ nợ is no longer strictly append-only (it already wasn't, with Xóa). An edited khoản leaves no trace of its old amount.
+**Rejected:** order_payments for đại lý (invisible to báo cáo / Thu Chi); allocating đại lý money by the đơn each payment names (changes every biên nhận / hóa đơn already printed from doc_paid); edit history for khoản (no one has asked who changed what).
+**What would change it:** the family paying đại lý đơn one by one rather than in lump sums, which would make per-đơn allocation worth the document change.
+**Owner:** Hughie
