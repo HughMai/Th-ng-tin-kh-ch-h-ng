@@ -229,7 +229,7 @@ def _quick_form(day: str, error: str = "", voice: dict | None = None, stt: bool 
   {_seg_kind("kind", v.get("kind", "chi"))}
   <label for="mo_ta">Nội dung</label>
   <input id="mo_ta" name="mo_ta" autocomplete="off" value="{esc(said)}"
-         placeholder="Mua tôn, đổ xăng, ứng lương…">
+         placeholder="Mua tôn, đổ xăng, tiền điện…">
   <label>Hình thức</label>
   {_seg_method("hinh_thuc", v.get("method", "tien_mat"))}
   <button class="btn big mt-4">Lưu vào sổ</button>
@@ -289,9 +289,25 @@ def _crm_line(p: dict) -> str:
 </div>"""
 
 
+def _luong_line(p: dict) -> str:
+    """Lương thợ for the month, read live from the bảng lương: no Sửa link here,
+    a wrong number is fixed on the bảng lương and shows on the next refresh."""
+    m, y = int(p["month"][5:7]), p["month"][:4]
+    ung = f" · gồm {fmt_vnd(p['advance_vnd'])} đã ứng trong tháng" if p["advance_vnd"] else ""
+    return f"""
+<div class="line chi">
+  <div class="body">
+    <div class="desc"><span class="tag">LƯƠNG</span>Trả lương thợ tháng {m}/{y}</div>
+    <div class="meta">{p["people"]} người{ung}</div>
+  </div>
+  <div class="amt">−{fmt_vnd(p['amount_vnd'])}</div>
+  <a class="edit" href="/luong?thang={p['month']}">Xem</a>
+</div>"""
+
+
 def day_page(day: str, entries: list, crm_rows: list, crm_error: str, totals: dict,
              methods: list, user: str, error: str = "", voice: dict | None = None,
-             stt: bool = False) -> str:
+             stt: bool = False, luong: list = ()) -> str:
     prev_d, next_d = _shift_day(day, -1), _shift_day(day, 1)
     nav = f"""
 <div class="daynav">
@@ -304,7 +320,8 @@ def day_page(day: str, entries: list, crm_rows: list, crm_error: str, totals: di
     warn = f'<div class="callout callout-warn">{esc(crm_error)}</div>' if crm_error else ""
     # CRM rows first: they're the money that already came in, and the family reads
     # the day top-down. Manual entries follow, newest first.
-    lines = "".join(_crm_line(p) for p in crm_rows) + "".join(_entry_line(e) for e in entries)
+    lines = ("".join(_crm_line(p) for p in crm_rows) + "".join(_luong_line(p) for p in luong)
+             + "".join(_entry_line(e) for e in entries))
     if not lines:
         lines = '<div class="empty">Chưa ghi gì cho ngày này.</div>'
     body = f"""

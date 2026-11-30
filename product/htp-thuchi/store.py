@@ -177,12 +177,14 @@ def entries_between(start: str, end: str) -> list:
     return [dict(r) for r in rows]
 
 
-def totals(entries: list, crm_thu: list) -> dict:
+def totals(entries: list, crm_thu: list, luong: list = ()) -> dict:
     """Thu / Chi / Còn lại for a set of rows. ``crm_thu`` are the CRM money-in
-    rows (already date-filtered by the caller) — they always count as Thu."""
+    rows (already date-filtered by the caller) — they always count as Thu;
+    ``luong`` (``payroll_chi``) always counts as Chi."""
     thu = sum(e["amount_vnd"] for e in entries if e["kind"] == "thu")
     thu += sum(int(p["amount_vnd"]) for p in crm_thu)
     chi = sum(e["amount_vnd"] for e in entries if e["kind"] == "chi")
+    chi += sum(p["amount_vnd"] for p in luong)
     return {"thu": thu, "chi": chi, "con_lai": thu - chi}
 
 
@@ -225,7 +227,7 @@ def days_in_month(month: str) -> list:
     return [first.replace(day=d).strftime("%Y-%m-%d") for d in range(1, total + 1)]
 
 
-def month_rows(month: str, entries: list, crm_thu: list) -> list:
+def month_rows(month: str, entries: list, crm_thu: list, luong: list = ()) -> list:
     """One row per day of the month: thu, chi, còn lại. Days with no movement are
     kept so the month reads like a calendar, not a filtered list."""
     per_day: dict = {}
@@ -235,6 +237,8 @@ def month_rows(month: str, entries: list, crm_thu: list) -> list:
     for p in crm_thu:
         d = per_day.setdefault(p["date"], {"thu": 0, "chi": 0})
         d["thu"] += int(p["amount_vnd"])
+    for p in luong:
+        per_day.setdefault(p["date"], {"thu": 0, "chi": 0})["chi"] += p["amount_vnd"]
     rows = []
     for day in days_in_month(month):
         d = per_day.get(day, {"thu": 0, "chi": 0})
@@ -354,3 +358,27 @@ def save_payroll(month: str, rows: dict, who: str) -> None:
             [(month, wid, int(wage), int(meal), int(adv), note.strip(), override, who, stamp)
              for wid, (wage, meal, adv, note, override) in rows.items()],
         )
+
+
+def payroll_chi(start: str, end: str) -> list:
+    """Lương thợ as one Chi on the last day of each month in [start, end], once
+    that day has come. Read from the bảng lương on every render and never copied
+    into ``entries`` (same reason as the CRM rows): a fix on the bảng lương shows
+    in the sổ on the next refresh, and the two books can't disagree.
+
+    The amount is the month's whole lương, công + tiền ăn: the Tổng Cộng paid at
+    the end plus the ứng handed out during the month. Ứng lives only on the bảng
+    lương, so it must not also be typed into the sổ."""
+    today, out, month = today_vn(), [], start[:7]
+    while month <= end[:7]:
+        last = days_in_month(month)[-1]
+        if start <= last <= min(end, today):
+            rows = payroll(month)
+            amount = sum(r["earned"] + r["meals"] for r in rows)
+            if amount > 0:
+                out.append({"date": last, "month": month, "amount_vnd": amount,
+                            "advance_vnd": sum(r["advance_vnd"] for r in rows),
+                            "people": sum(1 for r in rows if r["earned"] or r["meals"])})
+        y, m = int(month[:4]), int(month[5:7])
+        month = f"{y + m // 12:04d}-{m % 12 + 1:02d}"
+    return out

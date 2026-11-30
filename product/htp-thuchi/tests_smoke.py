@@ -573,6 +573,29 @@ assert {p["worker_id"]: p for p in store.payroll("2026-10")}[tan]["con"] == 7_98
 client.post("/luong", data={**month_form, f"m{tan}": ""})
 assert {p["worker_id"]: p for p in store.payroll("2026-10")}[tan]["meals"] == 840_000
 
+# Lương goes into the sổ as one Chi on the month's last day, read live from the
+# bảng lương: công + tiền ăn (Tổng Cộng + ứng). Nothing before that day arrives.
+_real_today = store.today_vn
+store.today_vn = lambda: "2026-10-30"
+assert store.payroll_chi("2026-10-01", "2026-10-31") == [], "not before the last day"
+store.today_vn = lambda: "2026-11-15"
+oct_luong = (9_920_000 + 910_000) + (7_980_000 + 840_000)
+assert store.payroll_chi("2026-10-01", "2026-11-30") == [
+    {"date": "2026-10-31", "month": "2026-10", "amount_vnd": oct_luong,
+     "advance_vnd": 3_000_000, "people": 2}], "October only: November hasn't ended"
+r = client.get("/ngay?ngay=2026-10-31")
+assert "Trả lương thợ tháng 10/2026" in r.text and views.fmt_vnd(oct_luong) in r.text
+assert "gồm 3.000.000đ đã ứng" in r.text and 'href="/luong?thang=2026-10"' in r.text
+assert "Trả lương thợ" not in client.get("/ngay?ngay=2026-10-30").text
+r = client.get("/thang?thang=2026-10")
+assert r.text.count(views.fmt_vnd(oct_luong)) >= 2, "in the month's Chi total and on the 31/10 row"
+client.post("/luong", data={**month_form, f"u{ninh}": "2.000.000"})  # ứng changes nothing here
+assert store.payroll_chi("2026-10-31", "2026-10-31")[0]["amount_vnd"] == oct_luong
+client.post("/luong", data={**month_form, f"l{tan}": "300.000"})  # a raise shows at once
+assert store.payroll_chi("2026-10-31", "2026-10-31")[0]["amount_vnd"] == oct_luong + 28.5 * 20_000
+client.post("/luong", data=month_form)
+store.today_vn = _real_today
+
 r = client.get("/luong/excel?thang=2026-10")
 assert r.status_code == 200 and "bang-luong-2026-10.xlsx" in r.headers["content-disposition"]
 import io

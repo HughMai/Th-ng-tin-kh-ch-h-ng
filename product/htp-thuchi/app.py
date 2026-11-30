@@ -509,12 +509,14 @@ def day_view(request: Request, ngay: str = "", loi: str = "", noi: list[str] = Q
     day = ngay if _valid_day(ngay) else store.today_vn()
     entries = store.entries_between(day, day)
     crm_rows, crm_error = crm_thu(day, day)
+    luong = store.payroll_chi(day, day)
     return views.day_page(
         day=day,
         entries=entries,
         crm_rows=crm_rows,
         crm_error=crm_error,
-        totals=store.totals(entries, crm_rows),
+        luong=luong,
+        totals=store.totals(entries, crm_rows, luong),
         methods=store.by_method(entries, crm_rows),
         user=_user(request),
         error=loi,
@@ -566,10 +568,11 @@ def month_view(request: Request, thang: str = ""):
     start, end = days[0], days[-1]
     entries = store.entries_between(start, end)
     crm_rows, crm_error = crm_thu(start, end)
+    luong = store.payroll_chi(start, end)
     return views.month_page(
         month=month,
-        rows=store.month_rows(month, entries, crm_rows),
-        totals=store.totals(entries, crm_rows),
+        rows=store.month_rows(month, entries, crm_rows, luong),
+        totals=store.totals(entries, crm_rows, luong),
         methods=store.by_method(entries, crm_rows),
         crm_error=crm_error,
         user=_user(request),
