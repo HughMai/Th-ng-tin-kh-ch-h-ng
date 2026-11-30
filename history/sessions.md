@@ -1690,3 +1690,26 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 - **Commits:** `a7ef7ab` (code + tests), then this log.
 - **Still open:** `thuchi.hungthanhphat.vn` has no DNS record (since 21/11, htp/SYSTEM-MAP.md §9). Use `https://thuchi.187-77-133-39.sslip.io`.
 - **Left / open:** no per-day chấm công grid on paper; paying lương doesn't write a Chi into the sổ; no lock on a paid month; order on paper is the order thợ were added.
+
+## Session 94: 2026-11-30 | CRM: easier to get around — ← back on every inner page, clearer đơn / báo giá / khách, 5-tab phone bar (live)
+
+- **Tags:** `#htp-crm` `#ui` `#navigation` `#layout` `#pwa` `live`
+- **Trigger:** Hughie: "the ui on the crm is a but fuzzy and hard to use now. and manuveur around."
+- **Diagnosis** (local copy of `backups/predeploy-20261112.db`, Edge at 390×844 and 1440): nothing literally blurs (no blur / filter / transform in `app.css`; CSS is hash-busted, so no stale cache). The trouble was getting around and long, flat pages:
+  - Installed as an app (`display: standalone`) there is no browser Back. Every full-page save on a đơn added a history entry (history 17 → 18; Back landed on the same đơn) and threw you to the top of a 3-screen page. The only way up was a link at the very bottom.
+  - The cửa form (Thêm hạng mục / Sửa cửa) slid sideways at 360–412px: the Số lượng + hung 2–19px off screen, because `.unit-field{min-width:0}` never let `.row` wrap.
+  - Đơn: Còn lại two screens down under seven Sửa rows, Xóa đơn hàng in the middle of them. Báo giá: five always-open forms, each with its own Lưu, exports at the very bottom. Khách: four screens, half automatic "Đổi trạng thái". Hôm nay / Báo giá: one list on screen, the rest past the edge. Six 12px tabs (under the 12.5px floor) nearly touching. Computer: the phone column stretched wide.
+- **Built (`product/htp-crm`), two deploys:**
+  1. `9061ab6`: `views.page(back=…)` puts "← Đơn hàng / Báo giá / Khách / Công nợ" or "← Quay lại" left of the top-bar title on 19 inner pages (not the intake wizard: its own "← Quay lại" steps sit there and an exit would drop what was typed); the title ellipsizes; the báo giá title is just its số. `static/app.js`: a POST that comes back to the same page restores scrollY (sessionStorage, 15 s). `.unit-field:has(>.qty-step){min-width:144px}`. Test `tests_smoke_top_back.py`.
+  2. `bd0a9ce`: phone bar 5 tabs at `--fs-sm` (Báo cáo in the computer sidebar only). Boards stack on phones, side by side from 900px. Đơn: hạng mục + giấy tờ, Thanh toán, Tiến độ, Lắp đặt, "Sửa đơn" (ngày, địa chỉ, ghi chú, VAT, làm tròn, hạng mục), Sửa chữa, Xóa last; an empty đơn opens its hạng mục editor under the head. Báo giá: tổng (+ Đã đặt cọc / Còn lại) and Xuất / In above "Hạng mục (n)"; cọc, thuế, làm tròn, chi phí khác, ngày & ghi chú are `<details>` in "Sửa báo giá" (same forms, same routes); "Quay lại danh sách" removed. Khách: Đơn hàng above Báo giá, Gắn Zalo last, care log shows 5 + "Xem thêm". `.split`: two columns from 1100px, DOM in phone order. Test `tests_smoke_layout.py`; `tests_smoke_lam_tron.py` reads Còn lại under the tổng. `DESIGN.md`: Layout section + two Decisions Log rows.
+- **Verified:** 52/52 smoke tests. Local Edge: no sideways overflow on any changed page at 360 / 390 / 412, all five tab labels fit at 360; a save on đơn #126 at scrollY 1400 came back at 1439 (was 0); split at 1440 and 1100, single column at 1000.
+- **Live:** deployed 30/11 about 09:27 UTC (`9061ab6`) and 09:58 UTC (`bd0a9ce`), each after `/opt/backup-local.sh` (off-box push OK), each with the live files hash-checked against HEAD first. Only `app` rebuilt; both bots untouched. The first copy sent the CRLF working tree for `app.py` / `views.py`; the second sent the LF blobs of `bd0a9ce`, so disk equals HEAD again. In the container every real page rendered with the new layout: 137 đơn, 140 báo giá, 110 khách, 6 tabs, 0 errors. `/health` 200, clean startup log, new CSS hash served.
+- **Rollback:** the live files from before the layout deploy are kept as `*.bak-2026-11-30-layout` (the `9061ab6` state): copy them back and `docker compose up -d --build app`.
+- **Commits:** `9061ab6`, `bd0a9ce`, then this log.
+- **Left / open:**
+  - Mẹ / Bố need a two-minute walk-through: same buttons, new places (money and giấy tờ on top, every Sửa in one group, Báo cáo off the phone).
+  - Android's Back still replays saves (a history entry can't be removed); the top-bar ← is the reliable way up.
+  - `:has()` needs Chrome 105+; an older browser keeps the old cửa-form overflow.
+  - On a phone the Báo giá board's Chốt list can get long (6 cards today); Đã hoàn thành stays folded.
+  - Pre-existing, untouched: `copilot_quote.py` is not on the VPS (never deployed), and the live `Dockerfile` differs from HEAD only by CRLF.
+- **Learning:** a full-page POST → 303 back to the same URL adds a history entry in Chrome, so in a standalone PWA "Back" after a save shows the same page again; an explicit up-link beats relying on history. Measure phone overflow with `scrollbar-width:none`: headed desktop Edge's 15px classic scrollbar turns a 390 viewport into 375.
