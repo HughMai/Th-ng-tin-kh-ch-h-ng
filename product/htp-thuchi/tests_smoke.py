@@ -504,6 +504,81 @@ assert views._shift_day("2026-01-01", -1) == "2025-12-31"
 assert views._shift_month("2026-01", -1) == "2025-12"
 assert views._shift_month("2026-12", 1) == "2027-01"
 
+# ---- chấm công + bảng lương -----------------------------------------------------
+# Numbers are two rows off the real hand-written sheet for tháng 10/2026:
+#   Hồ V Nính  31 công × 320.000 = 9.920.000, ứng 3.000.000, ăn 26 ngày × 35.000 = 910.000 → còn 7.830.000
+#   Ngụy V Tấn 28,5 công × 280.000 = 7.980.000,               ăn 24 ngày × 35.000 = 840.000 → còn 8.820.000
+login("pw-ketoan")
+for path in ("/cong", "/luong", "/luong/in", "/tho"):
+    assert client.get(path).status_code == 200
+client.cookies.clear()
+for path in ("/cong", "/luong", "/luong/in", "/tho"):
+    r = client.get(path, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/login", f"{path} must need a login"
+login("pw-ketoan")
+
+assert "Chưa có thợ" in client.get("/luong?thang=2026-10").text
+client.post("/tho/them", data={"ten": "  ", "luong": "300.000"})
+assert store.workers() == [], "a blank name must not add a thợ"
+client.post("/tho/them", data={"ten": "Hồ Văn Nính", "luong": "320.000", "an": "35.000"})
+client.post("/tho/them", data={"ten": "Ngụy Văn Tấn", "luong": "280.000", "an": "35.000"})
+ninh, tan = (w["id"] for w in store.workers())
+
+# An unchấm day offers everyone 1 công; saving drops values outside the five allowed.
+r = client.get("/cong?ngay=2026-11-02")
+assert "chưa chấm" in r.text and f'name="c{ninh}" value="1" checked' in r.text
+client.post("/cong", data={"ngay": "2026-11-02", f"c{ninh}": "0.5", f"c{tan}": "7"})
+assert {k: v["cong"] for k, v in store.day_cong("2026-11-02").items()} == {ninh: 0.5}
+r = client.get("/cong?ngay=2026-11-02")
+assert "Đã chấm · Kế toán" in r.text
+assert f'name="c{ninh}" value="0.5" checked' in r.text
+assert f'name="c{tan}" value="0" checked' in r.text, "a day already chấm defaults a missing thợ to 0"
+client.post("/cong", data={"ngay": "2026-11-02", f"c{ninh}": "1"})  # re-chấm overwrites
+assert store.day_cong("2026-11-02")[ninh]["cong"] == 1
+
+oct_days = store.days_in_month("2026-10")
+for n, d in enumerate(oct_days[:26]):  # 26 days in, 5 of them doubled: 31 công
+    store.save_day_cong(d, {ninh: 2 if n < 5 else 1}, "test")
+for n, d in enumerate(oct_days[:24]):  # 24 days in: 3×2 + 3×1,5 + 18×1 = 28,5 công
+    store.save_day_cong(d, {tan: 2 if n < 3 else 1.5 if n < 6 else 1}, "test")
+
+rows = {p["worker_id"]: p for p in store.payroll("2026-10")}
+assert (rows[ninh]["cong"], rows[ninh]["ngay"], rows[ninh]["earned"], rows[ninh]["meals"]) == \
+    (31, 26, 9_920_000, 910_000)
+assert (rows[tan]["cong"], rows[tan]["ngay"], rows[tan]["earned"], rows[tan]["con"]) == \
+    (28.5, 24, 7_980_000, 8_820_000)
+
+r = client.post("/luong", data={
+    "thang": "2026-10",
+    f"l{ninh}": "320.000", f"a{ninh}": "35.000", f"u{ninh}": "3.000.000", f"g{ninh}": "Đã TT",
+    f"l{tan}": "280.000", f"a{tan}": "35.000", f"u{tan}": "", f"g{tan}": "",
+}, follow_redirects=False)
+assert r.status_code == 303 and r.headers["location"] == "/luong?thang=2026-10"
+rows = {p["worker_id"]: p for p in store.payroll("2026-10")}
+assert rows[ninh]["con"] == 7_830_000 and rows[ninh]["note"] == "Đã TT"
+assert rows[tan]["con"] == 8_820_000
+
+r = client.get("/luong/in?thang=2026-10")
+assert "BẢNG LƯƠNG THÁNG 10/2026" in r.text
+for shown in ("Hồ Văn Nính", "28,5", "9.920.000", "3.000.000", "7.830.000", "8.820.000",
+              "16.650.000", "Ký nhận"):
+    assert shown in r.text, f"print sheet is missing {shown}"
+
+# A raise carries into later unsaved months and never rewrites a saved one.
+assert store.payroll("2026-11")[1]["day_wage_vnd"] == 280_000, "Nov inherits Oct's rate"
+client.post("/luong", data={"thang": "2026-11", f"l{tan}": "300.000", f"a{tan}": "35.000",
+                            f"l{ninh}": "320.000", f"a{ninh}": "35.000"})
+assert {p["worker_id"]: p for p in store.payroll("2026-10")}[tan]["day_wage_vnd"] == 280_000
+assert {p["worker_id"]: p for p in store.payroll("2027-01")}[tan]["day_wage_vnd"] == 300_000
+
+# Đã nghỉ: gone from chấm công and from months with nothing; old months keep them.
+client.post(f"/tho/{tan}", data={"ten": "Ngụy Văn Tấn", "nghi": "1"})
+assert "Ngụy Văn Tấn" not in client.get("/cong?ngay=2026-12-01").text
+assert "Ngụy Văn Tấn" in client.get("/cong?ngay=2026-10-01").text, "a chấm day stays editable"
+assert "Ngụy Văn Tấn" in client.get("/luong?thang=2026-10").text
+assert tan not in {p["worker_id"] for p in store.payroll("2027-02")}
+assert views.fmt_cong(31.0) == "31" and views.fmt_cong(28.5) == "28,5"
+
 # ---- health -------------------------------------------------------------------
 client.cookies.clear()
 r = client.get("/health")

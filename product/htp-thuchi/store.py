@@ -61,6 +61,50 @@ def configure(db_path: str) -> None:
             """
         )
         db.execute("CREATE INDEX IF NOT EXISTS idx_entries_date ON entries (entry_date)")
+        # Chấm công + bảng lương. A thợ is never deleted (old months point at
+        # them); left_work only hides them from new chấm công.
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS workers (
+                id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                name          TEXT NOT NULL,
+                day_wage_vnd  INTEGER NOT NULL DEFAULT 0 CHECK (day_wage_vnd >= 0),
+                meal_vnd      INTEGER NOT NULL DEFAULT 0 CHECK (meal_vnd >= 0),
+                left_work     INTEGER NOT NULL DEFAULT 0,
+                created_by    TEXT NOT NULL DEFAULT '',
+                created_at    TEXT NOT NULL DEFAULT ''
+            )
+            """
+        )
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS attendance (
+                worker_id   INTEGER NOT NULL REFERENCES workers(id),
+                work_date   TEXT NOT NULL,
+                cong        REAL NOT NULL CHECK (cong >= 0 AND cong <= 3),
+                updated_by  TEXT NOT NULL DEFAULT '',
+                updated_at  TEXT NOT NULL DEFAULT '',
+                PRIMARY KEY (worker_id, work_date)
+            )
+            """
+        )
+        # One row per thợ per month, written when the bảng lương is saved. The
+        # rates are a snapshot so a later raise never rewrites a paid month.
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS payroll (
+                month         TEXT NOT NULL,
+                worker_id     INTEGER NOT NULL REFERENCES workers(id),
+                day_wage_vnd  INTEGER NOT NULL CHECK (day_wage_vnd >= 0),
+                meal_vnd      INTEGER NOT NULL CHECK (meal_vnd >= 0),
+                advance_vnd   INTEGER NOT NULL DEFAULT 0 CHECK (advance_vnd >= 0),
+                note          TEXT NOT NULL DEFAULT '',
+                updated_by    TEXT NOT NULL DEFAULT '',
+                updated_at    TEXT NOT NULL DEFAULT '',
+                PRIMARY KEY (month, worker_id)
+            )
+            """
+        )
 
 
 @contextmanager
@@ -193,3 +237,102 @@ def month_rows(month: str, entries: list, crm_thu: list) -> list:
         rows.append({"day": day, "thu": d["thu"], "chi": d["chi"],
                      "con_lai": d["thu"] - d["chi"]})
     return rows
+
+
+# ---------------------------------------------------------------- chấm công
+
+def add_worker(name: str, day_wage_vnd: int, meal_vnd: int, who: str) -> int:
+    """Thêm thợ. The two rates are where the first bảng lương starts; after that
+    they're changed on the bảng lương itself (see ``payroll``)."""
+    with _connect() as db:
+        cur = db.execute(
+            "INSERT INTO workers (name, day_wage_vnd, meal_vnd, created_by, created_at) "
+            "VALUES (?, ?, ?, ?, ?)", (name.strip(), int(day_wage_vnd), int(meal_vnd), who, now_vn()),
+        )
+        return cur.lastrowid
+
+
+def update_worker(worker_id: int, name: str, left_work: bool) -> None:
+    with _connect() as db:
+        db.execute("UPDATE workers SET name = ?, left_work = ? WHERE id = ?",
+                   (name.strip(), 1 if left_work else 0, worker_id))
+
+
+def workers() -> list:
+    """Every thợ, in the order they were added — that order is the TT on paper."""
+    with _connect() as db:
+        return [dict(r) for r in db.execute("SELECT * FROM workers ORDER BY id")]
+
+
+def day_cong(day: str) -> dict:
+    """{worker_id: row} for one day. A day with no rows hasn't been chấm yet."""
+    with _connect() as db:
+        rows = db.execute("SELECT * FROM attendance WHERE work_date = ?", (day,)).fetchall()
+    return {r["worker_id"]: dict(r) for r in rows}
+
+
+def save_day_cong(day: str, cong_by_worker: dict, who: str) -> None:
+    stamp = now_vn()
+    with _connect() as db:
+        db.executemany(
+            "INSERT INTO attendance (worker_id, work_date, cong, updated_by, updated_at) "
+            "VALUES (?, ?, ?, ?, ?) ON CONFLICT (worker_id, work_date) DO UPDATE SET "
+            "cong = excluded.cong, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
+            [(wid, day, float(c), who, stamp) for wid, c in cong_by_worker.items()],
+        )
+
+
+# ---------------------------------------------------------------- bảng lương
+
+def payroll(month: str) -> list:
+    """Bảng lương: one row per thợ still working or with anything this month.
+
+    Còn lại = công × lương/ngày − ứng + ngày đi làm × tiền ăn/ngày, which is how
+    the paper sheet adds up. Rates come from this month's saved row, else the
+    thợ's latest earlier month (so a raise carries forward until changed), else
+    what was typed when the thợ was added."""
+    days = days_in_month(month)
+    with _connect() as db:
+        ws = db.execute("SELECT * FROM workers ORDER BY id").fetchall()
+        cong = {r["worker_id"]: r for r in db.execute(
+            "SELECT worker_id, SUM(cong) AS cong, SUM(cong > 0) AS ngay FROM attendance "
+            "WHERE work_date BETWEEN ? AND ? GROUP BY worker_id", (days[0], days[-1]))}
+        saved = {r["worker_id"]: r for r in db.execute(
+            "SELECT * FROM payroll WHERE month = ?", (month,))}
+        earlier = {r["worker_id"]: r for r in db.execute(
+            "SELECT p.* FROM payroll p JOIN (SELECT worker_id, MAX(month) AS m FROM payroll "
+            "WHERE month < ? GROUP BY worker_id) x ON p.worker_id = x.worker_id AND p.month = x.m",
+            (month,))}
+    rows = []
+    for w in ws:
+        c, s = cong.get(w["id"]), saved.get(w["id"])
+        if w["left_work"] and not c and not s:
+            continue
+        rate = s or earlier.get(w["id"]) or w
+        total_cong = c["cong"] if c else 0.0
+        days_in = c["ngay"] if c else 0
+        earned = round(total_cong * rate["day_wage_vnd"])
+        meals = days_in * rate["meal_vnd"]
+        advance = s["advance_vnd"] if s else 0
+        rows.append({
+            "worker_id": w["id"], "name": w["name"], "cong": total_cong, "ngay": days_in,
+            "day_wage_vnd": rate["day_wage_vnd"], "meal_vnd": rate["meal_vnd"],
+            "earned": earned, "advance_vnd": advance, "meals": meals,
+            "con": earned - advance + meals, "note": s["note"] if s else "",
+        })
+    return rows
+
+
+def save_payroll(month: str, rows: dict, who: str) -> None:
+    """rows: {worker_id: (day_wage_vnd, meal_vnd, advance_vnd, note)}."""
+    stamp = now_vn()
+    with _connect() as db:
+        db.executemany(
+            "INSERT INTO payroll (month, worker_id, day_wage_vnd, meal_vnd, advance_vnd, note, "
+            "updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (month, worker_id) DO UPDATE SET day_wage_vnd = excluded.day_wage_vnd, "
+            "meal_vnd = excluded.meal_vnd, advance_vnd = excluded.advance_vnd, note = excluded.note, "
+            "updated_by = excluded.updated_by, updated_at = excluded.updated_at",
+            [(month, wid, int(wage), int(meal), int(adv), note.strip(), who, stamp)
+             for wid, (wage, meal, adv, note) in rows.items()],
+        )

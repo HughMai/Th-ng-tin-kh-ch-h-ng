@@ -108,7 +108,7 @@ def page(title: str, body: str, active: str = "", user: str = "", doc_title: str
     """``title`` is the top-bar label; ``doc_title`` is the browser/tab title when
     the two should differ (the day view brands the bar "Sổ Thu Chi" but the tab
     should say which screen it is)."""
-    tabs = [("/ngay", "Hôm nay"), ("/thang", "Tháng")]
+    tabs = [("/ngay", "Hôm nay"), ("/thang", "Tháng"), ("/cong", "Chấm công"), ("/luong", "Lương")]
     links = "".join(
         f'<a href="{href}" class="{"on" if href == active else ""}">{label}</a>'
         for href, label in tabs
@@ -478,3 +478,188 @@ def edit_page(entry: dict, user: str) -> str:
   </form>
 </div>"""
     return page("Sửa dòng", body, active="/ngay", user=user)
+
+
+# ---- chấm công + bảng lương ---------------------------------------------------
+_CONG_CHOICES = (("0", "Nghỉ"), ("0.5", "½"), ("1", "1"), ("1.5", "1½"), ("2", "2"))
+
+
+def fmt_cong(c) -> str:
+    """31.0 -> '31', 28.5 -> '28,5' (dấu phẩy, as written on paper)."""
+    return f"{float(c):g}".replace(".", ",")
+
+
+def _num(n) -> str:
+    """Paper style: '9.920.000', no đ, blank for 0 so the eye finds the real numbers."""
+    return f"{int(n):,}".replace(",", ".") if n else ""
+
+
+def _money_input(name: str, value: int, label: str) -> str:
+    return (f'<label>{label}<input class="money" name="{name}" inputmode="numeric" '
+            f'autocomplete="off" value="{_num(value)}"></label>')
+
+
+def _month_nav(path: str, month: str) -> str:
+    return f"""
+<div class="daynav">
+  <a href="{path}?thang={_shift_month(month, -1)}" aria-label="Tháng trước">‹</a>
+  <form method="get" action="{path}">
+    <input type="month" name="thang" value="{esc(month)}" onchange="this.form.submit()">
+  </form>
+  <a href="{path}?thang={_shift_month(month, 1)}" aria-label="Tháng sau">›</a>
+</div>"""
+
+
+_NO_WORKERS = '<div class="empty">Chưa có thợ nào.<br><a class="more" href="/tho">+ Thêm thợ</a></div>'
+
+
+def cong_page(day: str, workers: list, saved: dict, user: str) -> str:
+    nav = f"""
+<div class="daynav">
+  <a href="/cong?ngay={_shift_day(day, -1)}" aria-label="Ngày trước">‹</a>
+  <form method="get" action="/cong">
+    <input type="date" name="ngay" value="{esc(day)}" onchange="this.form.submit()">
+  </form>
+  <a href="/cong?ngay={_shift_day(day, 1)}" aria-label="Ngày sau">›</a>
+</div>"""
+    if not workers:
+        return page("Chấm công", nav + _NO_WORKERS, active="/cong", user=user)
+    if saved:
+        last = max(saved.values(), key=lambda r: r["updated_at"])
+        status = (f'<div class="hint mt-2">Đã chấm · {esc(last["updated_by"])} lúc '
+                  f'{esc(last["updated_at"][11:16])}</div>')
+    else:
+        status = ('<div class="callout">Ngày này chưa chấm. Mọi người đang để 1 công: '
+                  'chỉ sửa người nghỉ hoặc tăng ca rồi bấm Lưu.</div>')
+    # Unchấm day: everyone 1 công, the common case. A day already chấm: a thợ
+    # with no row wasn't there yet (added later), so 0.
+    default = "0" if saved else "1"
+    cards = []
+    for w in workers:
+        cur = f"{saved[w['id']]['cong']:g}" if w["id"] in saved else default
+        segs = "".join(
+            f'<label><input type="radio" name="c{w["id"]}" value="{v}"'
+            f'{" checked" if v == cur else ""}><span>{lbl}</span></label>'
+            for v, lbl in _CONG_CHOICES)
+        cards.append(f'<div class="cong"><div class="ten">{esc(w["name"])}</div>'
+                     f'<div class="seg small">{segs}</div></div>')
+    body = f"""
+{nav}
+<h2>{_day_title(day)}</h2>
+{'' if saved else status}
+<form method="post" action="/cong">
+  <input type="hidden" name="ngay" value="{esc(day)}">
+  {''.join(cards)}
+  <button class="btn big mt-3">Lưu chấm công</button>
+  {status if saved else ''}
+</form>
+<a class="more mt-3" href="/tho">Thêm / sửa danh sách thợ</a>"""
+    return page("Chấm công", body, active="/cong", user=user)
+
+
+def luong_page(month: str, rows: list, user: str) -> str:
+    nav = _month_nav("/luong", month)
+    if not rows:
+        return page("Bảng lương", nav + _NO_WORKERS, active="/luong", user=user)
+    advance = sum(r["advance_vnd"] for r in rows)
+    ung = f'<div class="methods"><span class="m">Đã ứng {fmt_vnd(advance)}</span></div>' if advance else ""
+    cards = []
+    for n, r in enumerate(rows, 1):
+        i = r["worker_id"]
+        cards.append(f"""
+<div class="card pay">
+  <div class="pay-head"><span>{n}. {esc(r["name"])}</span><b>{fmt_vnd(r["con"])}</b></div>
+  <div class="meta">{fmt_cong(r["cong"])} công · {r["ngay"]} ngày đi làm · công {fmt_vnd(r["earned"])} · ăn {fmt_vnd(r["meals"])}</div>
+  <div class="grid2">
+    {_money_input(f"l{i}", r["day_wage_vnd"], "Lương/ngày")}
+    {_money_input(f"a{i}", r["meal_vnd"], "Tiền ăn/ngày")}
+    {_money_input(f"u{i}", r["advance_vnd"], "Đã ứng")}
+    <label>Ghi chú<input name="g{i}" autocomplete="off" value="{esc(r["note"])}"></label>
+  </div>
+</div>""")
+    body = f"""
+{nav}
+<h2>Bảng lương tháng {int(month[5:7])}/{month[:4]}</h2>
+<div class="totals">
+  <div class="t"><div class="n">{fmt_vnd(sum(r["earned"] for r in rows))}</div><div class="lbl">Tiền công</div></div>
+  <div class="t"><div class="n">{fmt_vnd(sum(r["meals"] for r in rows))}</div><div class="lbl">Tiền ăn</div></div>
+  <div class="t net"><div class="n">{fmt_vnd(sum(r["con"] for r in rows))}</div><div class="lbl">Còn phải trả</div></div>
+</div>
+{ung}
+<a class="btn done wide" href="/luong/in?thang={month}">In bảng lương</a>
+<form method="post" action="/luong" class="mt-3">
+  <input type="hidden" name="thang" value="{esc(month)}">
+  {''.join(cards)}
+  <button class="btn big mt-3">Lưu bảng lương</button>
+  <div class="hint mt-2">Còn lại = công × lương/ngày − ứng + ngày đi làm × tiền ăn/ngày. Số tính
+  lại sau khi Lưu. Đổi lương tháng này thì các tháng sau chưa lưu cũng theo mức mới.</div>
+</form>
+<a class="more mt-3" href="/tho">Thêm / sửa danh sách thợ</a>"""
+    return page("Bảng lương", body, active="/luong", user=user)
+
+
+def luong_print_page(month: str, rows: list) -> str:
+    """Tờ bảng lương to print and have each thợ ký: A4 ngang, the same columns as
+    the hand-written sheet. A thợ with nothing this month is left off the paper."""
+    m, y = int(month[5:7]), month[:4]
+    rows = [r for r in rows if r["cong"] or r["advance_vnd"] or r["note"]]
+    trs = "".join(
+        f'<tr><td>{n}</td><td class="ten">{esc(r["name"])}</td><td>{fmt_cong(r["cong"])}</td>'
+        f'<td>{_num(r["day_wage_vnd"])}</td><td>{_num(r["earned"])}</td>'
+        f'<td>{_num(r["advance_vnd"])}</td><td>{_num(r["meals"])}</td>'
+        f'<td class="con">{_num(r["con"])}</td><td class="ghi">{esc(r["note"])}</td><td></td></tr>'
+        for n, r in enumerate(rows, 1))
+
+    def tot(key):
+        return _num(sum(r[key] for r in rows))
+
+    return f"""<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bảng lương tháng {m}/{y}</title>
+<link rel="stylesheet" href="{CSS_URL}">{FAVICON}</head>
+<body class="in">
+<div class="in-bar">
+  <a class="btn done" href="/luong?thang={month}">‹ Quay lại</a>
+  <button class="btn big" onclick="print()">In</button>
+</div>
+<h1>BẢNG LƯƠNG THÁNG {m}/{y}</h1>
+<div class="in-scroll">
+<table class="bang">
+  <thead><tr><th class="tt">TT</th><th>Họ và tên</th><th>Ngày công</th><th>Lương/ngày</th>
+  <th>Thành tiền</th><th>Ứng</th><th>Tiền ăn</th><th>Còn lại</th><th class="ghi">Ghi chú</th>
+  <th class="ky">Ký nhận</th></tr></thead>
+  <tbody>{trs}</tbody>
+  <tfoot><tr><td colspan="4">Tổng cộng</td><td>{tot("earned")}</td><td>{tot("advance_vnd")}</td>
+  <td>{tot("meals")}</td><td class="con">{tot("con")}</td><td colspan="2"></td></tr></tfoot>
+</table>
+</div>
+</body></html>"""
+
+
+def tho_page(workers: list, user: str, error: str = "") -> str:
+    err = '<div class="callout callout-danger">Chưa nhập tên thợ.</div>' if error == "ten" else ""
+    lines = "".join(f"""
+<form class="card" method="post" action="/tho/{w["id"]}">
+  <div class="tho-row">
+    <input name="ten" value="{esc(w["name"])}" autocomplete="off" required aria-label="Tên thợ">
+    <button class="btn done">Lưu</button>
+  </div>
+  <label class="chk"><input type="checkbox" name="nghi" value="1"{" checked" if w["left_work"] else ""}>
+  Đã nghỉ làm (ẩn khỏi chấm công)</label>
+</form>""" for w in workers)
+    body = f"""
+<form class="quick" method="post" action="/tho/them">
+  {err}
+  <label for="ten">Họ và tên</label>
+  <input id="ten" name="ten" autocomplete="off" required>
+  <div class="grid2">
+    {_money_input("luong", 0, "Lương/ngày")}
+    {_money_input("an", 35000, "Tiền ăn/ngày")}
+  </div>
+  <button class="btn big mt-3">Thêm thợ</button>
+  <div class="hint">Sau này đổi lương hay tiền ăn ở trang Lương: đổi tháng nào thì từ tháng đó trở đi.</div>
+</form>
+<h2>Danh sách thợ</h2>
+{lines or '<div class="empty">Chưa có thợ nào.</div>'}"""
+    return page("Thợ", body, active="/cong", user=user)

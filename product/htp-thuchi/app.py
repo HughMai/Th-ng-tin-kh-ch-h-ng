@@ -686,3 +686,97 @@ def entry_delete(request: Request, entry_id: int):
         raise HTTPException(status_code=404, detail="Không thấy dòng này")
     store.delete_entry(entry_id)
     return RedirectResponse(f"/ngay?ngay={entry['entry_date']}", status_code=303)
+
+
+# ---- chấm công + bảng lương ---------------------------------------------------
+# The only công a day can take. ½ for a half day; above 1 is tăng ca (the paper
+# shows 31 công in a month of 26 working days).
+_CONG = {"0": 0, "0.5": 0.5, "1": 1, "1.5": 1.5, "2": 2}
+
+
+@app.get("/cong", response_class=HTMLResponse)
+def cong_view(request: Request, ngay: str = ""):
+    if r := _guard(request):
+        return r
+    day = ngay if _valid_day(ngay) else store.today_vn()
+    saved = store.day_cong(day)
+    # A thợ who has left still shows on the days they were chấm, so those stay editable.
+    ws = [w for w in store.workers() if not w["left_work"] or w["id"] in saved]
+    return views.cong_page(day=day, workers=ws, saved=saved, user=_user(request))
+
+
+@app.post("/cong")
+async def cong_save(request: Request):
+    if r := _guard(request):
+        return r
+    form = await request.form()
+    day = form.get("ngay", "")
+    if not _valid_day(day):
+        return RedirectResponse("/cong", status_code=303)
+    # Only known thợ, only the five allowed values: anything else is dropped, not saved.
+    picks = {w["id"]: _CONG[form.get(f"c{w['id']}")] for w in store.workers()
+             if form.get(f"c{w['id']}") in _CONG}
+    store.save_day_cong(day, picks, _user(request))
+    return RedirectResponse(f"/cong?ngay={day}", status_code=303)
+
+
+@app.get("/luong", response_class=HTMLResponse)
+def luong_view(request: Request, thang: str = ""):
+    if r := _guard(request):
+        return r
+    month = thang if _valid_month(thang) else store.today_vn()[:7]
+    return views.luong_page(month=month, rows=store.payroll(month), user=_user(request))
+
+
+@app.post("/luong")
+async def luong_save(request: Request):
+    if r := _guard(request):
+        return r
+    form = await request.form()
+    month = form.get("thang", "")
+    if not _valid_month(month):
+        return RedirectResponse("/luong", status_code=303)
+    rows = {}
+    for p in store.payroll(month):
+        i = p["worker_id"]
+        if f"l{i}" not in form:  # thợ added after this page was opened: leave them be
+            continue
+        rows[i] = (_parse_vnd(form.get(f"l{i}")) or 0, _parse_vnd(form.get(f"a{i}")) or 0,
+                   _parse_vnd(form.get(f"u{i}")) or 0, form.get(f"g{i}", ""))
+    store.save_payroll(month, rows, _user(request))
+    return RedirectResponse(f"/luong?thang={month}", status_code=303)
+
+
+@app.get("/luong/in", response_class=HTMLResponse)
+def luong_print(request: Request, thang: str = ""):
+    if r := _guard(request):
+        return r
+    month = thang if _valid_month(thang) else store.today_vn()[:7]
+    return views.luong_print_page(month=month, rows=store.payroll(month))
+
+
+@app.get("/tho", response_class=HTMLResponse)
+def tho_view(request: Request, loi: str = ""):
+    if r := _guard(request):
+        return r
+    return views.tho_page(workers=store.workers(), user=_user(request), error=loi)
+
+
+@app.post("/tho/them")
+def tho_add(request: Request, ten: str = Form(""), luong: str = Form(""), an: str = Form("")):
+    if r := _guard(request):
+        return r
+    if not ten.strip():
+        return RedirectResponse("/tho?loi=ten", status_code=303)
+    store.add_worker(ten, _parse_vnd(luong) or 0, _parse_vnd(an) or 0, _user(request))
+    return RedirectResponse("/tho", status_code=303)
+
+
+@app.post("/tho/{worker_id}")
+def tho_edit(request: Request, worker_id: int, ten: str = Form(""), nghi: str = Form("")):
+    if r := _guard(request):
+        return r
+    if not ten.strip():
+        return RedirectResponse("/tho?loi=ten", status_code=303)
+    store.update_worker(worker_id, ten, bool(nghi))
+    return RedirectResponse("/tho", status_code=303)
