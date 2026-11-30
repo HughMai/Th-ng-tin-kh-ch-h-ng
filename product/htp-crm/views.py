@@ -262,13 +262,14 @@ def _pk_box(lines: list = None) -> str:
             f'<div class="pk-list">{"".join(rows)}</div>{_PK_QUICK}'
             f'<div class="pk-sum"{"" if lines else " hidden"}>{summary}</div></div>')
 
+# The phone's bottom bar: five, so each label gets room at 14px. Báo cáo is a
+# computer job and lives in the sidebar only (_SIDEBAR_TABS).
 _TABS = [
     ("/", "Hôm nay"),
     ("/bao-gia", "Báo giá"),
     ("/khach", "Khách"),
     ("/don-hang", "Đơn hàng"),
     ("/cong-no", "Công nợ"),
-    ("/bao-cao", "Báo cáo"),
 ]
 
 
@@ -641,7 +642,10 @@ def _touch_timeline_html(touches: list) -> str:
             detail_text = _state_labels_vi(detail_text)
         detail = f" — {esc(detail_text)}" if detail_text else ""
         rows.append(f'<div class="tl-item"><span class="tl-dot"></span><div class="sub">{label}{detail} — {when}</div></div>')
-    return f'<div class="timeline">{"".join(rows)}</div>'
+    # The latest 5 show; the rest (mostly automatic "Đổi trạng thái") fold away.
+    more = (f'<details class="mt-2"><summary class="btn done w-full">Xem thêm {len(rows) - 5} lượt</summary>'
+            f'<div class="timeline mt-2">{"".join(rows[5:])}</div></details>' if len(rows) > 5 else "")
+    return f'<div class="timeline">{"".join(rows[:5])}</div>{more}'
 
 
 # ---------------------------------------------------------------- Hôm nay
@@ -669,10 +673,9 @@ def _board_html(columns: list, extra_class: str = "") -> str:
       attrs  — optional extra attributes on the column (drag-drop wiring)
 
     Renders at every viewport, unlike the old desktop-only .kanban: on a phone
-    the columns are ~84vw and scroll-snap so each swipe lands one list square
-    in view, which is exactly how Trello's own mobile board behaves. Callers
-    drop empty columns before calling — an all-empty board is the caller's
-    empty state, not a row of blank lists."""
+    the lists stack down the page (the whole day in one scroll), side by side
+    from 900px. Callers drop empty columns before calling — an all-empty board
+    is the caller's empty state, not a row of blank lists."""
     cols = []
     for c in columns:
         cards = "".join(f'<div class="board-card">{b}</div>' for b in c["cards"])
@@ -1889,7 +1892,6 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
   <div class="row"><a class="btn done" href="/khach/{c["id"]}/sua">Sửa</a></div>
 </div>
 {copilot_block}
-{zalo_block}
 <details class="card"><summary>+ Nhắc lại (hẹn gọi sau)</summary>
   <form method="post" action="/khach/{c["id"]}/nhac">
     <label>Ngày nhắc</label><input type="date" name="due_date" required min="{today}" value="{today}">
@@ -1899,9 +1901,10 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
 </details>
 {rs}
 {debt}
-{f"<h2>Báo giá ({len(quotes)})</h2>{qs}" if quotes else ""}
 {f"<h2>Đơn hàng ({len(orders)})</h2>{os_}" if orders else ""}
 {f'<div class="row"><a class="btn done w-full" href="/khach/{c["id"]}/hoa-don">In hóa đơn nhiều đơn (chọn đơn)</a></div>' if len(orders) > 1 else ""}
+{f"<h2>Báo giá ({len(quotes)})</h2>{qs}" if quotes else ""}
+{zalo_block}
 </div>
 <aside class="detail-side">
 <h2>Lịch sử chăm sóc</h2>
@@ -2318,35 +2321,38 @@ def quote_build_page(quote: dict, items: list) -> str:
 
     dep = quote.get("deposit_vnd") or 0
     dep_str = f"{dep:,}".replace(",", ".") if dep else ""
+    # The Sửa forms fold into one "Sửa báo giá" group like the đơn's; what they set
+    # still shows without opening them (cọc / còn lại under the tổng, ngày + ghi chú
+    # in the head card, VAT / làm tròn / chi phí khác in the tổng card).
     deposit_card = f"""
-<form method="post" action="/bao-gia/{quote["id"]}/dat-coc" class="card">
-  <label class="mt-0">Đã đặt cọc (VND) — sửa lúc nào cũng được</label>
+<details class="card"><summary>Sửa đặt cọc</summary>
+<form method="post" action="/bao-gia/{quote["id"]}/dat-coc" class="mt-2">
+  <label class="mt-0">Đã đặt cọc (VND)</label>
   <div class="row mt-2">
     <input name="deposit" inputmode="numeric" oninput="fmtMoney(this)" value="{dep_str}"
       placeholder="VD: 2.000.000" class="grow-2">
     <button class="btn done">Lưu cọc</button>
   </div>
-  <div class="sub mt-2">Còn lại: <b class="amt">{fmt_vnd(pricing.tong_tien(
-      quote.get("value_vnd") or 0, bool(quote.get("apply_vat", 1)), quote.get("lam_tron"))[2] - dep)}</b></div>
-</form>""" if items and not locked else ""
+</form></details>""" if items and not locked else ""
 
     # Sau khi chốt thì đổi VAT trên đơn hàng (báo giá đã khóa) — the đơn hàng
     # card posts to /don-hang/{id}/vat and fixes up the ĐL sổ nợ.
     vat_card = f"""
-<form method="post" action="/bao-gia/{quote["id"]}/vat" class="card">
-  <label class="mt-0">Thuế — sửa lúc nào cũng được</label>
+<details class="card"><summary>Sửa thuế (VAT)</summary>
+<form method="post" action="/bao-gia/{quote["id"]}/vat" class="mt-2">
   {_vat_toggle(bool(quote.get("apply_vat", 1)))}
   <button class="btn done mt-2">Lưu thuế</button>
-</form>""" if not locked else ""
+</form></details>""" if not locked else ""
 
     notes_card = f"""
-<form method="post" action="/bao-gia/{quote["id"]}/ghi-chu" class="card">
+<details class="card"><summary>Sửa ngày lắp/giao &amp; ghi chú</summary>
+<form method="post" action="/bao-gia/{quote["id"]}/ghi-chu" class="mt-2">
   <label class="mt-0">Ngày lắp/giao dự kiến</label>
   <input type="date" name="install_date" value="{quote.get("install_date") or ""}">
   <label>Ghi chú</label>
   <textarea name="note">{esc(quote.get("note") or "")}</textarea>
   <button class="btn done mt-2">Lưu ghi chú</button>
-</form>""" if not locked else ""
+</form></details>""" if not locked else ""
 
     ctype = quote["customer_type"]
     accessories = quote.get("accessories") or ""
@@ -2354,12 +2360,13 @@ def quote_build_page(quote: dict, items: list) -> str:
     # with every line quotes.accessories prices today, so a save never loses
     # an old quote's catalog motor or khóa.
     phukien_card = f"""
-<form method="post" action="/bao-gia/{quote["id"]}/phu-kien" class="card">
+<details class="card"><summary>Sửa chi phí khác</summary>
+<form method="post" action="/bao-gia/{quote["id"]}/phu-kien" class="mt-2">
   <label class="mt-0">{_EXTRAS_HINT}</label>
   <div class="sub">{_EXTRAS_SUB}</div>
   <textarea name="extras" placeholder="Phí vận chuyển - 300000">{_extras_text(accessories, items, ctype)}</textarea>
   <button class="btn done mt-2">Lưu chi phí khác</button>
-</form>""" if not locked else ""
+</form></details>""" if not locked else ""
 
     # Chi phí khác alone is a real báo giá (công tháo lắp, thay lá — no cửa),
     # so it gets the same summary, Xuất Excel and "Xong, lưu báo giá" as any
@@ -2374,9 +2381,9 @@ def quote_build_page(quote: dict, items: list) -> str:
         tong_cong = quote.get("value_vnd") or (door_total + pk_cua + pk_total)
         vat, lam, tong_tien = pricing.tong_tien(tong_cong, apply_vat, quote.get("lam_tron"))
         lam_tron_card = "" if locked else (
-            '<div class="card"><label class="mt-0">Làm tròn tổng tiền — sửa lúc nào cũng được</label>'
+            '<details class="card"><summary>Làm tròn tổng tiền</summary>'
             + _lam_tron_form(f'/bao-gia/{quote["id"]}/lam-tron', tong_cong, apply_vat,
-                             quote.get("lam_tron")) + '</div>')
+                             quote.get("lam_tron")) + '</details>')
         _line = ('<div class="sub between">'
                  '<span>{name}</span><b class="amt">{val}</b></div>')
         pk_rows = "".join(_line.format(name=f'{esc(p["name"])} ×{p["qty"]}', val=fmt_vnd(p["total"]))
@@ -2401,6 +2408,9 @@ def quote_build_page(quote: dict, items: list) -> str:
   </div>
   <div class="total between mt-2">
     <span>Tổng tiền</span><span>{fmt_vnd(tong_tien)}</span></div>
+  {f'<div class="mt-2">{_line.format(name="Đã đặt cọc", val=fmt_vnd(dep))}'
+   f'{_line.format(name="Còn lại", val=fmt_vnd(tong_tien - dep))}</div>'
+   if dep and items and not locked else ""}
 </div>"""
         # One tick for both documents the khách gets: no JS, the box rides along as ?qr=1.
         export_btn = (f'<form method="get" class="mt-2">'
@@ -2439,22 +2449,34 @@ def quote_build_page(quote: dict, items: list) -> str:
   <div class="mt-3">{_quote_item_form_body(quote)}</div>
 </details>"""
 
+    # Phone order: who + tiến độ, the tổng with its giấy tờ, the cửa, then every Sửa in
+    # one group. On a computer .split puts the tổng + giấy tờ in a right-hand column.
+    # A chốt báo giá's ngày / ghi chú live on the đơn now, so they aren't repeated here.
+    live = not locked
+    sua_group = (f"<h2>Sửa báo giá</h2>{deposit_card}{vat_card}{lam_tron_card}{phukien_card}{notes_card}"
+                 if live else "")
     return f"""
+<div class="split">
+<div class="split-head">
 <div class="card"><div class="name">{esc(quote["customer_name"])} {type_chip(quote["customer_type"])}</div>
-<div class="sub">{bao_gia_so(quote["id"], quote.get("sent_date"))} — gửi {fmt_date(quote["sent_date"])}</div></div>
+<div class="sub">{bao_gia_so(quote["id"], quote.get("sent_date"))} — gửi {fmt_date(quote["sent_date"])}</div>
+{f'<div class="sub">Lắp/giao dự kiến: {fmt_date(quote["install_date"])}</div>' if live and quote.get("install_date") else ""}
+{f'<div class="sub">Ghi chú: {esc(quote["note"])}</div>' if live and quote.get("note") else ""}</div>
 {pipeline_card}
 {locked_banner}
+</div>
+<aside class="split-side">
 {summary}
-{item_cards}
-{deposit_card}
-{vat_card}
-{lam_tron_card}
-{phukien_card}
-{notes_card}
-{add_item_details}
 {export_btn}
+</aside>
+<div class="split-main">
+{f"<h2>Hạng mục ({len(items)})</h2>" if items else ""}
+{item_cards}
+{add_item_details}
+{sua_group}
 {finish}
-<a class="btn done w-full mt-2" href="/bao-gia">Quay lại danh sách</a>"""
+</div>
+</div>"""
 
 
 def _quote_item_form_body(quote: dict, item: dict = None, *,
@@ -3061,9 +3083,8 @@ def order_detail_page(o: dict, calls: list, today: str,
     if is_order_items and any(i.get("product") == "cua_keo" for i in items):
         hoa_don_btn += (f'<div class="row mt-2"><a class="btn copy w-full" '
                         f'href="/don-hang/{o["id"]}/so-xuong">In sổ xưởng cửa kéo</a></div>')
-    bo_cua_block = ((f'<div class="card"><div class="sub strong">Hạng mục ({len(items)})</div>'
+    hang_muc_card = (f'<div class="card"><div class="sub strong">Hạng mục ({len(items)})</div>'
                      f'{bo_cua_html(items)}{hoa_don_btn}</div>' if items else "")
-                    + item_editor)
 
     # ── Tiến độ: stage stepper + Gấp toggle ───────────────────────────────
     stages_row = "".join(
@@ -3166,8 +3187,12 @@ def order_detail_page(o: dict, calls: list, today: str,
             '<div class="sub mt-2">Đổi làm tròn sẽ tính lại giá trị đơn'
             f'{" và ghi một dòng điều chỉnh vào sổ nợ" if o["customer_type"] == "DL" else " và số còn nợ"}.</div>')
         + '</details>') if is_order_items else ""
+    # Phone order = how often it's needed: who, what's in it + giấy tờ, money, tiến
+    # độ, then every Sửa in one group and Xóa last. On a computer .split puts the
+    # hạng mục + money in a right-hand column (DOM order stays the phone order).
     return f"""
-<div id="don-head">
+<div class="split">
+<div id="don-head" class="split-head">
 {urgent_banner}
 <div class="card">
   <div class="name">{esc(o["customer_name"])} {type_chip(o["customer_type"])} {stage_badge(stage_now)}</div>
@@ -3181,13 +3206,20 @@ def order_detail_page(o: dict, calls: list, today: str,
   <div class="row"><a class="btn done" href="/khach/{o["customer_id"]}">Xem khách</a>
     <a class="btn done" href="/khach/{o["customer_id"]}/sua?next=/don-hang/{o["id"]}">Sửa thông tin khách</a>{debt_link}</div>
 </div>
+</div>
+<aside class="split-side">
+{hang_muc_card or item_editor}
+{payment_block}
+</aside>
+<div class="split-main">
+{tien_do}
+<div id="lap-dat">{f'<h2>Lắp đặt & bảo hành</h2><div class="row">{"".join(flags)}</div>' if flags else ""}</div>
+<h2>Sửa đơn</h2>
 <details class="card"><summary>Sửa ngày lắp/giao</summary>
 <form method="post" action="/don-hang/{o["id"]}/ngay-lap" class="mt-2">
   <input type="date" name="install_date" required value="{esc(o["install_date"] or today)}">
   <button class="btn big mt-2">Lưu ngày lắp/giao</button>
 </form></details>
-</div>
-{tien_do}
 <details class="card"><summary>Sửa địa chỉ lắp đặt</summary>
 <form method="post" action="/don-hang/{o["id"]}/dia-chi" class="mt-2">
   <input name="dia_chi" value="{esc(o.get("dia_chi") or "")}"
@@ -3207,16 +3239,7 @@ def order_detail_page(o: dict, calls: list, today: str,
   <button class="btn big mt-2">Lưu thuế</button>
 </form></details>
 {lam_tron_block}
-<details class="card"><summary class="text-danger">Xóa đơn hàng</summary>
-  <div class="sub mt-2">Xóa hạng mục, thanh toán, sửa chữa của đơn này. Báo giá gốc quay lại "Đã gửi" để chốt lại nếu cần. Lịch sử chăm sóc của khách không bị mất.</div>
-  <form method="post" action="/don-hang/{o["id"]}/xoa" class="mt-2"
-    onsubmit="return confirm('Xóa đơn hàng #{o["id"]}? Không thể hoàn tác.')">
-    <button class="btn danger w-full">Xóa đơn hàng #{o["id"]}</button>
-  </form>
-</details>
-{bo_cua_block}
-{payment_block}
-<div id="lap-dat">{f'<h2>Lắp đặt & bảo hành</h2><div class="row">{"".join(flags)}</div>' if flags else ""}</div>
+{item_editor if items else ""}
 <h2>Sửa chữa / bảo hành ({len(calls)})</h2>
 {svc or '<div class="empty">Chưa có lần sửa nào.</div>'}
 <details class="card"><summary>+ Ghi sửa chữa</summary>
@@ -3224,7 +3247,16 @@ def order_detail_page(o: dict, calls: list, today: str,
   <label>Vấn đề</label><input name="issue" required placeholder="VD: thay pin remote, cửa kêu">
   <label>Xử lý</label><input name="resolution" placeholder="VD: đã thay pin, tra dầu">
   <button class="btn big mt-3">Lưu</button>
-</form></details>"""
+</form></details>
+<details class="card mt-4"><summary class="text-danger">Xóa đơn hàng</summary>
+  <div class="sub mt-2">Xóa hạng mục, thanh toán, sửa chữa của đơn này. Báo giá gốc quay lại "Đã gửi" để chốt lại nếu cần. Lịch sử chăm sóc của khách không bị mất.</div>
+  <form method="post" action="/don-hang/{o["id"]}/xoa" class="mt-2"
+    onsubmit="return confirm('Xóa đơn hàng #{o["id"]}? Không thể hoàn tác.')">
+    <button class="btn danger w-full">Xóa đơn hàng #{o["id"]}</button>
+  </form>
+</details>
+</div>
+</div>"""
 
 
 def _inv_company_html(company: dict) -> str:

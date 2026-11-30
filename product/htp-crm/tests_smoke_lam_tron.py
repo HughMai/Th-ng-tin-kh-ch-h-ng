@@ -77,8 +77,8 @@ page = client.get(f"/bao-gia/{qid}").text
 assert "Làm tròn" in page and "-8.000đ" in page and "7.300.000đ" in page
 assert 'value="xuong:100000" selected' in page
 client.post(f"/bao-gia/{qid}/dat-coc", data={"deposit": "1.000.000"})
-assert "Còn lại: <b class=\"amt\">6.300.000đ</b>" in client.get(f"/bao-gia/{qid}").text, \
-    "còn lại must follow the rounded tổng"
+assert '<span>Còn lại</span><b class="amt">6.300.000đ</b>' in client.get(f"/bao-gia/{qid}").text, \
+    "còn lại (under the tổng) must follow the rounded tổng"
 client.post(f"/bao-gia/{qid}/lam-tron", data={"lam_tron": "len:42"})
 assert store.get_quote(qid)["lam_tron"] is None, "a junk rule clears"
 client.post(f"/bao-gia/{qid}/lam-tron", data={"lam_tron": "xuong:100000"})

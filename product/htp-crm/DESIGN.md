@@ -50,9 +50,9 @@ beat density, polish, and screen real estate every time.
 | `--fs-xl` | 22px | 700 | Stat card numbers, login brand, customer name on detail pages. |
 | `--fs-lg` | 18px | 600 | Top bar title. |
 | `--fs-base` | 16.5px | 400 | Body, inputs, card names, button labels. Deliberately larger than the 14–15px category norm. |
-| `--fs-sm` | 14px | 400–500 | Secondary lines, form labels, table cells. |
+| `--fs-sm` | 14px | 400–500 | Secondary lines, form labels, table cells, bottom-bar labels. |
 | `--fs-label` | 13px | 600 | Uppercase section headers, `.09em` tracking. |
-| `--fs-xs` | 12.5px | 500–600 | Chips, badges, table headers, nav labels. The floor — nothing is smaller. |
+| `--fs-xs` | 12.5px | 500–600 | Chips, badges, table headers. The floor — nothing is smaller. |
 
 Line height 1.45 body, ~1.2 for display sizes. Letter-spacing `-.01em` to `-.02em` above 22px,
 `+.06em` to `+.09em` on uppercase labels.
@@ -113,8 +113,12 @@ or changing a color, measure it against both `--paper` and `--surface` before co
   uniform — a chip and a card should not share a corner.
 - **Elevation:** one shadow, `0 1px 2px rgba(41,37,36,.05)`, on board cards only. Everything else
   separates with a hairline.
-- **Boards:** horizontal scroll-snap at 84vw per column on phones so one swipe lands one list;
-  flex columns on desktop.
+- **Boards:** the lists stack down the page on phones, so the whole day is one scroll; flex
+  columns side by side from 900px.
+- **Detail pages (đơn hàng, báo giá):** the phone order is how often a part is needed: who, what's
+  in it + giấy tờ, money, tiến độ, then every "Sửa …" folded into one group, Xóa last. From
+  1100px `.split` puts the hạng mục / tổng / giấy tờ / money in a 380px right-hand column; the
+  DOM keeps the phone order and the grid places each part.
 
 ## The document surface (báo giá / hóa đơn / biên nhận)
 
@@ -192,3 +196,4 @@ Three choices that break from the category on purpose. They are the identity —
 | 2026-11-23 | Hóa đơn of every đơn of a khách (`customer_invoice_page`): hóa đơn header + khách block, then per đơn an `.inv-don` heading (brand, 700) above its own 10-column table closing on Cộng tiền hàng / VAT / Tổng đơn, then a colgroup-only `.doc-sum` table for the grand total. Màu sắc / nội dung / ghi chú / phụ kiện start uppercase on every surface (`pricing.cap_text`). | Hughie: one printable hóa đơn for khách with several đơn, and colours/words starting with a capital. Reusing `_doc_table` per đơn keeps it identical to the single hóa đơn; the grand total shares the column widths so the amounts line up. |
 | 2026-11-23 | "Chọn đơn để in" on the hóa đơn of several đơn: a `.card.no-print` above the sheet, one `.pick-row` per đơn (48px, the whole row taps, 22px checkbox) with #, sản phẩm, ngày lắp, tổng and a Còn nợ / Đã thu đủ chip (khách lẻ), then one "Xem hóa đơn" button. Not auto-submitting on each tick. | Hughie: "make it a selection, what if they had 3 orders and already pay 1?" One submit after ticking several is kinder to a slow phone than a reload per tap. |
 | 2026-11-30 | Inner pages carry "← {parent}" at the left of the top bar (`page(back=…)`: the tab's name, or "Quay lại" for a page under a page; 44px tap, full white, the title ellipsizes beside it). The báo giá title is just its số. A save that comes back to the same page lands where it was tapped (`app.js`). Số lượng keeps the stepper's width (`.unit-field:has(>.qty-step)` 144px). | Hughie: "hard to use and maneuver around". Installed as an app there is no browser Back, and every save on a đơn stacked another copy of it in Android's Back, so the only way up was a link three screens down; each save also threw you to the top. At 360–412px the + of the cửa form hung off the screen and the form slid sideways. The intake wizard gets no top link: its own "← Quay lại" steps sit beside it, and an exit there would drop what was typed. |
+| 2026-11-30 | Layout pass. Phone bar: 5 tabs at `--fs-sm` (Báo cáo moves to the computer sidebar only). Boards stack on phones. Đơn hàng: hạng mục + giấy tờ, then Thanh toán, then Tiến độ, then "Sửa đơn" (ngày, địa chỉ, ghi chú, VAT, làm tròn, hạng mục), Sửa chữa, Xóa last; an empty đơn opens its hạng mục editor under the head. Báo giá: tổng (with Đã đặt cọc / Còn lại) and Xuất / In above "Hạng mục (n)"; cọc, thuế, làm tròn, chi phí khác, ngày & ghi chú fold into "Sửa báo giá" (`<details>`, same forms and routes), "Quay lại danh sách" gone. Khách: Đơn hàng above Báo giá, Gắn Zalo at the bottom, care log shows the latest 5 + "Xem thêm". `.split` two columns from 1100px. | Hughie picked all three fixes after a phone review on the 12/11 snapshot: the đơn page put Còn lại two screens down under seven Sửa rows with Xóa in the middle; the báo giá had five always-open forms with their own Lưu and the exports at the very bottom; the khách page was four screens, half of it automatic "Đổi trạng thái"; Hôm nay hid every list but the first past the screen edge; six 12px tabs nearly touched. Same buttons, clearer order: Mẹ/Bố need one walk-through. |
