@@ -536,11 +536,17 @@ assert f'name="c{tan}" value="0" checked' in r.text, "a day already chấm defau
 client.post("/cong", data={"ngay": "2026-11-02", f"c{ninh}": "1"})  # re-chấm overwrites
 assert store.day_cong("2026-11-02")[ninh]["cong"] == 1
 
+# Chủ nhật is chấm 1 công (paid) but eats nothing. October 2026: 4 CN + 27 ngày làm.
 oct_days = store.days_in_month("2026-10")
-for n, d in enumerate(oct_days[:26]):  # 26 days in, 5 of them doubled: 31 công
-    store.save_day_cong(d, {ninh: 2 if n < 5 else 1}, "test")
-for n, d in enumerate(oct_days[:24]):  # 24 days in: 3×2 + 3×1,5 + 18×1 = 28,5 công
-    store.save_day_cong(d, {tan: 2 if n < 3 else 1.5 if n < 6 else 1}, "test")
+sundays = [d for d in oct_days if views.datetime.strptime(d, "%Y-%m-%d").weekday() == 6]
+weekdays = [d for d in oct_days if d not in sundays]
+assert len(sundays) == 4 and len(weekdays) == 27
+for d in oct_days:  # Nính every day: 31 công; every ngày làm -> 26 ngày ăn, not 27
+    store.save_day_cong(d, {ninh: 1}, "test")
+for d in sundays:  # Tấn: 4 CN + 23 days + one 1,5 day = 28,5 công, 24 ngày ăn
+    store.save_day_cong(d, {tan: 1}, "test")
+for n, d in enumerate(weekdays[:24]):
+    store.save_day_cong(d, {tan: 1.5 if n == 23 else 1}, "test")
 
 rows = {p["worker_id"]: p for p in store.payroll("2026-10")}
 assert (rows[ninh]["cong"], rows[ninh]["ngay"], rows[ninh]["earned"], rows[ninh]["meals"]) == \
@@ -558,11 +564,36 @@ rows = {p["worker_id"]: p for p in store.payroll("2026-10")}
 assert rows[ninh]["con"] == 7_830_000 and rows[ninh]["note"] == "Đã TT"
 assert rows[tan]["con"] == 8_820_000
 
+# Tiền ăn cả tháng replaces the computed number; blank puts it back.
+month_form = {"thang": "2026-10",
+              f"l{ninh}": "320.000", f"a{ninh}": "35.000", f"u{ninh}": "3.000.000", f"g{ninh}": "Đã TT",
+              f"l{tan}": "280.000", f"a{tan}": "35.000"}
+client.post("/luong", data={**month_form, f"m{tan}": "910.000"})
+assert {p["worker_id"]: p for p in store.payroll("2026-10")}[tan]["con"] == 7_980_000 + 910_000
+client.post("/luong", data={**month_form, f"m{tan}": ""})
+assert {p["worker_id"]: p for p in store.payroll("2026-10")}[tan]["meals"] == 840_000
+
+r = client.get("/luong/excel?thang=2026-10")
+assert r.status_code == 200 and "bang-luong-2026-10.xlsx" in r.headers["content-disposition"]
+import io
+import openpyxl
+xs = openpyxl.load_workbook(io.BytesIO(r.content)).active
+assert xs["A1"].value == "BẢNG LƯƠNG THÁNG 10/2026" and xs["J3"].value == "Ký nhận"
+assert (xs["B4"].value, xs["C4"].value, xs["F4"].value, xs["G4"].value) == ("Hồ Văn Nính", 31, 3_000_000, 910_000)
+assert xs["E4"].value == "=C4*D4" and xs["H4"].value == "=E4-F4+G4", "Excel must recompute còn lại"
+assert xs["H6"].value == "=SUM(H4:H5)" and xs.page_setup.orientation == "landscape"
+
 r = client.get("/luong/in?thang=2026-10")
 assert "BẢNG LƯƠNG THÁNG 10/2026" in r.text
 for shown in ("Hồ Văn Nính", "28,5", "9.920.000", "3.000.000", "7.830.000", "8.820.000",
               "16.650.000", "Ký nhận"):
     assert shown in r.text, f"print sheet is missing {shown}"
+
+# November 2026 has 5 CN, so only 25 ngày làm: coming to all of them is still 26 ngày ăn.
+for d in store.days_in_month("2026-11"):
+    store.save_day_cong(d, {ninh: 1}, "test")
+nov = {p["worker_id"]: p for p in store.payroll("2026-11")}[ninh]
+assert (nov["cong"], nov["ngay"], nov["meals"]) == (30, 26, 910_000)
 
 # A raise carries into later unsaved months and never rewrites a saved one.
 assert store.payroll("2026-11")[1]["day_wage_vnd"] == 280_000, "Nov inherits Oct's rate"

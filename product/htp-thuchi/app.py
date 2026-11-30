@@ -741,8 +741,10 @@ async def luong_save(request: Request):
         i = p["worker_id"]
         if f"l{i}" not in form:  # thợ added after this page was opened: leave them be
             continue
+        # Tiền ăn cả tháng: blank (or 0) = tính theo ngày ăn.
         rows[i] = (_parse_vnd(form.get(f"l{i}")) or 0, _parse_vnd(form.get(f"a{i}")) or 0,
-                   _parse_vnd(form.get(f"u{i}")) or 0, form.get(f"g{i}", ""))
+                   _parse_vnd(form.get(f"u{i}")) or 0, form.get(f"g{i}", ""),
+                   _parse_vnd(form.get(f"m{i}")) or None)
     store.save_payroll(month, rows, _user(request))
     return RedirectResponse(f"/luong?thang={month}", status_code=303)
 
@@ -753,6 +755,20 @@ def luong_print(request: Request, thang: str = ""):
         return r
     month = thang if _valid_month(thang) else store.today_vn()[:7]
     return views.luong_print_page(month=month, rows=store.payroll(month))
+
+
+@app.get("/luong/excel")
+def luong_excel(request: Request, thang: str = ""):
+    """Bảng lương as .xlsx: the same sheet as /luong/in, with formulas, so a last
+    change before printing can be made in Excel."""
+    if r := _guard(request):
+        return r
+    month = thang if _valid_month(thang) else store.today_vn()[:7]
+    return Response(
+        views.luong_xlsx(month, store.payroll(month)),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="bang-luong-{month}.xlsx"'},
+    )
 
 
 @app.get("/tho", response_class=HTMLResponse)

@@ -105,6 +105,10 @@ def configure(db_path: str) -> None:
             )
             """
         )
+        # Tiền ăn typed for the whole month (NULL = tính theo ngày). Added after
+        # payroll went live, so older databases get the column here.
+        if "meals_override_vnd" not in {r["name"] for r in db.execute("PRAGMA table_info(payroll)")}:
+            db.execute("ALTER TABLE payroll ADD COLUMN meals_override_vnd INTEGER")
 
 
 @contextmanager
@@ -284,18 +288,28 @@ def save_day_cong(day: str, cong_by_worker: dict, who: str) -> None:
 
 # ---------------------------------------------------------------- bảng lương
 
+# A month is 4 tuần with 4 ngày nghỉ, so a thợ who comes every working day
+# gets 26 ngày tiền ăn whatever the calendar says (25 in a 5-Sunday month, 27 in
+# a 4-Sunday one). Anyone short of that gets the days they actually came.
+FULL_MEAL_DAYS = 26
+
+
 def payroll(month: str) -> list:
     """Bảng lương: one row per thợ still working or with anything this month.
 
-    Còn lại = công × lương/ngày − ứng + ngày đi làm × tiền ăn/ngày, which is how
-    the paper sheet adds up. Rates come from this month's saved row, else the
-    thợ's latest earlier month (so a raise carries forward until changed), else
-    what was typed when the thợ was added."""
+    Còn lại = công × lương/ngày − ứng + tiền ăn, which is how the paper sheet adds
+    up. Chủ nhật is chấm as a paid công but eats nothing, so ngày ăn counts only
+    Mon–Sat days with công (a ½ day counts); every one of them -> FULL_MEAL_DAYS.
+    A tiền ăn typed for the month replaces all that. Rates come from this month's
+    saved row, else the thợ's latest earlier month (so a raise carries forward
+    until changed), else what was typed when the thợ was added."""
     days = days_in_month(month)
+    work_days = sum(1 for d in days if datetime.strptime(d, "%Y-%m-%d").weekday() != 6)
     with _connect() as db:
         ws = db.execute("SELECT * FROM workers ORDER BY id").fetchall()
         cong = {r["worker_id"]: r for r in db.execute(
-            "SELECT worker_id, SUM(cong) AS cong, SUM(cong > 0) AS ngay FROM attendance "
+            "SELECT worker_id, SUM(cong) AS cong, "
+            "SUM(cong > 0 AND strftime('%w', work_date) <> '0') AS ngay FROM attendance "
             "WHERE work_date BETWEEN ? AND ? GROUP BY worker_id", (days[0], days[-1]))}
         saved = {r["worker_id"]: r for r in db.execute(
             "SELECT * FROM payroll WHERE month = ?", (month,))}
@@ -310,29 +324,33 @@ def payroll(month: str) -> list:
             continue
         rate = s or earlier.get(w["id"]) or w
         total_cong = c["cong"] if c else 0.0
-        days_in = c["ngay"] if c else 0
+        ngay = c["ngay"] if c else 0
+        meal_days = FULL_MEAL_DAYS if ngay >= work_days else min(ngay, FULL_MEAL_DAYS)
+        override = s["meals_override_vnd"] if s else None
         earned = round(total_cong * rate["day_wage_vnd"])
-        meals = days_in * rate["meal_vnd"]
+        meals = override if override is not None else meal_days * rate["meal_vnd"]
         advance = s["advance_vnd"] if s else 0
         rows.append({
-            "worker_id": w["id"], "name": w["name"], "cong": total_cong, "ngay": days_in,
+            "worker_id": w["id"], "name": w["name"], "cong": total_cong, "ngay": meal_days,
             "day_wage_vnd": rate["day_wage_vnd"], "meal_vnd": rate["meal_vnd"],
             "earned": earned, "advance_vnd": advance, "meals": meals,
+            "meals_auto": meal_days * rate["meal_vnd"], "meals_override": override,
             "con": earned - advance + meals, "note": s["note"] if s else "",
         })
     return rows
 
 
 def save_payroll(month: str, rows: dict, who: str) -> None:
-    """rows: {worker_id: (day_wage_vnd, meal_vnd, advance_vnd, note)}."""
+    """rows: {worker_id: (day_wage_vnd, meal_vnd, advance_vnd, note, meals_override_vnd|None)}."""
     stamp = now_vn()
     with _connect() as db:
         db.executemany(
             "INSERT INTO payroll (month, worker_id, day_wage_vnd, meal_vnd, advance_vnd, note, "
-            "updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+            "meals_override_vnd, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT (month, worker_id) DO UPDATE SET day_wage_vnd = excluded.day_wage_vnd, "
             "meal_vnd = excluded.meal_vnd, advance_vnd = excluded.advance_vnd, note = excluded.note, "
+            "meals_override_vnd = excluded.meals_override_vnd, "
             "updated_by = excluded.updated_by, updated_at = excluded.updated_at",
-            [(month, wid, int(wage), int(meal), int(adv), note.strip(), who, stamp)
-             for wid, (wage, meal, adv, note) in rows.items()],
+            [(month, wid, int(wage), int(meal), int(adv), note.strip(), override, who, stamp)
+             for wid, (wage, meal, adv, note, override) in rows.items()],
         )

@@ -9,8 +9,13 @@ the page is reading, not writing.
 import hashlib
 import html
 from datetime import datetime, timedelta
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlencode
+
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, Side
+from openpyxl.utils import get_column_letter
 
 from store import METHOD_LABELS, METHODS
 
@@ -494,9 +499,9 @@ def _num(n) -> str:
     return f"{int(n):,}".replace(",", ".") if n else ""
 
 
-def _money_input(name: str, value: int, label: str) -> str:
+def _money_input(name: str, value: int, label: str, placeholder: str = "") -> str:
     return (f'<label>{label}<input class="money" name="{name}" inputmode="numeric" '
-            f'autocomplete="off" value="{_num(value)}"></label>')
+            f'autocomplete="off" value="{_num(value)}" placeholder="{placeholder}"></label>')
 
 
 def _month_nav(path: str, month: str) -> str:
@@ -569,13 +574,14 @@ def luong_page(month: str, rows: list, user: str) -> str:
         cards.append(f"""
 <div class="card pay">
   <div class="pay-head"><span>{n}. {esc(r["name"])}</span><b>{fmt_vnd(r["con"])}</b></div>
-  <div class="meta">{fmt_cong(r["cong"])} công · {r["ngay"]} ngày đi làm · công {fmt_vnd(r["earned"])} · ăn {fmt_vnd(r["meals"])}</div>
+  <div class="meta">{fmt_cong(r["cong"])} công · {r["ngay"]} ngày ăn · công {fmt_vnd(r["earned"])} · ăn {fmt_vnd(r["meals"])}</div>
   <div class="grid2">
     {_money_input(f"l{i}", r["day_wage_vnd"], "Lương/ngày")}
     {_money_input(f"a{i}", r["meal_vnd"], "Tiền ăn/ngày")}
     {_money_input(f"u{i}", r["advance_vnd"], "Đã ứng")}
-    <label>Ghi chú<input name="g{i}" autocomplete="off" value="{esc(r["note"])}"></label>
+    {_money_input(f"m{i}", r["meals_override"], "Tiền ăn cả tháng", f"tự tính {_num(r['meals_auto']) or 0}")}
   </div>
+  <label>Ghi chú<input name="g{i}" autocomplete="off" value="{esc(r["note"])}"></label>
 </div>""")
     body = f"""
 {nav}
@@ -586,13 +592,15 @@ def luong_page(month: str, rows: list, user: str) -> str:
   <div class="t net"><div class="n">{fmt_vnd(sum(r["con"] for r in rows))}</div><div class="lbl">Còn phải trả</div></div>
 </div>
 {ung}
-<a class="btn done wide" href="/luong/in?thang={month}">In bảng lương</a>
+<a class="btn done wide" href="/luong/excel?thang={month}">In bảng lương (tải Excel)</a>
+<a class="more center" href="/luong/in?thang={month}">hoặc in thẳng từ trình duyệt</a>
 <form method="post" action="/luong" class="mt-3">
   <input type="hidden" name="thang" value="{esc(month)}">
   {''.join(cards)}
   <button class="btn big mt-3">Lưu bảng lương</button>
-  <div class="hint mt-2">Còn lại = công × lương/ngày − ứng + ngày đi làm × tiền ăn/ngày. Số tính
-  lại sau khi Lưu. Đổi lương tháng này thì các tháng sau chưa lưu cũng theo mức mới.</div>
+  <div class="hint mt-2">Còn lại = công × lương/ngày − ứng + tiền ăn. Chủ nhật chấm 1 công nhưng
+  không tính ăn; đi đủ mọi ngày làm thì ăn 26 ngày. Gõ "Tiền ăn cả tháng" để thay số tự tính.
+  Số tính lại sau khi Lưu. Đổi lương tháng này thì các tháng sau chưa lưu cũng theo mức mới.</div>
 </form>
 <a class="more mt-3" href="/tho">Thêm / sửa danh sách thợ</a>"""
     return page("Bảng lương", body, active="/luong", user=user)
@@ -635,6 +643,63 @@ def luong_print_page(month: str, rows: list) -> str:
 </table>
 </div>
 </body></html>"""
+
+
+def luong_xlsx(month: str, rows: list) -> bytes:
+    """The print sheet as an Excel file: same columns, A4 ngang. Thành tiền, Còn
+    lại and Tổng cộng are formulas, so a công or ứng changed in Excel adds up
+    again. Tiền ăn stays a number: it comes from the 26-ngày rule or was typed."""
+    m, y = int(month[5:7]), month[:4]
+    rows = [r for r in rows if r["cong"] or r["advance_vnd"] or r["note"]]
+    wb = Workbook()
+    ws = wb.active
+    ws.title = f"Lương {m}-{y}"
+    thin = Side(style="thin")
+    box = Border(left=thin, right=thin, top=thin, bottom=thin)
+    mid = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    ws.merge_cells("A1:J1")
+    ws["A1"] = f"BẢNG LƯƠNG THÁNG {m}/{y}"
+    ws["A1"].font = Font(bold=True, size=16)
+    ws["A1"].alignment = mid
+    ws.row_dimensions[1].height = 30
+    heads = ("TT", "Họ và tên", "Ngày công", "Lương/ngày", "Thành tiền", "Ứng", "Tiền ăn",
+             "Còn lại", "Ghi chú", "Ký nhận")
+    for col, (head, width) in enumerate(zip(heads, (5, 22, 9, 12, 13, 12, 12, 14, 16, 16)), 1):
+        c = ws.cell(row=3, column=col, value=head)
+        c.font, c.alignment, c.border = Font(bold=True, size=12), mid, box
+        ws.column_dimensions[get_column_letter(col)].width = width
+    first = 4
+    last = first + len(rows) - 1
+    for n, r in enumerate(rows):
+        i = first + n
+        values = (n + 1, r["name"], r["cong"], r["day_wage_vnd"], f"=C{i}*D{i}",
+                  r["advance_vnd"] or None, r["meals"] or None, f"=E{i}-F{i}+G{i}",
+                  r["note"] or None, None)
+        for col, v in enumerate(values, 1):
+            c = ws.cell(row=i, column=col, value=v)
+            c.border, c.font = box, Font(size=12, bold=col == 8)
+            c.alignment = mid if col in (1, 3) else Alignment(vertical="center")
+            if 4 <= col <= 8:
+                c.number_format = "#,##0"
+        ws.row_dimensions[i].height = 34  # room to ký
+    t = last + 1
+    ws.merge_cells(f"A{t}:D{t}")
+    ws.cell(row=t, column=1, value="Tổng cộng")
+    for col in "EFGH":
+        ws[f"{col}{t}"] = f"=SUM({col}{first}:{col}{last})" if rows else 0
+    for col in range(1, 11):
+        c = ws.cell(row=t, column=col)
+        c.border, c.font, c.number_format = box, Font(bold=True, size=12), "#,##0"
+    ws.cell(row=t, column=1).alignment = mid
+    ws.row_dimensions[t].height = 26
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_options.horizontalCentered = True
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
 
 
 def tho_page(workers: list, user: str, error: str = "") -> str:
