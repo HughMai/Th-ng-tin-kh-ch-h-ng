@@ -692,6 +692,7 @@ def update_customer(customer_id: int, name: str, phone: str, type_: str, source:
                     address: str = "", note: str = "", zalo_phone: str = "",
                     email: str = "") -> bool:
     with _connect() as db:
+        old = db.execute("SELECT type FROM customers WHERE id=?", (customer_id,)).fetchone()
         cur = db.execute(
             "UPDATE customers SET name=?, name_search=?, phone=?, zalo_phone=?, type=?, source=?, "
             "address=?, address_search=?, note=?, email=?, updated_at=datetime('now') WHERE id=?",
@@ -700,7 +701,49 @@ def update_customer(customer_id: int, name: str, phone: str, type_: str, source:
              address.strip() or None, strip_diacritics(address), note.strip() or None,
              email.strip() or None, customer_id),
         )
-        return cur.rowcount > 0
+        ok = cur.rowcount > 0
+    if ok and (old["type"] == "DL") != (type_ == "DL"):  # KH ↔ ĐL = the other bảng giá
+        reprice_open_quotes(customer_id)
+    return ok
+
+
+def reprice_open_quotes(customer_id: int) -> None:
+    """After a KH ↔ ĐL switch, every báo giá not yet chốt moves to the new bảng
+    giá: a table-priced cửa gets what Sửa hạng mục would charge, and a quick-add
+    phụ kiện (motor, bình tích điện) still at the old bảng giá's price gets the
+    new one. Giá tay stays as typed, and so does a cửa the new bảng giá has no
+    price for. Đơn đã chốt keep the agreed price: that money is already on the
+    đơn or in sổ nợ."""
+    with _connect() as db:
+        ct = db.execute("SELECT type FROM customers WHERE id=?", (customer_id,)).fetchone()["type"]
+        old_gia, new_gia = pricing.gia_nhanh("KH" if ct == "DL" else "DL"), pricing.gia_nhanh(ct)
+        # A quick quote (no hạng mục, no phụ kiện) holds a lump value typed by
+        # hand; recomputing it would zero it.
+        quote_ids = [r["id"] for r in db.execute(
+            "SELECT id FROM quotes q WHERE customer_id=? AND order_id IS NULL AND "
+            "(accessories != '' OR EXISTS (SELECT 1 FROM quote_items WHERE quote_id=q.id))",
+            (customer_id,))]
+        items = db.execute(
+            "SELECT qi.* FROM quote_items qi JOIN quotes q ON q.id = qi.quote_id "
+            "WHERE q.customer_id=? AND q.order_id IS NULL", (customer_id,)).fetchall()
+        for it in items:
+            thanh_tien = it["thanh_tien"]
+            price = None if it["is_manual_price"] else pricing.get_price(
+                it["product"], it["cong_nghe"], it["mau"], ct)
+            if price is not None:  # same maths as app._price_quote_item
+                per_sqm, flat = pricing.get_surcharges(
+                    it["product"], it["cong_nghe"], pricing.area_m2(it["ngang_mm"], it["cao_mm"]))
+                thanh_tien = pricing.line_total(price, it["ngang_mm"], it["cao_mm"], per_sqm,
+                                                flat) * max(1, it["so_luong"] or 1)
+            pk = pricing.phu_kien_of(dict(it))
+            for x in pk:
+                if old_gia.get(x["ten"]) == x["gia"]:  # a quick-add nobody re-priced
+                    x["gia"] = new_gia[x["ten"]]
+            db.execute("UPDATE quote_items SET thanh_tien=?, phu_kien=? WHERE id=?",
+                       (thanh_tien, pricing.encode_phu_kien(pk) if pk else it["phu_kien"],
+                        it["id"]))
+    for qid in quote_ids:
+        recompute_quote_derived_fields(qid)
 
 
 def delete_customer(customer_id: int) -> None:

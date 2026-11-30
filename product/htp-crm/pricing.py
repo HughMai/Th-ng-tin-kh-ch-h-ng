@@ -354,6 +354,13 @@ def phu_kien_nhanh(customer_type: str) -> dict:
     }
 
 
+def gia_nhanh(customer_type: str) -> dict:
+    """{tên: giá} of the quick-adds on one bảng giá — how a KH ↔ ĐL switch
+    spots a phụ kiện line still at the old bảng giá's price."""
+    t = phu_kien_nhanh(customer_type)
+    return {ten: gia for _, ten, gia in t["motor"]} | dict([t["motor_uc"], t["binh"]])
+
+
 _CAP_AT = re.compile(r"(^|: |· )(\w)")
 
 
