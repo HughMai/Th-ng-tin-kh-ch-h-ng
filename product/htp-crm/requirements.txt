@@ -6,5 +6,6 @@ tzdata
 requests
 openpyxl
 python-docx
+qrcode
 pillow
 weasyprint==65.1

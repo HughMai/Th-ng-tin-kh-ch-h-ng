@@ -138,4 +138,17 @@ assert "Chưa chọn đơn nào" in html and "TỔNG CỘNG" not in html and "Ch
 assert f'value="{d1}" checked' in client.get(f"/khach/{dl}/hoa-don").text, "đại lý: all ticked"
 print("6. chọn đơn: paid đơn unticked by default, any mix prints, none → hint OK")
 
+# ---- 7. ?qr=1: the QR asks for CÒN LẠI / CÒN NỢ; links and the picker keep it ---------
+html = client.get(f"/khach/{k3}/hoa-don?chon=1&don={a}&don={b}&don={cc}&qr=1").text
+picked = f"chon=1&amp;don={a}&amp;don={b}&amp;don={cc}"
+for needle in ('alt="Mã QR chuyển khoản"', "<b>Còn lại:</b> 8.000.000đ",
+               f"<b>Nội dung CK:</b> HD{store.today_vn()[:4]}K{k3:04d} 0905222666",
+               f'href="?{picked}&amp;qr=1&amp;pdf=1" download', f'href="?{picked}&amp;qr=0">Bỏ mã QR',
+               '<input type="hidden" name="qr" value="1">'):
+    assert needle in html, f"hóa đơn khách ?qr=1 missing {needle!r}"
+html = client.get(f"/khach/{dl}/hoa-don?qr=1").text
+assert "<b>Số tiền:</b> 7.000.000đ" in html, "đại lý: the QR asks for CÒN NỢ"
+assert 'alt="Mã QR chuyển khoản"' not in client.get(f"/khach/{k3}/hoa-don").text
+print("7. ?qr=1: QR for CÒN LẠI (khách) / CÒN NỢ (đại lý), PDF + picker keep it OK")
+
 print("\nAll hóa đơn khách smoke tests passed.")

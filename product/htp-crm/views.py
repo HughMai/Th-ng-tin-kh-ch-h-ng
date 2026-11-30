@@ -2398,10 +2398,14 @@ def quote_build_page(quote: dict, items: list) -> str:
   <div class="total between mt-2">
     <span>Tổng tiền</span><span>{fmt_vnd(tong_tien)}</span></div>
 </div>"""
-        export_btn = (f'<a class="btn copy w-full mt-2" '
-                      f'href="/bao-gia/{quote["id"]}/xuat">Xuất Báo Giá (Excel)</a>'
-                      f'<a class="btn done w-full mt-2" '
-                      f'href="/bao-gia/{quote["id"]}/bien-nhan">In Biên Nhận</a>'
+        # One tick for both documents the khách gets: no JS, the box rides along as ?qr=1.
+        export_btn = (f'<form method="get" class="mt-2">'
+                      f'<label class="pick-row"><input type="checkbox" name="qr" value="1">'
+                      f'Kèm mã QR chuyển khoản</label>'
+                      f'<button class="btn copy w-full mt-2" '
+                      f'formaction="/bao-gia/{quote["id"]}/xuat">Xuất Báo Giá (Excel)</button>'
+                      f'<button class="btn done w-full mt-2" '
+                      f'formaction="/bao-gia/{quote["id"]}/bien-nhan">In Biên Nhận</button></form>'
                       f'<a class="btn done w-full mt-2" '
                       f'href="/bao-gia/{quote["id"]}/hop-dong">Xuất Hợp Đồng (Word)</a>')
         finish = "" if locked else f"""
@@ -3364,7 +3368,55 @@ def _inv_signature_html(company: dict) -> str:
             f'src="data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}">')
 
 
-def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
+def _inv_pay(company: dict, amount: int, paid: int, memo: str) -> str:
+    """VietQR + THÔNG TIN CHUYỂN KHOẢN asking for ``amount`` (what is still
+    owed), under the totals of a hóa đơn / biên nhận opened with ?qr=1. The
+    typed block is the QR's twin, since some viewers drop images (same as the
+    báo giá xlsx). Empty without a bank account; paid in full, the QR goes and
+    the block says so."""
+    if not company.get("bank_account"):
+        return ""
+
+    def field(label, value):
+        return f'<div><b>{label}</b> {esc(value)}</div>' if value else ""
+    qr = ""
+    if amount > 0:
+        png = baogia._qr_png(baogia.vietqr_payload(company.get("bank_bin") or "",
+                                                   company["bank_account"], amount, memo))
+        # Explicit break: left to wrap in the 112px caption it split as
+        # "Quét mã thanh toán / — còn lại", a dash opening the second line.
+        cap = "Quét mã thanh toán<br>phần còn lại" if paid else "Quét mã thanh toán"
+        qr = (f'<figure class="inv-qr"><img alt="Mã QR chuyển khoản" width="112" height="112" '
+              f'src="data:image/png;base64,{base64.b64encode(png.getvalue()).decode()}">'
+              f'<figcaption>{cap}</figcaption></figure>')
+        amount_lines = (field("Còn lại:" if paid else "Số tiền:", fmt_vnd(amount))
+                        + field("Nội dung CK:", memo))
+    else:
+        amount_lines = '<div class="inv-paid">Đã thanh toán đủ</div>'
+    return (f'<div class="bn-pay">{qr}<div class="inv-bank">'
+            '<div class="inv-bank-h">THÔNG TIN CHUYỂN KHOẢN</div>'
+            + field("Ngân hàng:", company.get("bank_name"))
+            + field("Số tài khoản:", company["bank_account"])
+            + field("Chủ tài khoản:", (company.get("bank_holder") or "").upper())
+            + amount_lines + "</div></div>")
+
+
+def _doc_actions(query: str, qr: bool, pdf_label: str, back_url: str, back_label: str) -> str:
+    """The buttons under a hóa đơn / biên nhận (not printed): the mã QR toggle,
+    Tải PDF (keeps the QR choice), back. ``query`` is the page's own query
+    string without qr / pdf, already &amp;-escaped."""
+    q = f"{query}&amp;" if query else ""
+    return f"""
+<div class="row no-print mt-3">
+  <a class="btn done" href="?{q}qr={0 if qr else 1}">{"Bỏ" if qr else "Thêm"} mã QR chuyển khoản</a>
+</div>
+<div class="row no-print">
+  <a class="btn copy" href="?{q}{"qr=1&amp;" if qr else ""}pdf=1" download data-share-pdf>{pdf_label}</a>
+  <a class="btn done" href="{esc(back_url)}">← {esc(back_label)}</a>
+</div>"""
+
+
+def invoice_page(o: dict, items: list, company: dict, today: str, qr: bool = False) -> str:
     """Printable hóa đơn on the biên nhận's design: logo + paper-book header
     (centred) → HÓA ĐƠN → customer block → the báo giá table (_doc_table: each
     cửa with its drawing and its phụ kiện, then lines that belong to no cửa,
@@ -3410,6 +3462,7 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
   <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
   {_doc_table(items, summary)}
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(tong_tien))})</div>
+  {_inv_pay(company, con_lai, paid, baogia.ck_memo(so, o.get("phone"))) if qr else ""}
   <div class="bn-sign">
     <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
       <div class="inv-sign-name"></div></div>
@@ -3417,10 +3470,7 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
       <div class="inv-sign-name">{_inv_signature_html(company)}{esc(company.get("signer") or "")}</div></div>
   </div>
 </div>
-<div class="row no-print mt-3">
-  <a class="btn copy" href="?pdf=1" download data-share-pdf>Tải PDF hóa đơn</a>
-  <a class="btn done" href="/don-hang/{o["id"]}">← Về đơn hàng</a>
-</div>
+{_doc_actions("", qr, "Tải PDF hóa đơn", f"/don-hang/{o['id']}", "Về đơn hàng")}
 </div>"""
 
 
@@ -3484,7 +3534,8 @@ def so_xuong_page(o: dict, items: list, today: str) -> str:
 
 
 def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
-                          dl_balance: int | None = None, choices: list | None = None) -> str:
+                          dl_balance: int | None = None, choices: list | None = None,
+                          qr: bool = False) -> str:
     """One printable hóa đơn for the chosen đơn hàng of a khách / đại lý (Hughie,
     23/11/2026), on the hóa đơn's design: header, khách block, then each đơn
     under its own heading (#, sản phẩm, ngày lắp, its đ/c lắp đặt when it isn't
@@ -3512,6 +3563,7 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
                 else '<div class="sub">Đơn đã thu đủ không được chọn sẵn — tick vào nếu muốn in cả đơn đó.</div>')
         pick = f"""
 <form method="get" class="card no-print"><input type="hidden" name="chon" value="1">
+  {'<input type="hidden" name="qr" value="1">' if qr else ""}
   <div class="name">Chọn đơn để in</div>{hint}
   {"".join(rows)}
   <button class="btn big mt-2">Xem hóa đơn</button>
@@ -3543,8 +3595,10 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
             f'{_install_text(o)}{where}</div>{_doc_table(items, summary, pic)}')
     grand = [(f"TỔNG CỘNG ({len(blocks)} đơn):", total, "inv-total")]
     if dl_balance is None:
-        grand += [("Đã thanh toán:", paid, ""), ("CÒN LẠI:", max(0, total - paid), "inv-due")]
+        due = max(0, total - paid)
+        grand += [("Đã thanh toán:", paid, ""), ("CÒN LẠI:", due, "inv-due")]
     else:
+        due, paid = max(0, dl_balance), 0  # the QR asks for the whole CÒN NỢ
         grand.append(("CÒN NỢ (theo sổ công nợ):", dl_balance, "inv-due"))
 
     def field(label, value):
@@ -3553,9 +3607,11 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
             + field("Địa chỉ:", c.get("address") or "—")
             + field("Điện thoại:", c.get("phone") or "—")
             + field("Email:", c.get("email")))
-    right = (field("Số hóa đơn:", f'HĐ-{today[:4]}-K{int(c["id"]):04d}')
+    so = f'HĐ-{today[:4]}-K{int(c["id"]):04d}'
+    right = (field("Số hóa đơn:", so)
              + field("Ngày:", fmt_date(today))
              + field("Gồm đơn hàng:", ", ".join(f'#{o["id"]}' for o, _ in blocks)))
+    picked = "chon=1" + "".join(f"&amp;don={o['id']}" for o, _ in blocks)
 
     return f"""{pick}
 <div class="inv bn">
@@ -3566,6 +3622,7 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
   {"".join(sections)}
   <div class="inv-scroll"><table class="inv-tbl doc">{_doc_cols(pic)}<tbody class="doc-sum">{_doc_sum(grand, pic)}</tbody></table></div>
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(total))})</div>
+  {_inv_pay(company, due, paid, baogia.ck_memo(so, c.get("phone"))) if qr else ""}
   <div class="bn-sign">
     <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
       <div class="inv-sign-name"></div></div>
@@ -3573,16 +3630,13 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
       <div class="inv-sign-name">{_inv_signature_html(company)}{esc(company.get("signer") or "")}</div></div>
   </div>
 </div>
-<div class="row no-print mt-3">
-  <a class="btn copy" href="?chon=1{"".join(f"&amp;don={o['id']}" for o, _ in blocks)}&amp;pdf=1" download data-share-pdf>Tải PDF hóa đơn</a>
-  <a class="btn done" href="/khach/{c["id"]}">← Về khách</a>
-</div>
+{_doc_actions(picked, qr, "Tải PDF hóa đơn", f"/khach/{c['id']}", "Về khách")}
 </div>"""
 
 
 def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, paid: int,
                    ngay_nhan: str, today: str, company: dict, back_url: str,
-                   back_label: str, lam_tron: str = "") -> str:
+                   back_label: str, lam_tron: str = "", qr: bool = False) -> str:
     """Printable biên nhận — the family's paper receipt book: logo beside the
     CÔNG TY TNHH SX - TM - DV / HƯNG THÀNH PHÁT / BẢO HÀNH 01 NĂM header, all
     centred → Nhận của → the báo giá table (_doc_table, closing on Tổng cộng /
@@ -3626,6 +3680,7 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
   {_doc_table(items, summary)}
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(tong_tien))})</div>
   {vat_note}
+  {_inv_pay(company, con_lai, paid, baogia.ck_memo(so, customer.get("phone"))) if qr else ""}
   <div class="bn-sign">
     <div></div><div class="bn-date">Ngày {d} tháng {m} năm {y}</div>
     <div><b>NGƯỜI ĐẶT</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
@@ -3634,10 +3689,7 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
       <div class="inv-sign-name">{_inv_signature_html(company)}{esc(company.get("signer") or "")}</div></div>
   </div>
 </div>
-<div class="row no-print mt-3">
-  <a class="btn copy" href="?pdf=1" download data-share-pdf>Tải PDF biên nhận</a>
-  <a class="btn done" href="{esc(back_url)}">← {esc(back_label)}</a>
-</div>
+{_doc_actions("", qr, "Tải PDF biên nhận", back_url, back_label)}
 </div>"""
 
 

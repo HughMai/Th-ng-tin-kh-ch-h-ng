@@ -6,14 +6,18 @@ either side of chốt; Ngày giao prints blank to fill in by hand; Đặt trư�
 Còn lại come from the cọc on record and stay empty boxes until there is one;
 the signer signs Người viết biên nhận. After chốt the báo giá route hands
 over to the đơn hàng — the live record. No VietQR or thông tin chuyển khoản on
-biên nhận, hóa đơn or báo giá.
+biên nhận, hóa đơn or báo giá unless asked for: ?qr=1 (the "Kèm mã QR chuyển
+khoản" tick / "Thêm mã QR" button) adds them, and the printed QR decodes back
+to the VietQR payload.
 
 Runs against a throwaway temp SQLite DB — never touches data/htp.db.
 
 Run with: PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe tests_smoke_bien_nhan.py
 """
+import base64
 import io
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -39,6 +43,33 @@ client = TestClient(app.app)
 def money_row(label: str, amount: int) -> str:
     """A summary row closing the document table (views._doc_table)."""
     return f'<th colspan="9">{label}</th><td class="num">{views.fmt_vnd(amount)}</td>'
+
+
+def scan(png: bytes) -> str | None:
+    """What a phone camera reads off the QR; None without OpenCV (not a dependency)."""
+    try:
+        import cv2
+        import numpy as np
+    except ImportError:
+        return None
+    return cv2.QRCodeDetector().detectAndDecode(
+        cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR))[0]
+
+
+def page_qr(html: str) -> bytes:
+    m = re.search(r'alt="Mã QR chuyển khoản"[^>]*src="data:image/png;base64,([^"]+)"', html)
+    assert m, "no VietQR image on the page"
+    return base64.b64decode(m.group(1))
+
+
+BANK = app.COMPANY
+# ---- VietQR payload: NAPAS CRC vector, fields in place ---------------------------
+assert baogia._crc16("123456789") == "29B1", "CRC-16/CCITT-FALSE test vector"
+_p = baogia.vietqr_payload("970436", "1026903004", 5_040_000, "BG20260001 0901234567")
+assert _p.startswith("000201010212") and "0006970436" in _p and "01101026903004" in _p
+assert "54075040000" in _p and "0821BG20260001 0901234567" in _p and _p[-4:] == baogia._crc16(_p[:-4])
+assert baogia.ck_memo("BG-2026-0042", "0901 234 567 / 0912 345 678") == "BG20260042 09012345670912"
+print("0. VietQR payload + CRC vector + memo capped at 25 chars OK")
 
 # ---- family session required: it carries prices and the khách's address --------
 r = client.get("/bao-gia/1/bien-nhan", follow_redirects=False)
@@ -90,7 +121,21 @@ assert money_row("CÒN LẠI:", q["value_vnd"]) in html
 _NO_PAY = ("Mã QR chuyển khoản", "THÔNG TIN CHUYỂN KHOẢN", "Nội dung CK", "1026903004")
 for needle in _NO_PAY:
     assert needle not in html, f"biên nhận must not carry {needle!r}"
+assert 'href="?qr=1">Thêm mã QR chuyển khoản' in html, "the QR is offered, off by default"
 print("4. không VAT note, Đặt trước 0đ / Còn lại filled, no QR / chuyển khoản OK")
+
+# ---- ?qr=1: VietQR + thông tin chuyển khoản for Còn lại; the PDF keeps it ----------
+memo = f"{so.replace('-', '')} 0901234567"
+qr_html = client.get(f"/bao-gia/{qid}/bien-nhan?qr=1").text
+for needle in ("THÔNG TIN CHUYỂN KHOẢN", BANK["bank_account"], BANK["bank_holder"].upper(),
+               f"<b>Số tiền:</b> {views.fmt_vnd(q['value_vnd'])}", f"<b>Nội dung CK:</b> {memo}",
+               'href="?qr=1&amp;pdf=1" download', 'href="?qr=0">Bỏ mã QR chuyển khoản'):
+    assert needle in qr_html, f"biên nhận ?qr=1 missing {needle!r}"
+want = baogia.vietqr_payload(BANK["bank_bin"], BANK["bank_account"], q["value_vnd"], memo)
+read = scan(page_qr(qr_html))
+assert read in (None, want), f"printed QR reads {read!r}"
+print(f"4b. ?qr=1: VietQR for Còn lại + chuyển khoản, PDF keeps it "
+      f"({'QR decoded' if read else 'decode SKIPPED, no OpenCV'}) OK")
 
 # ---- the signer signs Người viết biên nhận ------------------------------------------
 assert f'{app.COMPANY["signer"]}</div></div>' in html, "signer's name under Người viết biên nhận"
@@ -112,8 +157,11 @@ html = client.get(f"/bao-gia/{qid}/bien-nhan").text
 tong_tien = q["value_vnd"] + pricing.vat_amount(q["value_vnd"], True)
 assert "Thuế VAT (10%)" in html and "Giá chưa bao gồm thuế VAT" not in html
 assert money_row("CÒN LẠI:", tong_tien - 4_000_000) in html
-assert f'href="/bao-gia/{qid}/bien-nhan"' in client.get(f"/bao-gia/{qid}").text
-print("7. VAT row + VAT-inclusive Còn lại, button on the báo giá OK")
+quote_page = client.get(f"/bao-gia/{qid}").text
+for needle in (f'formaction="/bao-gia/{qid}/bien-nhan"', f'formaction="/bao-gia/{qid}/xuat"',
+               '<input type="checkbox" name="qr" value="1">Kèm mã QR chuyển khoản'):
+    assert needle in quote_page, f"báo giá page missing {needle!r}"
+print("7. VAT row + VAT-inclusive Còn lại, buttons + QR tick on the báo giá OK")
 
 # ---- báo giá Excel: same header, no QR / chuyển khoản ------------------------------
 wb = load_workbook(io.BytesIO(client.get(f"/bao-gia/{qid}/xuat").content))
@@ -128,6 +176,19 @@ drawings = sum(1 for i in store.quote_items_for(qid) if doc_draw.spec_for(i))
 assert drawings == 1, "the cửa cuốn line gets its hình minh họa"
 assert len(wb.active._images) == 1 + has_sig + drawings, \
     "báo giá carries the logo (+ signature) + one drawing per cửa, no VietQR"
+
+# ---- báo giá Excel with the QR tick: VietQR for the 30% tạm ứng + its typed twin -----
+wb = load_workbook(io.BytesIO(client.get(f"/bao-gia/{qid}/xuat?qr=1").content))
+cells = " ".join(str(c.value) for row in wb.active.iter_rows() for c in row if c.value)
+tam_ung = round(tong_tien * 0.30)
+for needle in ("THÔNG TIN CHUYỂN KHOẢN", BANK["bank_account"], BANK["bank_holder"].upper(),
+               f"Tạm ứng 30%: {views.fmt_vnd(tam_ung)}", f"Nội dung CK: {memo}", "Quét mã thanh toán"):
+    assert needle in cells, f"báo giá ?qr=1 missing {needle!r}"
+assert len(wb.active._images) == 2 + has_sig + drawings, "+ the VietQR"
+want = baogia.vietqr_payload(BANK["bank_bin"], BANK["bank_account"], tam_ung, memo)
+reads = [scan(img._data()) for img in wb.active._images]
+assert reads[0] is None or want in reads, f"no image in the báo giá scans as the VietQR: {reads}"
+print("7b. báo giá ?qr=1: VietQR for Tạm ứng 30% + thông tin chuyển khoản in cells OK")
 
 # ---- chốt: the báo giá hands over to the đơn hàng, same Số and Ngày nhận ---------
 oid = store.create_order_from_quote(qid)
@@ -153,7 +214,11 @@ print("8. after chốt: Số / Ngày nhận kept, every payment counted; "
 store.add_order_payment(oid, "thanh_toan", tong_tien - 5_000_000)
 html = client.get(f"/don-hang/{oid}/bien-nhan").text
 assert money_row("CÒN LẠI:", 0) in html
-print("9. paid in full: Còn lại 0đ OK")
+qr_html = client.get(f"/bao-gia/{qid}/bien-nhan?qr=1", follow_redirects=False)
+assert qr_html.headers["location"] == f"/don-hang/{oid}/bien-nhan?qr=1", "chốt hand-over keeps ?qr=1"
+qr_html = client.get(f"/don-hang/{oid}/bien-nhan?qr=1").text
+assert "Đã thanh toán đủ" in qr_html and 'alt="Mã QR chuyển khoản"' not in qr_html
+print("9. paid in full: Còn lại 0đ; with ?qr=1 'Đã thanh toán đủ', no QR OK")
 
 # ---- nothing to print -> 400 like the Excel export; unknown ids -> 404 -----------
 empty = store.create_quote_header(cid)
@@ -169,7 +234,8 @@ except Exception:
     print("11. PDF download SKIPPED (weasyprint/pango not installed here)")
 else:
     # The chốt báo giá's route hands over to the đơn hàng and must keep ?pdf=1.
-    for url in (f"/bao-gia/{qid}/bien-nhan?pdf=1", f"/don-hang/{oid}/hoa-don?pdf=1"):
+    for url in (f"/bao-gia/{qid}/bien-nhan?pdf=1", f"/don-hang/{oid}/hoa-don?pdf=1",
+                f"/don-hang/{oid}/hoa-don?qr=1&pdf=1"):
         r = client.get(url)
         assert r.status_code == 200 and r.content.startswith(b"%PDF"), (url, r.status_code)
         assert r.headers["content-type"] == "application/pdf"

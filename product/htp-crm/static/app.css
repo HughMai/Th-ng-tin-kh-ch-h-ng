@@ -372,6 +372,14 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .dw .dw-dim{stroke:var(--dw-dim)}
 .dw .dw-line{stroke:var(--dw-line)}
 .inv-words{text-align:right;font-style:italic;font-size:var(--fs-xs);margin-top:var(--sp-2)}
+/* ?qr=1 ("Thêm mã QR chuyển khoản"): VietQR beside the typed thông tin chuyển khoản. */
+.bn-pay{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-top:var(--sp-3)}
+.inv-qr{margin:0;flex:0 0 auto;text-align:center;width:112px}
+.inv-qr img{display:block;width:112px;height:112px}
+.inv-qr figcaption{font-size:11px;font-weight:700;color:var(--brand);line-height:1.25;margin-top:2px}
+.inv-bank{flex:1 1 220px;font-size:var(--fs-xs);line-height:1.65}
+.inv-bank-h{font-weight:700;color:var(--brand);font-size:var(--fs-sm);margin-bottom:2px}
+.inv-paid{font-weight:700;color:var(--ok-text)}
 /* Hóa đơn of every đơn of a khách: one heading per đơn above its table. */
 .inv-don{margin-top:var(--sp-5);font-weight:700;color:var(--brand);break-after:avoid}
 /* "Chọn đơn để in" above it: one 48px row per đơn, the whole row taps. */
@@ -443,7 +451,7 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
   .inv-meta{grid-template-columns:3fr 2fr}
   .inv-meta>div+div{text-align:right}
   .inv-tbl.doc{min-width:0}
-  .inv-tbl tr,.inv-tbl .doc-sum,.inv-tbl .doc-blk,.bn-sign{break-inside:avoid}
+  .inv-tbl tr,.inv-tbl .doc-sum,.inv-tbl .doc-blk,.bn-pay,.bn-sign{break-inside:avoid}
   /* Smaller drawings on paper so a typical job (a few cửa + phụ kiện) still
      keeps the signatures on page 1; the viewBox scales the SVG. */
   .inv-tbl.doc .doc-pic{width:96px}

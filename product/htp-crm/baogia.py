@@ -22,6 +22,8 @@ import unicodedata
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import qrcode
+from qrcode.image.pil import PilImage
 from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
@@ -127,6 +129,7 @@ def _row_h(lines: int, size: float = 12, floor: float = 19) -> float:
     return max(floor, round(lines * size * 1.3 + 5, 1))
 _HIEU_LUC = "15 ngày"  # quote validity shown in the customer block
 _SZ = 12  # base body size; table cells and customer fields
+_DEPOSIT_PCT = 0.30  # keep in step with "Thanh toán: Đặt cọc 30%" in _DIEU_KHOAN
 
 _DIGITS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
 _SCALE = ["", "nghìn", "triệu"]  # within one 'tỷ' block (10^0 / 10^3 / 10^6)
@@ -247,6 +250,72 @@ def _door_line(item: dict, customer_type: str) -> dict:
             "ghi_chu": ghi_chu}
 
 
+def _tlv(tag: str, value: str) -> str:
+    """EMVCo tag-length-value chunk: 2-char tag + 2-digit length + value."""
+    return f"{tag}{len(value):02d}{value}"
+
+
+def _crc16(s: str) -> str:
+    """CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection/final xor) —
+    the checksum NAPAS requires as the closing field of a VietQR payload. A wrong
+    CRC makes every banking app reject the code, so this is covered by a known
+    test vector: crc16('123456789') == '29B1'."""
+    crc = 0xFFFF
+    for byte in s.encode("utf-8"):
+        crc ^= byte << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
+    return f"{crc:04X}"
+
+
+def vietqr_payload(bank_bin: str, account: str, amount: int, info: str) -> str:
+    """A dynamic VietQR (NAPAS 247) string — scannable by any Vietnamese banking
+    app, with the amount and transfer memo pre-filled.
+
+    ``bank_bin`` is the NAPAS bank code (Vietcombank = 970436), ``account`` the
+    real account number (bank nicknames/aliases are not part of the standard and
+    will not resolve), ``amount`` is đồng, ``info`` the memo — ASCII only, since
+    banks mangle Vietnamese diacritics in the transfer description.
+    """
+    beneficiary = _tlv("00", bank_bin) + _tlv("01", account)
+    merchant = (_tlv("00", "A000000727")      # NAPAS GUID
+                + _tlv("01", beneficiary)
+                + _tlv("02", "QRIBFTTA"))     # transfer to account number
+    body = (_tlv("00", "01")                  # payload format indicator
+            + _tlv("01", "12")                # 12 = dynamic (carries an amount)
+            + _tlv("38", merchant)
+            + _tlv("53", "704")               # VND
+            + _tlv("54", str(int(amount)))
+            + _tlv("58", "VN")
+            + _tlv("62", _tlv("08", info)))   # 62-08 = purpose of transaction
+    return body + "6304" + _crc16(body + "6304")
+
+
+def ck_memo(ma: str, phone: str) -> str:
+    """Nội dung chuyển khoản: the document's mã + the khách's phone digits —
+    'BG-2026-0042', '0901 234 567' -> 'BG20260042 0901234567'. ASCII only
+    (banks mangle diacritics), and capped at the 25 chars VietQR's 62-08 allows."""
+    digits = "".join(c for c in str(phone or "") if c.isdigit())
+    return f'{_ascii_upper(ma).replace("-", "")} {digits}'.strip()[:25]
+
+
+def _qr_png(payload: str) -> io.BytesIO:
+    """VietQR payload -> PNG bytes, ready to drop into the sheet. The Pillow
+    factory is pinned explicitly: qrcode silently falls back to a pure-python
+    backend when it can't import Pillow, and that one takes no ``format``."""
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=1)
+    qr.add_data(payload)
+    qr.make(fit=True)
+    buf = io.BytesIO()
+    img = qr.make_image(image_factory=PilImage, fill_color="black", back_color="white")
+    # qrcode hands back a 1-bit ("mode 1") image. Some mobile PNG decoders skip
+    # bit-depth-1 files without erroring, leaving a blank gap where the QR should
+    # be. RGB costs ~600 bytes and decodes everywhere.
+    img.get_image().convert("RGB").save(buf, format="PNG")
+    buf.seek(0)
+    return buf
+
+
 def _signature_png(path: str, max_w: int = 200, max_h: int = 104):
     """Signature image -> (PNG buffer, display w, display h), trimmed to the ink
     and fitted inside max_w × max_h px. None when unset or missing — the báo
@@ -272,11 +341,13 @@ def _signature_png(path: str, max_w: int = 200, max_h: int = 104):
     return buf, w, h
 
 
-def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -> tuple[bytes, str]:
+def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict,
+                      qr: bool = False) -> tuple[bytes, str]:
     """Return (xlsx_bytes, filename) for a báo giá. ``quote`` is a store.get_quote
     row (carries customer_name / customer_type / accessories), ``items`` are its
     quote_items, ``company`` is {name, tagline, phone, address, email, website,
-    signer, signature}; a missing field is simply left off the sheet.
+    signer, signature, bank_*}; a missing field is simply left off the sheet.
+    ``qr`` adds the VietQR for the 30% tạm ứng + thông tin chuyển khoản.
 
     Every value is written as a number, not a formula: nothing on the VPS can
     calculate a sheet, and Zalo / phone previews never do."""
@@ -532,6 +603,39 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
         put(f"A{row}:J{row}", rich(("• ", False), (label, True), (f" {text}", False)),
             h="left", wrap=True, box=False)
         height(row, _row_h(_lines(f"• {label} {text}", span("ABCDEFGHIJ"), _SZ), floor=17))
+        row += 1
+
+    # ── Kèm mã QR (the "Kèm mã QR chuyển khoản" tick): scan-to-pay the 30%
+    # tạm ứng, the code in A beside its typed twin in B–F. The QR is a floating
+    # image, and Google Sheets mobile and Zalo's file preview drop those, so the
+    # account details must be plain cells too.
+    tam_ung = round(tong_tien * _DEPOSIT_PCT)
+    if qr and company.get("bank_account") and tam_ung > 0:
+        memo = ck_memo(so, phone)
+        height(row, 8)
+        row += 1
+        top = row
+        put(f"B{row}:F{row}", "THÔNG TIN CHUYỂN KHOẢN", bold=True, color=_NAVY, h="left", box=False)
+        height(row, 21)
+        row += 1
+        for label, value in (("Ngân hàng:", company.get("bank_name")),
+                             ("Số tài khoản:", company["bank_account"]),
+                             ("Chủ tài khoản:", (company.get("bank_holder") or "").upper()),
+                             (f"Tạm ứng {int(_DEPOSIT_PCT * 100)}%:", f"{tam_ung:,}".replace(",", ".") + "đ"),
+                             ("Nội dung CK:", memo)):
+            if value:
+                put(f"B{row}:F{row}", rich((label, True), (f" {value}", False)), h="left", box=False)
+                height(row, 19)
+                row += 1
+        put(f"A{row}", "Quét mã thanh toán", size=10, bold=True, color=_NAVY, box=False)
+        height(row, 16)
+        # Square in A over the title + detail rows, centred both ways (heights are pt).
+        a_px = _COL_WIDTHS["A"] * 7 + 5
+        rows_px = sum(ws.row_dimensions[r].height for r in range(top, row)) * 4 / 3
+        side = int(min(a_px, rows_px) - 8)
+        image(_qr_png(vietqr_payload(company.get("bank_bin") or "", company["bank_account"],
+                                     tam_ung, memo)),
+              side, side, 0, (a_px - side) // 2, top - 1, int(rows_px - side) // 2)
         row += 1
 
     # ── Signatures: khách on the left, người báo giá on the right, like the

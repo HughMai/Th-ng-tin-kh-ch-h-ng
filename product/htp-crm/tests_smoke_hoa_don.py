@@ -3,7 +3,8 @@
 One 10-column table (the nhôm kính template): door lines carry their drawing,
 Rộng / Cao (mm), SL, Tổng diện tích, Đơn giá (đ/m²), Thành tiền; phụ kiện
 follow under their own group row; the totals close the table. No VietQR or
-thông tin chuyển khoản.
+thông tin chuyển khoản unless ?qr=1 ("Thêm mã QR chuyển khoản"), which asks
+for what is still owed.
 
 Runs against a throwaway temp SQLite DB — never touches data/htp.db.
 
@@ -61,20 +62,35 @@ for needle in ("Mã QR chuyển khoản", "THÔNG TIN CHUYỂN KHOẢN", app.COM
                "Nội dung CK"):
     assert needle not in html, f"hóa đơn must not carry {needle!r}"
 assert views.fmt_vnd(o["value_vnd"]) in html
+assert 'href="?qr=1">Thêm mã QR chuyển khoản' in html and 'href="?pdf=1" download' in html
 print("2. no VietQR / thông tin chuyển khoản OK")
+
+# ---- ?qr=1: VietQR + thông tin chuyển khoản, memo = số hóa đơn + phone --------------
+memo = f"HD{o['chot_date'][:4]}{oid:04d} 0901234567"
+html = client.get(f"/don-hang/{oid}/hoa-don?qr=1").text
+for needle in ('alt="Mã QR chuyển khoản"', "THÔNG TIN CHUYỂN KHOẢN", app.COMPANY["bank_account"],
+               f"<b>Số tiền:</b> {views.fmt_vnd(o['value_vnd'])}", f"<b>Nội dung CK:</b> {memo}",
+               'href="?qr=1&amp;pdf=1" download', 'href="?qr=0">Bỏ mã QR chuyển khoản'):
+    assert needle in html, f"hóa đơn ?qr=1 missing {needle!r}"
+print("2b. ?qr=1 adds the VietQR for the whole amount; PDF link keeps it OK")
 
 # ---- after a cọc: Đã thanh toán / CÒN LẠI ---------------------------------------
 store.add_order_payment(oid, "coc", 1_000_000)
 html = client.get(f"/don-hang/{oid}/hoa-don").text
 assert "Đã thanh toán:" in html and "CÒN LẠI:" in html
 assert views.fmt_vnd(o["value_vnd"] - 1_000_000) in html
-print("3. partial payment shows Đã thanh toán / CÒN LẠI OK")
+html = client.get(f"/don-hang/{oid}/hoa-don?qr=1").text
+assert f"<b>Còn lại:</b> {views.fmt_vnd(o['value_vnd'] - 1_000_000)}" in html
+assert "Quét mã thanh toán<br>phần còn lại" in html
+print("3. partial payment shows Đã thanh toán / CÒN LẠI; the QR asks for Còn lại OK")
 
 # ---- paid in full: CÒN LẠI 0đ ------------------------------------------------------
 store.add_order_payment(oid, "thanh_toan", o["value_vnd"] - 1_000_000)
 html = client.get(f"/don-hang/{oid}/hoa-don").text
 assert f'<th colspan="9">CÒN LẠI:</th><td class="num">{views.fmt_vnd(0)}</td>' in html
-print("4. fully-paid hóa đơn: CÒN LẠI 0đ OK")
+html = client.get(f"/don-hang/{oid}/hoa-don?qr=1").text
+assert "Đã thanh toán đủ" in html and 'alt="Mã QR chuyển khoản"' not in html
+print("4. fully-paid hóa đơn: CÒN LẠI 0đ; ?qr=1 says Đã thanh toán đủ, no QR OK")
 
 # ---- VAT ticked on the đơn hàng: tax row appears -------------------------------
 client.post(f"/don-hang/{oid}/vat", data={"apply_vat": "1"}, follow_redirects=False)

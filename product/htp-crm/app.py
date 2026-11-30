@@ -1599,7 +1599,8 @@ def quote_export(request: Request, quote_id: int):
     if not items and not q.get("accessories"):
         raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để xuất")
     customer = store.get_customer(q["customer_id"])
-    data, filename = baogia.build_baogia_xlsx(q, customer, items, COMPANY)
+    data, filename = baogia.build_baogia_xlsx(q, customer, items, COMPANY,
+                                              qr=request.query_params.get("qr") == "1")
     return Response(
         content=data,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -1961,7 +1962,8 @@ def order_invoice(request: Request, order_id: int):
         raise HTTPException(status_code=404)
     items = store.order_items_for(order_id)
     o["paid_vnd"] = store.doc_paid(o)  # a đại lý's from sổ nợ
-    body = views.invoice_page(o, items, COMPANY, store.today_vn())
+    body = views.invoice_page(o, items, COMPANY, store.today_vn(),
+                              qr=request.query_params.get("qr") == "1")
     return _doc_response(request, f"Hóa đơn #{order_id}", body, o["customer_name"], f"DH{order_id}")
 
 
@@ -1998,7 +2000,8 @@ def customer_invoice(request: Request, customer_id: int):
     body = views.customer_invoice_page(
         c, blocks, COMPANY, store.today_vn(),
         dl_balance=store.dealer_balance(customer_id) if c["type"] == "DL" else None,
-        choices=[(o, o["id"] in picked) for o in orders])
+        choices=[(o, o["id"] in picked) for o in orders],
+        qr=request.query_params.get("qr") == "1")
     return _doc_response(request, f"Hóa đơn — {c['name']}", body, c["name"],
                          "-".join(f"DH{o['id']}" for o, _ in blocks) or "HD")
 
@@ -2039,7 +2042,8 @@ def quote_bien_nhan(request: Request, quote_id: int):
         apply_vat=bool(q.get("apply_vat", 1)), paid=q.get("deposit_vnd") or 0,
         lam_tron=q.get("lam_tron") or "",
         ngay_nhan=q["sent_date"], today=store.today_vn(), company=COMPANY,
-        back_url=f"/bao-gia/{quote_id}", back_label="Về báo giá")
+        back_url=f"/bao-gia/{quote_id}", back_label="Về báo giá",
+        qr=request.query_params.get("qr") == "1")
     # No đơn hàng before chốt — the báo giá number is the mã.
     return _doc_response(request, f"Biên nhận {so}", body, customer.get("name") or "", so)
 
@@ -2062,7 +2066,8 @@ def order_bien_nhan(request: Request, order_id: int):
         lam_tron=o.get("lam_tron") or "",
         paid=store.doc_paid(o), ngay_nhan=q["sent_date"] if q else o["chot_date"],
         today=store.today_vn(), company=COMPANY,
-        back_url=f"/don-hang/{order_id}", back_label="Về đơn hàng")
+        back_url=f"/don-hang/{order_id}", back_label="Về đơn hàng",
+        qr=request.query_params.get("qr") == "1")
     return _doc_response(request, f"Biên nhận {so}", body, o["customer_name"], f"DH{order_id}")
 
 
