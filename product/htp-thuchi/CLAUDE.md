@@ -128,7 +128,10 @@ Hughie can edit before printing); `/luong/in` is the same sheet as a browser pri
   month, else the rates typed when they were added. A raise is made on the bảng lương and
   carries forward; it never rewrites a month already saved. `/tho` only edits name + nghỉ.
 - An unchấm day shows everyone at 1 công; a day already chấm shows a thợ with no row at 0.
-- Lương is **not** written into `entries`. Paying it is a Chi the family types as usual.
+- **Lương reaches the sổ by itself** (`store.payroll_chi`): one read-only Chi "Trả lương thợ
+  tháng M" on the month's last day, once that day comes, = công + tiền ăn (Tổng Cộng + ứng).
+  Read live from the bảng lương like the CRM rows, **never copied into `entries`**. Ứng lives
+  only on the bảng lương, so nobody types "ứng lương" into the sổ (it would count twice).
 
 ## Locked decisions (do not change without asking)
 

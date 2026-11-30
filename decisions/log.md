@@ -2681,3 +2681,13 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Trade-offs:** a thợ who actually works a Sunday gets no extra ăn (chấm 2 công or type tiền ăn). Edits made in Excel don't flow back into the app.
 **Rejected:** a flat 910.000 for everyone (October paid less to people who missed days); generating a PDF (no edits).
 **Owner:** Hughie
+
+## 2026-11-30 — Lương thợ enters the sổ as a live Chi on the month's last day, gross of ứng
+
+**Context:** Hughie: "trừ lương lính vào bảng thu chi vào cuối tháng."
+**Decision:** The sổ reads the bảng lương and shows one read-only Chi per month on its last day (from that day on): công + tiền ăn, which is the Tổng Cộng paid at the end plus the ứng given during the month. Not stored in `entries`. Ứng is recorded only on the bảng lương.
+**Why:** one source for lương. The same rule as the CRM rows: a copy drifts the first time the bảng lương is edited after month end (as happened today in Excel). Ứng wasn't being typed into the sổ anyway, so the gross figure is the only one that makes the month's Chi right.
+**Trade-offs:** an ứng appears on the last day, not the day the cash went out, so a mid-month day's Còn lại is high by it. No per-thợ lines in the sổ (the bảng lương has them).
+**Rejected:** a cron that writes an `entries` row at month end (goes stale on any later edit, and needs a scheduler); Tổng Cộng only (would drop the ứng from the sổ entirely); one line per thợ (9 lines of clutter).
+**What would change it:** the family wanting ứng on the day it's paid (then ứng gets a date on the bảng lương, and this line becomes Tổng Cộng only).
+**Owner:** Hughie

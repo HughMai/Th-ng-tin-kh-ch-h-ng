@@ -1733,3 +1733,12 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 - **His file:** rebuilt from its own values through the same `luong_xlsx` (original kept in the session scratchpad as `bang-luong-2026-11.goc.xlsx`). Excel (COM) recalculated both files: every row and the totals identical; 1 page; no `###` cells (the first pass overflowed Ứng/Tiền ăn at 15pt, fixed by widths and dropping the number indent).
 - **Live:** ~10:22 UTC, `/opt/backup-local.sh` first; live `views.py` equal to `c938f3f`, kept as `views.py.bak-2026-11-30-xlsx`; rebuilt. Then the app's November rows were set to his file (stamp "Hughie (Claude, từ file Excel đã sửa)"), so the live `/luong/excel?thang=2026-11` download equals his Downloads file cell for cell (values, formats, fonts, fills, widths, page setup). December inherits the new rates.
 - **Left / open:** what "Giữ" holds is his call (it prints the card's text field, not used in any sum).
+
+## Session 97: 2026-11-30 | Sổ Thu Chi: lương thợ goes into the sổ as one Chi on the month's last day (live)
+
+- **Tags:** `#htp-thuchi` `#bang-luong` `#so-thu-chi` `live`
+- **Trigger:** Hughie: "make sure to trừ lương lính vào bảng thu chi vào cuối tháng."
+- **Found:** nobody types ứng into the sổ (6 entries, none about lương / ứng); Ninh's 1.000.000 ứng exists only on the bảng lương. The quick form's placeholder invited "ứng lương…".
+- **Built (`d528f9e`):** `store.payroll_chi(start, end)`: per month whose last day is in range and has come, one Chi = Σ(công × lương/ngày + tiền ăn), i.e. Tổng Cộng + ứng. Read live from the bảng lương, never copied into `entries` (the CRM-row rule). `totals` / `month_rows` take it as Chi; day view shows a read-only LƯƠNG line ("Trả lương thợ tháng M/Y · N người · gồm X đã ứng") with a Xem link to `/luong`. Placeholder now "Mua tôn, đổ xăng, tiền điện…". Tests with a pinned today: nothing before the last day, the 31/10 line and month total, ứng edits don't move it, a raise does.
+- **Live:** ~10:37 UTC after `/opt/backup-local.sh`; live files equal to `83d30cd`, kept as `*.bak-2026-11-30-luong-chi`; rebuilt. 30/11: LƯƠNG line −85.610.000đ (9 người, gồm 1.000.000đ đã ứng); day Chi 85.610.000đ; tháng 11 Chi 115.278.000đ.
+- **Left / open:** the ứng shows on the last day, not the day it left the drawer. If the family starts writing ứng into the sổ anyway, November would count it twice.
