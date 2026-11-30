@@ -1672,3 +1672,21 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
   - The choice is per print, not remembered per khách or đơn. The board card's quick "Xuất" link exports without QR, and the đơn hàng page buttons (Xem hóa đơn / Biên nhận) have no tick: the toggle is on the document.
   - `guardrails.py` still blocks "VietQR" in copilot / Zalo drafts. That is another channel, left alone.
 - **Learning:** in Git Bash, `grep -c $'\r'` counted every line, so it can't tell CRLF from LF. `git ls-files --eol` (i/ vs w/) or `od -c` can. `git show HEAD:<path>` is the LF blob to deploy.
+
+## Session 93: 2026-11-30 | Sổ Thu Chi: Chấm công + bảng lương thợ, with a print sheet like the paper one (live)
+
+- **Tags:** `#htp-thuchi` `#cham-cong` `#bang-luong` `#print` `live`
+- **Trigger:** Hughie: "i need a chấm công app and a page for print out at the end of the month for trả lương lính", with a photo of the hand-written bảng lương tháng 10/26 (TT, Họ và tên, N/Công, L/Ngày, T.Tiền, Ứng, T.Ăn, Còn, Ghi, Ký).
+- **Read off the photo:** Còn = công × lương/ngày − ứng + tiền ăn, and tiền ăn = 35.000đ × days actually worked (910 = 26 × 35, 840 = 24 × 35, 140 = 4 × 35, 630 = 18 × 35). 31 công in a month of 26 working days means tăng ca counts as extra công. Rows 6 and 8 were rounded up by hand (2.900 → 3.000, 1.180 → 1.200).
+- **Built (`product/htp-thuchi`):**
+  - `store.py`: tables `workers`, `attendance` (PK thợ + ngày, công 0–3), `payroll` (PK tháng + thợ: lương/ngày, tiền ăn/ngày, ứng, ghi chú). `payroll(month)` computes each row; rates come from this month's row, else the latest earlier month, else the thợ's starting rates.
+  - `app.py`: `/cong` GET/POST (only known thợ, only 0/0.5/1/1.5/2), `/luong` GET/POST, `/luong/in`, `/tho` + `/tho/them` + `/tho/{id}`. All behind the session guard.
+  - `views.py`: two new bottom tabs (Chấm công, Lương); one card per thợ with a five-way công toggle; bảng lương cards with Lương/ngày, Tiền ăn/ngày, Đã ứng, Ghi chú and totals; the print page (A4 ngang, TT … Còn lại, Ghi chú, Ký nhận, Tổng cộng row).
+  - `static/app.css`: `.cong`, `.pay`, `.grid2`, `.tho-row`, `.chk`, `.bang` + `@page A4 landscape`.
+  - `tests_smoke.py`: login guard on the four pages, the chấm công defaults and value filter, two October rows to the đồng (7.830.000 / 8.820.000), the print sheet, a raise carrying forward without rewriting a saved month, đã nghỉ.
+- **Verified:** `tests_smoke.py` passes. Local server on a scratch DB seeded with all 10 October rows: 7 of 10 Còn match the paper exactly (the other 3: two hand-rounded, one where the seed guessed the days). Chấm công and Lương checked at 390×844 in headed Edge; `/luong/in` printed to PDF is one A4 landscape page.
+- **Live:** deployed 30/11 about 09:43 UTC after `/opt/backup-local.sh` (off-box push OK). The four live files were hash-checked equal to `a7ef7ab~1` first and kept as `*.bak-2026-11-30-luong`; the LF blobs of `a7ef7ab` were sent (hashes match on disk) and `thuchi-app` rebuilt. In the container: tables `workers`, `attendance`, `payroll` created, `entries` untouched (6 rows), clean startup log. On the sslip.io URL `/health` 200, `/cong` `/luong` `/luong/in` `/tho` 303 → login, new CSS served.
+- **Rollback:** copy the `*.bak-2026-11-30-luong` files back and `docker compose up -d --build`. The three new tables can stay; the old code never reads them.
+- **Commits:** `a7ef7ab` (code + tests), then this log.
+- **Still open:** `thuchi.hungthanhphat.vn` has no DNS record (since 21/11, htp/SYSTEM-MAP.md §9). Use `https://thuchi.187-77-133-39.sslip.io`.
+- **Left / open:** no per-day chấm công grid on paper; paying lương doesn't write a Chi into the sổ; no lock on a paid month; order on paper is the order thợ were added.

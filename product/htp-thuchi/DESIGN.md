@@ -19,7 +19,8 @@ against that sentence. Speed of entry beats completeness of data, reporting dept
   xưởng) and an outside kế toán (desk, wants the month view). No customer ever sees this app.
 - **Space:** the category is Vietnamese sổ thu chi apps (MISA SME, Sổ Thu Chi, MoneyLover). They
   are category-first: you pick a danh mục before you can type a number. This one is amount-first.
-- **Project type:** internal tool, mobile-first. No document surface, no print view, no export.
+- **Project type:** internal tool, mobile-first. One print view only: the monthly bảng lương
+  (`/luong/in`, `.bang` in app.css), black ruled table on white, A4 ngang, for thợ to ký.
 - **Primary viewport:** 390×844.
 
 ## What differs from the parent system

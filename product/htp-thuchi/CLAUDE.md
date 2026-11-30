@@ -48,7 +48,7 @@ Full runbook, including the CRM-side token and the Caddy block: [`README.md`](RE
 |---|---|
 | `app.py` | FastAPI routes, per-person auth (HMAC-SHA256 session cookie), CRM money-in fetch |
 | `views.py` | All server-rendered Vietnamese HTML |
-| `store.py` | SQLite data layer — one `entries` table, plus day/month aggregation |
+| `store.py` | SQLite data layer — `entries`, plus day/month aggregation; `workers` / `attendance` / `payroll` for chấm công |
 | `static/app.css` | "Quiet Ledger" tokens, teal variant (see [`DESIGN.md`](DESIGN.md)) |
 
 ## How the CRM link works
@@ -109,6 +109,23 @@ nova-3, `language=vi` (one reading: nova-3 refuses `alternatives`). Its answer g
 The key was copied from the decommissioned speed-to-lead `.env`, so Deepgram bills that account.
 **It never saves by itself**: a misheard amount in a money book needs a human glance. The parser
 cases live in `tests_smoke.py`; when a real phrase parses wrong, add it there first.
+
+## Chấm công + bảng lương thợ
+
+Tabs **Chấm công** (`/cong`) and **Lương** (`/luong`); thợ list at `/tho`; print sheet at
+`/luong/in?thang=` (A4 ngang, the columns of the old hand-written sheet plus Ký nhận).
+
+- Three tables in `store.py`: `workers` (never deleted; `left_work` hides from chấm công),
+  `attendance` (one công per thợ per day: 0, ½, 1, 1½, 2; above 1 is tăng ca), `payroll` (one
+  row per thợ per month, written on Lưu bảng lương).
+- **Còn lại = công × lương/ngày − ứng + ngày đi làm × tiền ăn/ngày.** "Ngày đi làm" counts
+  days with công > 0. This reproduces the October 2026 paper sheet exactly where its rows
+  weren't rounded by hand; the test uses two of its rows.
+- **Rates are a snapshot per month.** An unsaved month takes the thợ's latest earlier saved
+  month, else the rates typed when they were added. A raise is made on the bảng lương and
+  carries forward; it never rewrites a month already saved. `/tho` only edits name + nghỉ.
+- An unchấm day shows everyone at 1 công; a day already chấm shows a thợ with no row at 0.
+- Lương is **not** written into `entries`. Paying it is a Chi the family types as usual.
 
 ## Locked decisions (do not change without asking)
 

@@ -41,7 +41,7 @@
 |---|---|---|
 | `context/` | **Modular AI context** | `about-me.md`, `about-business.md`, `priorities.md`, `business-htp.md`, `infrastructure.md`, `ventures-history.md` |
 | `history/` | **Chronological session ledger** | `sessions.md` (detailed records of all development sessions, files touched, commits, outcomes) |
-| `product/` | **Active production software** | `htp-crm/` (CRM, pricing, quoting, Zalo bot), `htp-thuchi/` (daily cash flow book) |
+| `product/` | **Active production software** | `htp-crm/` (CRM, pricing, quoting, Zalo bot), `htp-thuchi/` (daily cash flow book + chấm công / bảng lương thợ) |
 | `htp/` | **HTP digital growth & marketing** | `ads/` (Google Ads), `bang-gia/` (PDF generators), `bao-gia-nhom-kinh/` (nhôm kính quote template, .xlsx), `catalog/` (`catalog-htp.pdf`), `brand/` (`logo-htp-door.png`, `dong-phuc/` staff uniform design), `plans/` |
 | `agents/` | **AI agent architectures** | `hermes/` (Telegram assistant bot), `claude-worker/`, `session-digest/`, `onboarder/` |
 | `references/` | **Knowledge bases & runbooks** | `vps-access.md`, `hermes-setup.md`, `3ms-framework.md`, `hormozi/` (15 books/playbooks) |

@@ -2662,3 +2662,13 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** a stored flag per báo giá / đơn (a migration for a per-print choice); one global on/off setting (the choice depends on the khách); the QR without the typed bank lines.
 **What would change it:** Hughie wanting it remembered per khách (a `customers` column), or the QR on by default.
 **Owner:** Hughie
+
+## 2026-11-30 — Chấm công + bảng lương live in Sổ Thu Chi, with month-snapshot rates
+
+**Context:** Hughie wants chấm công for the thợ and a bảng lương to print at month end, like the hand-written sheet.
+**Decision:** Built into `htp-thuchi`, not the CRM or a new app. Công per day is 0 / ½ / 1 / 1½ / 2. Lương/ngày and tiền ăn/ngày are saved per month on the bảng lương; an unsaved month takes the latest earlier month's rates. Tiền ăn = ngày đi làm × tiền ăn/ngày.
+**Why:** the kế toán already has a login there, and the per-person stamp records who chấm each day. Lương is money, and the CRM's family password is kept from the kế toán. Snapshot rates mean a raise never changes a month already paid.
+**Trade-offs:** the lương isn't linked to the sổ (paying it is still a Chi typed by hand). Hand rounding (2.900.000 → 3.000.000) has no field; it goes in tiền ăn or ghi chú. One rate per thợ per month, so a raise mid-month isn't split.
+**Rejected:** the CRM (wrong login for the kế toán); a standalone app (a third login and deploy); one current wage on the thợ (a raise would rewrite old months).
+**What would change it:** a thưởng / phạt column, a per-day grid for thợ to check, or paying lương writing the Chi automatically.
+**Owner:** Hughie
