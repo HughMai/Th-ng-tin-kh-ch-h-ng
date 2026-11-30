@@ -1045,15 +1045,18 @@ def reminder_done(request: Request, reminder_id: int, next: str = Form("/")):
     return RedirectResponse(_safe_next(next, "/"), status_code=303)
 
 
-def _viec_when(due_date: str, due_time: str) -> str:
-    """A việc's giờ as 'HH:MM', or 400. The ngày must be canonical YYYY-MM-DD:
-    the board parses it and compares it as text."""
-    due_time = due_time.strip()[:5]  # a browser may send HH:MM:SS
+def _iso_date(d: str) -> bool:
+    """Canonical YYYY-MM-DD only: Hôm nay parses ngày and compares it as text."""
     try:
-        ok = date.fromisoformat(due_date).isoformat() == due_date
+        return date.fromisoformat(d).isoformat() == d
     except ValueError:
-        ok = False
-    if not (ok and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", due_time)):
+        return False
+
+
+def _viec_when(due_date: str, due_time: str) -> str:
+    """A việc's giờ as 'HH:MM', or 400 (the ngày must pass _iso_date)."""
+    due_time = due_time.strip()[:5]  # a browser may send HH:MM:SS
+    if not (_iso_date(due_date) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", due_time)):
         raise HTTPException(status_code=400, detail="Ngày hoặc giờ hẹn không hợp lệ")
     return due_time
 
@@ -1685,9 +1688,13 @@ def order_set_stage(request: Request, order_id: int, stage: str = Form(...),
 
 @app.post("/don-hang/{order_id}/ngay-lap")
 def order_set_install(request: Request, order_id: int, install_date: str = Form(...)):
+    """Sửa ngày lắp/giao: khách hẹn lại, so the đơn moves to that day on Hôm nay."""
     if r := _guard(request):
         return r
-    store.set_order_install(order_id, install_date)
+    if not _iso_date(install_date):
+        raise HTTPException(status_code=400, detail="Ngày lắp/giao không hợp lệ")
+    if not store.set_order_install(order_id, install_date):
+        raise HTTPException(status_code=404)
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 
@@ -2669,11 +2676,11 @@ def _digest_when(o: dict, today: str) -> str:
     if inst and inst < today:
         bits.append(f"🔴 QUÁ HẸN {views.fmt_date(inst)}")
     elif inst == today:
-        bits.append("⏰ LẮP HÔM NAY")
+        bits.append("⏰ LẮP/GIAO HÔM NAY")
     elif inst:
-        bits.append(f"📅 Lắp {views.fmt_date(inst)}")
+        bits.append(f"📅 Lắp/giao {views.fmt_date(inst)}")
     else:
-        bits.append("📅 Chưa hẹn ngày lắp")
+        bits.append("📅 Chưa hẹn ngày lắp/giao")
     return "  ".join(bits)
 
 
@@ -2736,7 +2743,7 @@ def _install_messages(today: str) -> list:
     """LẮP HÔM NAY — one message per đơn due on the wall today (or overdue and
     not yet lắp), whatever its production stage. The chờ-sản-xuất list drops a
     job the moment the xưởng says xong, so on lắp đặt day the group heard
-    nothing about where to go. Same list as the Hôm nay "Lắp hôm nay" card.
+    nothing about where to go. Same list as the Hôm nay "Lắp/giao hôm nay" card.
     Every hạng mục, so the thợ know what to load; never a price."""
     rows = store.orders_install_due(today)
     blocks = []
@@ -2754,8 +2761,8 @@ def _install_messages(today: str) -> list:
         lines.extend(_place_lines(o, need_address=True))
         blocks.append("\n".join(lines))
     if blocks:
-        blocks[0] = (f"🚚 LẮP HÔM NAY · {views.fmt_date(today)}\n"
-                     f"{len(rows)} đơn đi lắp\n{_DIGEST_RULE}\n" + blocks[0])
+        blocks[0] = (f"🚚 LẮP/GIAO HÔM NAY · {views.fmt_date(today)}\n"
+                     f"{len(rows)} đơn đi lắp/giao\n{_DIGEST_RULE}\n" + blocks[0])
     return blocks
 
 
@@ -2808,7 +2815,7 @@ def _care_summary_text(chase: list, reviews: list, hint: bool) -> str:
         lines.append(f"Xin đánh giá ({len(reviews)}):")
         for o in reviews:
             phone = o["zalo_phone"] or o["phone"] or ""
-            lines.append(f"• {o['customer_name']} — {_job_desc(o)} — lắp {views.fmt_date(o['install_date'])}"
+            lines.append(f"• {o['customer_name']} — {_job_desc(o)} — lắp/giao {views.fmt_date(o['install_date'])}"
                          + (f" — {phone}" if phone else ""))
     if hint:
         lines.append("Lấy tin nhắn mẫu, gõ: nhac")

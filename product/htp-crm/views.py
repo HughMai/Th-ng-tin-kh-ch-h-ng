@@ -570,7 +570,7 @@ def production_message_no_price(order: dict, items: list) -> str:
         if (url := maps_url(order["address"])) != order["address"]:
             L.append(f"Chỉ đường: {url}")
     if order.get("install_date"):
-        L.append(f"Ngày lắp: {fmt_date(order['install_date'])}")
+        L.append(f"Ngày lắp/giao: {fmt_date(order['install_date'])}")
     L.append("— Bộ cửa —" if any(i.get("ngang_mm") and i.get("cao_mm") for i in items)
              else "— Hạng mục —")
     for idx, i in enumerate(items, 1):
@@ -591,11 +591,12 @@ def stage_badge(stage: str) -> str:
 
 
 def _install_text(o: dict) -> str:
-    """'lắp 14/11/2026' / 'Chưa lắp'. A đơn đã lắp with no ngày lắp (marked
-    before set_order_stage stamped one) is still đã lắp, not 'Chưa lắp'."""
+    """'lắp/giao 14/11/2026' / 'Chưa lắp/giao': always lắp/giao, since a đơn may be
+    ráp tại nhà khách or only giao hàng. A đơn đã lắp with no ngày (marked before
+    set_order_stage stamped one) is still đã lắp/giao, not 'Chưa lắp/giao'."""
     if o.get("install_date"):
-        return f"lắp {fmt_date(o['install_date'])}"
-    return "Đã lắp (chưa ghi ngày)" if o.get("stage") == "dang_lap" else "Chưa lắp"
+        return f"lắp/giao {fmt_date(o['install_date'])}"
+    return "Đã lắp/giao (chưa ghi ngày)" if o.get("stage") == "dang_lap" else "Chưa lắp/giao"
 
 
 # ---------------------------------------------------------------- touches (chăm sóc)
@@ -700,7 +701,7 @@ def _viec_form(today: str) -> str:
   <input name="viec" required list="viec-goi-y" autocomplete="off" placeholder="VD: sửa motor cửa cuốn">
   <datalist id="viec-goi-y">{goi_y}</datalist>
   <div class="row">
-    <div class="grow"><label class="mt-0">Ngày</label>
+    <div class="grow"><label class="mt-0">Ngày lắp/giao</label>
       <input type="date" name="due_date" required min="{esc(today)}" value="{esc(today)}"></div>
     <div class="grow"><label class="mt-0">Giờ</label>
       <input type="time" name="due_time" required></div>
@@ -742,7 +743,7 @@ def viec_detail_page(v: dict, o: dict | None, items: list) -> str:
   <input name="address" autocomplete="off" value="{esc(v["dia_chi"] or "")}"
          placeholder="{esc(v["customer_address"] or "Trống = địa chỉ đã lưu của khách")}">
   <div class="row">
-    <div class="grow"><label class="mt-0">Ngày</label>
+    <div class="grow"><label class="mt-0">Ngày lắp/giao</label>
       <input type="date" name="due_date" required value="{esc(v["due_date"])}"></div>
     <div class="grow"><label class="mt-0">Giờ</label>
       <input type="time" name="due_time" required value="{esc(v["due_time"])}"></div>
@@ -781,7 +782,7 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
   <div class="stat-card"><div class="n">{fmt_vnd_short(debt_total)}</div><div class="lbl">Công nợ quá hạn</div></div>
 </div>"""
     viec_form = _viec_form(today)
-    # Sắp lắp đặt (and a việc booked for a later day) is a heads-up, not a task
+    # Sắp lắp/giao (and a việc booked for a later day) is a heads-up, not a task
     # for today: it stays out of task_count but still keeps the board up.
     if task_count == 0 and not upcoming and not viec:
         return (stat_row + viec_form + '<div class="empty" style="padding-top:70px;font-size:18px">'
@@ -797,7 +798,7 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
             cols.append({"label": label, "accent": accent, "cards": cards})
 
     # Leads the board: a cửa due on the wall today outranks every follow-up.
-    # "Đã lắp xong" is the only button here that moves a production stage from
+    # "Đã lắp/giao xong" is the only button here that moves a production stage from
     # this page — it walks the đơn hàng straight to đã lắp đặt/đã giao, which is
     # what then feeds Xin đánh giá and Khách lẻ còn nợ.
     install_cards = []
@@ -817,12 +818,12 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
     <form method="post" action="/don-hang/{o["id"]}/giai-doan" class="flex grow" data-ajax="remove">
       <input type="hidden" name="stage" value="dang_lap">
       <input type="hidden" name="next" value="/">
-      <button class="btn done w-full">Đã lắp xong</button></form>
+      <button class="btn done w-full">Đã lắp/giao xong</button></form>
   </div>""")
-    col("Lắp hôm nay", "danger", install_cards)
+    col("Lắp/giao hôm nay", "danger", install_cards)
 
     # Việc đã hẹn (sửa cửa / remote / motor from "+ Thêm việc"): the other kind
-    # of trip to a khách's house, so it sits beside Lắp hôm nay, by ngày + giờ.
+    # of trip to a khách's house, so it sits beside Lắp/giao hôm nay, by ngày + giờ.
     from datetime import date
     thu = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
     viec_cards = []
@@ -866,7 +867,7 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
   <div class="sub">{esc(label.capitalize())}{f' — Đ/c: {esc(o["address"])}' if o.get("address") else ' — <b>chưa có địa chỉ</b>'}</div>
   {contact_buttons(o["phone"], o["zalo_phone"], customer_id=o["customer_id"])}
   <div class="row"><a class="btn done" href="/don-hang/{o["id"]}">Xem đơn</a>{maps_button(o.get("address"))}</div>""")
-    col("Sắp lắp đặt · 7 ngày tới", "info", upcoming_cards)
+    col("Sắp lắp/giao · 7 ngày tới", "info", upcoming_cards)
 
     chase_cards = []
     for q in chase:
@@ -901,7 +902,7 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
                    if bot_ready and (o["zalo_phone"] or o["phone"]) else "")
         review_cards.append(f"""
   <div class="name">{esc(o["customer_name"])}</div>
-  <div class="sub">{esc(label.capitalize())} — lắp {fmt_date(o["install_date"])}</div>
+  <div class="sub">{esc(label.capitalize())} — lắp/giao {fmt_date(o["install_date"])}</div>
   {contact_buttons(o["phone"], o["zalo_phone"], msg, customer_id=o["customer_id"])}
   {bot_row}
   <div class="row">{_post_btn(f'/don-hang/{o["id"]}/da-xin-danh-gia', "Đã xin", next_url="/", data_ajax="remove")}</div>""")
@@ -909,7 +910,7 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
 
     col("Bảo trì 6 tháng", "info", [f"""
   <div class="name">{esc(o["customer_name"])}</div>
-  <div class="sub">{esc(PRODUCT_LABELS.get(o["product"], "sản phẩm").capitalize())} — lắp {fmt_date(o["install_date"])}</div>
+  <div class="sub">{esc(PRODUCT_LABELS.get(o["product"], "sản phẩm").capitalize())} — lắp/giao {fmt_date(o["install_date"])}</div>
   {contact_buttons(o["phone"], o["zalo_phone"],
                    render("checkin_6m", ten=o["customer_name"],
                           san_pham=PRODUCT_LABELS.get(o["product"], "sản phẩm")),
@@ -936,7 +937,7 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
 
     col("Khách lẻ còn nợ", "danger", [f"""
   <div class="name">{esc(o["customer_name"])} <span class="chip warn">{fmt_vnd(o["balance_vnd"])}</span></div>
-  <div class="sub">{esc(PRODUCT_LABELS.get(o["product"], "sản phẩm").capitalize())} — lắp {fmt_date(o["install_date"])} · còn nợ</div>
+  <div class="sub">{esc(PRODUCT_LABELS.get(o["product"], "sản phẩm").capitalize())} — lắp/giao {fmt_date(o["install_date"])} · còn nợ</div>
   {contact_buttons(o["phone"], o["zalo_phone"],
                    render("debt_reminder", ten=o["customer_name"], so_tien=fmt_vnd(o["balance_vnd"])),
                    customer_id=o["customer_id"])}
@@ -1667,7 +1668,7 @@ def intake_wizard_page(today: str) -> str:
       <div class="field-grid mt-3">
         <div class="fld"><label>Đã đặt cọc (VND)</label>
           <input id="deposit" name="deposit" inputmode="numeric" oninput="fmtMoney(this)" placeholder="VD: 2.000.000"></div>
-        <div class="fld"><label>Ngày lắp đặt dự kiến</label>
+        <div class="fld"><label>Ngày lắp/giao dự kiến</label>
           <input type="date" name="install_date" min="{today}"></div>
       </div>
       <label>Ghi chú báo giá</label>
@@ -1922,7 +1923,7 @@ def import_page(preview: list = None, raw: str = "") -> str:
 <div class="card"><div class="sub">Mỗi dòng một khách, theo mẫu:<br>
 <b>Tên, SĐT, KH hoặc ĐL, địa chỉ</b> (địa chỉ không bắt buộc)<br><br>
 VD:<br>Anh Hùng Trần Phú, 0901234567, KH, 12 Trần Phú<br>Đại lý Minh Phát, 0912345678, ĐL<br><br>
-Nhập <b>khách cũ từ sổ giấy</b> (kèm sản phẩm + ngày lắp): <a href="/khach-cu">Nhập khách cũ</a></div></div>"""
+Nhập <b>khách cũ từ sổ giấy</b> (kèm sản phẩm + ngày lắp/giao): <a href="/khach-cu">Nhập khách cũ</a></div></div>"""
     if preview is None:
         return f"""{intro}
 <form method="post" action="/nhap">
@@ -1995,7 +1996,7 @@ Chỉ <b>Tên</b> là bắt buộc. Thiếu SĐT hay ngày thì cứ để trố
   <input name="address" autocomplete="off" placeholder="VD: 12 Trần Phú, Ninh Kiều">
   <label>Sản phẩm đã lắp</label>
   <select name="product">{prod_opts}</select>
-  <label>Ngày lắp</label>
+  <label>Ngày lắp/giao</label>
   <input name="install_date" type="date" max="{esc(today)}" value="{esc(ngay)}">
   <label>Mô tả công trình</label>
   <input name="description" autocomplete="off" placeholder="VD: 2 bộ cửa cuốn khe thoáng 3m2">
@@ -2269,7 +2270,7 @@ def quote_header_form_page(customer: dict, today: str) -> str:
   <textarea name="extras" placeholder="Phí vận chuyển - 300000"></textarea>
   <label>Đã đặt cọc (VND)</label>
   <input name="deposit" inputmode="numeric" oninput="fmtMoney(this)" placeholder="VD: 2.000.000">
-  <label>Ngày lắp đặt dự kiến</label>
+  <label>Ngày lắp/giao dự kiến</label>
   <input type="date" name="install_date" min="{today}">
   <label>Ghi chú</label>
   <textarea name="note"></textarea>
@@ -2336,7 +2337,7 @@ def quote_build_page(quote: dict, items: list) -> str:
 
     notes_card = f"""
 <form method="post" action="/bao-gia/{quote["id"]}/ghi-chu" class="card">
-  <label class="mt-0">Ngày lắp đặt dự kiến</label>
+  <label class="mt-0">Ngày lắp/giao dự kiến</label>
   <input type="date" name="install_date" value="{quote.get("install_date") or ""}">
   <label>Ghi chú</label>
   <textarea name="note">{esc(quote.get("note") or "")}</textarea>
@@ -3100,13 +3101,6 @@ def order_detail_page(o: dict, calls: list, today: str,
         if not o["review_requested_at"] and o["customer_type"] == "KH":
             flags.append(_post_btn(f'/don-hang/{o["id"]}/da-xin-danh-gia', "Đã xin đánh giá",
                                    next_url=f'/don-hang/{o["id"]}'))
-    else:
-        flags.append(f"""
-<details class="card grow"><summary>Ghi ngày lắp đặt</summary>
-<form method="post" action="/don-hang/{o["id"]}/ngay-lap">
-  <input type="date" name="install_date" required value="{today}">
-  <button class="btn big mt-2">Lưu ngày lắp</button>
-</form></details>""")
 
     debt_link = ""
     if o["customer_type"] == "DL":
@@ -3179,6 +3173,11 @@ def order_detail_page(o: dict, calls: list, today: str,
   <div class="row"><a class="btn done" href="/khach/{o["customer_id"]}">Xem khách</a>
     <a class="btn done" href="/khach/{o["customer_id"]}/sua?next=/don-hang/{o["id"]}">Sửa thông tin khách</a>{debt_link}</div>
 </div>
+<details class="card"><summary>Sửa ngày lắp/giao</summary>
+<form method="post" action="/don-hang/{o["id"]}/ngay-lap" class="mt-2">
+  <input type="date" name="install_date" required value="{esc(o["install_date"] or today)}">
+  <button class="btn big mt-2">Lưu ngày lắp/giao</button>
+</form></details>
 </div>
 {tien_do}
 <details class="card"><summary>Sửa địa chỉ lắp đặt</summary>
@@ -3209,10 +3208,7 @@ def order_detail_page(o: dict, calls: list, today: str,
 </details>
 {bo_cua_block}
 {payment_block}
-<div id="lap-dat">
-<h2>Lắp đặt & bảo hành</h2>
-<div class="row">{"".join(flags)}</div>
-</div>
+<div id="lap-dat">{f'<h2>Lắp đặt & bảo hành</h2><div class="row">{"".join(flags)}</div>' if flags else ""}</div>
 <h2>Sửa chữa / bảo hành ({len(calls)})</h2>
 {svc or '<div class="empty">Chưa có lần sửa nào.</div>'}
 <details class="card"><summary>+ Ghi sửa chữa</summary>
@@ -3769,7 +3765,7 @@ def debts_page(dealer_rows: list, customer_rows: list, loc: str, today: str,
             out.append("<h2>Khách lẻ (đơn chưa thu đủ)</h2>")
         cards = []
         for o in customer_rows:
-            when = f"lắp {fmt_date(o['install_date'])}" if o["install_date"] else "chưa lắp"
+            when = f"lắp/giao {fmt_date(o['install_date'])}" if o["install_date"] else "chưa lắp/giao"
             cards.append(f"""
 <div class="card">
   <a href="/don-hang/{o["id"]}">

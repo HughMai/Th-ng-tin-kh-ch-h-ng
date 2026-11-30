@@ -97,9 +97,9 @@ bare = store.create_order(no_addr, "cua_keo", "Cửa kéo kho", value_vnd=4_000_
 store.set_order_install(bare, today)
 texts = app._morning_texts(today)
 lap = [t for t in texts if t.startswith("🚚") or "\n🚚 " in t]
-assert texts[0].startswith(f"🚚 LẮP HÔM NAY · {views.fmt_date(today)}\n2 đơn đi lắp"), texts[0]
+assert texts[0].startswith(f"🚚 LẮP/GIAO HÔM NAY · {views.fmt_date(today)}\n2 đơn đi lắp/giao"), texts[0]
 phat = next(t for t in lap if "Đại lý Phát" in t)
-assert "⏰ LẮP HÔM NAY" in phat and "📍 45 Mậu Thân, Ninh Kiều" in phat and f"🧭 Chỉ đường: {link}" in phat, phat
+assert "⏰ LẮP/GIAO HÔM NAY" in phat and "📍 45 Mậu Thân, Ninh Kiều" in phat and f"🧭 Chỉ đường: {link}" in phat, phat
 assert "📞 0905000111" in phat and "10.000.000" not in phat, phat
 tu = next(t for t in lap if "Anh Tư" in t)
 assert "📍 Chưa có địa chỉ lắp đặt" in tu and "Cửa kéo kho" in tu, tu

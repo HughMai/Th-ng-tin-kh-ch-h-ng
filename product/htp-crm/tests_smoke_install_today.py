@@ -54,7 +54,7 @@ assert oid in due, f"install due today missing from the query: {due}"
 
 body = client.get("/").text
 assert "Hôm nay không có việc cần làm" not in body, "Hôm nay still claims there's nothing to do"
-assert "Lắp hôm nay" in body, "no 'Lắp hôm nay' column on the board"
+assert "Lắp/giao hôm nay" in body, "no 'Lắp/giao hôm nay' column on the board"
 assert "Mai Hugh" in body, "the đơn hàng itself is not on the page"
 print("2. install-due order shows on Hôm nay OK")
 
@@ -121,9 +121,9 @@ store.set_order_install(far, _in(8))
 up = [o["id"] for o in store.orders_install_upcoming(today)]
 assert up == [tmr, wk], f"next 7 days, soonest first, not today/overdue/8 days: {up}"
 body = client.get("/").text
-assert "Sắp lắp đặt · 7 ngày tới" in body, "no Sắp lắp đặt column"
-assert body.index("Lắp hôm nay") < body.index("Sắp lắp đặt"), "Sắp lắp đặt sits after Lắp hôm nay"
-col_html = body[body.index("Sắp lắp đặt"):]
+assert "Sắp lắp/giao · 7 ngày tới" in body, "no Sắp lắp/giao column"
+assert body.index("Lắp/giao hôm nay") < body.index("Sắp lắp/giao"), "Sắp lắp/giao sits after Lắp/giao hôm nay"
+col_html = body[body.index("Sắp lắp/giao"):]
 assert f'<span class="chip dl">Ngày mai · {_thu(1)}</span>' in col_html
 assert f'<span class="chip kh">{_thu(3)} · còn 3 ngày</span>' in col_html
 # tomorrow and not made yet → red; made → green
@@ -156,9 +156,34 @@ new = store.create_order(kh6, "cua_keo", "Cửa kéo mới", value_vnd=7_455_500
 with store._connect() as db:  # the legacy state: đã lắp, install_date NULL
     db.execute("UPDATE orders SET stage = 'dang_lap', install_date = NULL WHERE id = ?", (old,))
 khach = client.get(f"/khach/{kh6}").text
-assert khach.count("Đã lắp (chưa ghi ngày)") == 1 and khach.count("Chưa lắp") == 1, \
-    "đã lắp đơn shows as đã lắp, the other stays Chưa lắp"
-assert "Đã lắp (chưa ghi ngày)" in client.get(f"/don-hang/{old}").text
-print("9. đã lắp without a ngày lắp reads 'Đã lắp (chưa ghi ngày)' OK")
+assert khach.count("Đã lắp/giao (chưa ghi ngày)") == 1 and khach.count("Chưa lắp/giao") == 1, \
+    "đã lắp đơn shows as đã lắp/giao, the other stays Chưa lắp/giao"
+assert "Đã lắp/giao (chưa ghi ngày)" in client.get(f"/don-hang/{old}").text
+print("9. đã lắp without a ngày lắp reads 'Đã lắp/giao (chưa ghi ngày)' OK")
+
+# ---- 10. Sửa ngày lắp/giao: khách hẹn lại ------------------------------------------
+# The đơn page only offered "Ghi ngày lắp đặt" while the ngày was blank, so a giao
+# booked for hôm nay and moved to thứ 4 (Anh Cường, 30/11/2026) could not be changed.
+kh7 = store.create_customer("Anh Cường", "0905111999", "DL", "khac")
+moved = store.create_order(kh7, "cua_keo", "Cửa kéo đại lý", value_vnd=8_000_000)
+store.set_order_install(moved, today)
+page = client.get(f"/don-hang/{moved}").text
+assert "Sửa ngày lắp/giao" in page and f'action="/don-hang/{moved}/ngay-lap"' in page
+assert f'name="install_date" required value="{today}"' in page, "not prefilled with the đơn's ngày"
+assert "Lắp/giao " + app.views.fmt_date(today) in page, "header doesn't say lắp/giao"
+r = client.post(f"/don-hang/{moved}/ngay-lap", data={"install_date": _in(2)}, follow_redirects=False)
+assert r.status_code == 303 and r.headers["location"] == f"/don-hang/{moved}"
+assert store.get_order(moved)["install_date"] == _in(2)
+assert moved not in [o["id"] for o in store.orders_install_due(today)], "still in Lắp/giao hôm nay"
+assert moved in [o["id"] for o in store.orders_install_upcoming(today)], "not in Sắp lắp/giao"
+assert f'value="{_in(2)}"' in client.get(f"/don-hang/{moved}").text, "form shows the old ngày"
+for bad in ("02/12/2026", "2026-13-01", "20261202", "x"):
+    assert client.post(f"/don-hang/{moved}/ngay-lap", data={"install_date": bad}).status_code == 400, bad
+assert client.post(f"/don-hang/{moved}/ngay-lap", data={"install_date": ""}).status_code in (400, 422)
+assert store.get_order(moved)["install_date"] == _in(2), "a bad ngày overwrote the good one"
+assert client.post("/don-hang/99999/ngay-lap", data={"install_date": today}).status_code == 404
+# an undated đơn gets the same form, prefilled with hôm nay
+assert f'name="install_date" required value="{today}"' in client.get(f"/don-hang/{oid3}").text
+print("10. Sửa ngày lắp/giao moves a đơn off Lắp/giao hôm nay, bad ngày refused OK")
 
 print("ALL INSTALL-TODAY SMOKE TESTS PASSED")

@@ -96,7 +96,7 @@ kh_col = _board_col(r.text, "Khách lẻ còn nợ")
 assert "Chị Nợ" in kh_col, "KH debt section missing the khách"
 assert "Đại lý Nợ" not in kh_col, "DL order leaked into Hôm nay KH debt section"
 # ...but the đại lý's cửa is 6 years past its ngày giao, so it IS overdue work.
-assert "Đại lý Nợ" in _board_col(r.text, "Lắp hôm nay"), "overdue DL order missing from Lắp hôm nay"
+assert "Đại lý Nợ" in _board_col(r.text, "Lắp/giao hôm nay"), "overdue DL order missing from Lắp/giao hôm nay"
 print(f"4. Khach le con no surfaces OK (don #{oid_kh}, DL #{oid_dl} excluded)")
 
 # ---- 5. "Đã thu đủ" clears the balance and drops the section -------------------
