@@ -848,6 +848,36 @@ def list_customers(q: str = "", type_filter: str = "", stage_filter: str = "") -
     return [dict(r) for r in rows]
 
 
+def with_money(rows: list) -> list:
+    """The Khách list's money and order: per khách số đơn, tổng mua, còn nợ (ĐL: its
+    sổ nợ; KH: what its đơn still owe — the same two sources as /cong-no), newest
+    activity first (đơn, báo giá, chăm sóc, the card itself). By name was a phone
+    book where every "anh …" sat together. Small shop: four grouped queries."""
+    if not rows:
+        return rows
+    with _connect() as db:
+        don = {r["customer_id"]: r for r in db.execute(
+            "SELECT o.customer_id, COUNT(*) AS n, COALESCE(SUM(o.value_vnd), 0) AS tong, "
+            "MAX(o.created_at) AS last_at, SUM(MAX(0, COALESCE(o.value_vnd, 0) - "
+            "  (SELECT COALESCE(SUM(p.amount_vnd), 0) FROM order_payments p WHERE p.order_id = o.id))) AS no "
+            "FROM orders o GROUP BY o.customer_id")}
+        so_no = dict(db.execute(
+            "SELECT customer_id, SUM(CASE WHEN entry_type = 'charge' THEN amount_vnd "
+            "ELSE -amount_vnd END) FROM debt_entries GROUP BY customer_id").fetchall())
+        bao_gia = dict(db.execute(
+            "SELECT customer_id, MAX(created_at) FROM quotes GROUP BY customer_id").fetchall())
+        cham_soc = dict(db.execute(
+            "SELECT customer_id, MAX(created_at) FROM touches GROUP BY customer_id").fetchall())
+    for c in rows:
+        d = don.get(c["id"])
+        c["n_don"], c["tong_mua"] = (d["n"], d["tong"]) if d else (0, 0)
+        c["con_no"] = (max(0, so_no.get(c["id"]) or 0) if c["type"] == "DL"
+                       else (d["no"] if d else 0))
+        c["last_at"] = max(filter(None, (c["created_at"], d and d["last_at"],
+                                         bao_gia.get(c["id"]), cham_soc.get(c["id"]))))
+    return sorted(rows, key=lambda c: c["last_at"], reverse=True)
+
+
 def find_customer_by_phone(phone: str) -> Optional[dict]:
     p = normalize_phone(phone)
     if not p:
@@ -1716,12 +1746,32 @@ def order_paid(order_id: int) -> int:
     return r["paid"]
 
 
-def delete_order_payment(payment_id: int) -> bool:
+def delete_order_payment(payment_id: int, order_id: Optional[int] = None) -> bool:
     """Remove a cọc/thanh toán entry — reopens a KH order that was marked paid
     by mistake. Balance is derived, so deleting the payment restores the
-    outstanding balance (the reverse of add_order_payment)."""
+    outstanding balance (the reverse of add_order_payment). With order_id the
+    delete only touches that đơn's payment, as delete_debt_entry does per dealer."""
     with _connect() as db:
-        cur = db.execute("DELETE FROM order_payments WHERE id = ?", (payment_id,))
+        if order_id is None:
+            cur = db.execute("DELETE FROM order_payments WHERE id = ?", (payment_id,))
+        else:
+            cur = db.execute("DELETE FROM order_payments WHERE id = ? AND order_id = ?",
+                             (payment_id, order_id))
+        return cur.rowcount > 0
+
+
+def update_order_payment(payment_id: int, order_id: int, kind: str, amount_vnd: int,
+                         pay_date: str, method: str = "", note: str = "") -> bool:
+    """Sửa một khoản cọc / thanh toán typed wrong (số tiền, ngày, hình thức). Scoped
+    to the đơn. Thu Chi reads these rows live over /api/thu and keeps no copy, so
+    the fix shows there too; a Thu Chi row keeps its ref."""
+    with _connect() as db:
+        cur = db.execute(
+            "UPDATE order_payments SET kind = ?, amount_vnd = ?, pay_date = ?, method = ?, note = ? "
+            "WHERE id = ? AND order_id = ?",
+            (kind, amount_vnd, pay_date, (method or "").strip() or None,
+             (note or "").strip() or None, payment_id, order_id),
+        )
         return cur.rowcount > 0
 
 
@@ -1872,7 +1922,7 @@ def orders_for_customer(customer_id: int) -> list:
         rows = db.execute(
             _ORDER_SELECT + " WHERE o.customer_id = ? ORDER BY o.id DESC", (customer_id,)
         ).fetchall()
-    return [dict(r) for r in rows]
+    return _with_products([dict(r) for r in rows])
 
 
 def set_order_install(order_id: int, install_date: str) -> bool:
@@ -2441,16 +2491,32 @@ def add_debt_entry(customer_id: int, entry_type: str, amount_vnd: int,
         return cur.lastrowid
 
 
-def settle_dealer(customer_id: int, method: str = "", note: str = "") -> int:
+def settle_dealer(customer_id: int, method: str = "", note: str = "",
+                  entry_date: str = "") -> int:
     """One-click "Đã thanh toán" for a đại lý: record a payment for the full
     outstanding balance so công nợ clears to 0 (server-computed, mirrors the KH
     order_settle_full). ``method`` (tiền mặt / chuyển khoản) + ``note`` are
     captured from the Nợ-tab form. Returns the amount settled (0 if nothing owed)."""
     bal = dealer_balance(customer_id)
     if bal > 0:
-        add_debt_entry(customer_id, "payment", bal,
+        add_debt_entry(customer_id, "payment", bal, entry_date,
                        note=note.strip() or "Thanh toán đủ", method=method)
     return bal if bal > 0 else 0
+
+
+def update_debt_entry(entry_id: int, customer_id: int, amount_vnd: int, entry_date: str,
+                      note: str = "", method: str = "") -> bool:
+    """Sửa một dòng sổ nợ (số tiền, ngày, nội dung, hình thức) — same correction
+    tool as delete_debt_entry, scoped to the dealer the same way. The loại (ghi nợ /
+    trả) stays: a wrong loại is Xóa and ghi lại."""
+    with _connect() as db:
+        cur = db.execute(
+            "UPDATE debt_entries SET amount_vnd = ?, entry_date = ?, note = ?, method = ? "
+            "WHERE id = ? AND customer_id = ?",
+            (amount_vnd, entry_date, (note or "").strip() or None,
+             (method or "").strip() or None, entry_id, customer_id),
+        )
+        return cur.rowcount > 0
 
 
 def delete_debt_entry(entry_id: int, customer_id: Optional[int] = None) -> bool:
@@ -2499,7 +2565,7 @@ def customer_debts() -> list:
             ORDER BY o.install_date IS NULL, o.install_date
             """
         ).fetchall()
-    return [dict(r) for r in rows]
+    return _with_products([dict(r) for r in rows])
 
 
 def debt_outstanding_total() -> int:
@@ -2592,6 +2658,22 @@ def doc_paid(o: dict) -> int:
                 return r["v"] - share
             left -= share
     return o.get("paid_vnd") or 0
+
+
+def with_dl_share(orders: list) -> list:
+    """Sổ đơn hàng: a đại lý đơn in the sổ nợ gets its đã trả / còn the way the đơn
+    page and the biên nhận show them (doc_paid) and ``in_so_no``, so its card can
+    carry the same còn nợ chip and Điều chỉnh box as a khách lẻ's. One outside the
+    sổ keeps neither: its money goes in from the đơn page ("Ghi vào sổ nợ")."""
+    with _connect() as db:
+        named = {r[0] for r in db.execute(
+            "SELECT DISTINCT order_id FROM debt_entries WHERE order_id IS NOT NULL")}
+    for o in orders:
+        if o.get("customer_type") == "DL" and o["id"] in named:
+            o["in_so_no"] = True
+            o["paid_vnd"] = doc_paid(o)
+            o["balance_vnd"] = (o.get("value_vnd") or 0) - o["paid_vnd"]
+    return orders
 
 
 def ledger_for_dealer(customer_id: int) -> list:

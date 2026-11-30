@@ -791,7 +791,13 @@ def customers(request: Request, q: str = "", loai: str = ""):
     # have no Zalo or are someone else's (pranks), and each became a card here.
     # Manual adds are stage='customer' (create_customer's default), so they
     # still land here.
-    rows = store.list_customers(q=q, type_filter=loai, stage_filter="customer")
+    rows = store.with_money(store.list_customers(q=q, stage_filter="customer"))
+    if loai in ("KH", "DL"):
+        rows = [c for c in rows if c["type"] == loai]
+    elif loai == "no":
+        rows = [c for c in rows if c["con_no"] > 0]
+    else:
+        loai = ""
     open_uncalled = len([l for l in store.list_open_leads() if not l.get("called_at")])
     return views.page("Khách hàng", views.customers_page(rows, q, loai, open_uncalled_count=open_uncalled), active="/khach")
 
@@ -1637,7 +1643,8 @@ def orders(request: Request, loai: str = "", ngay: str = ""):
     if loai not in ("cua_cuon", "cua_keo", "nhom_kinh", "khac"):
         loai = ""
     day = ngay if _valid_day(ngay) else ""
-    body = views.orders_page(store.orders_active(), store.orders_completed(),
+    body = views.orders_page(store.with_dl_share(store.orders_active()),
+                             store.with_dl_share(store.orders_completed()),
                              store.today_vn(), loai=loai, ngay=day)
     return views.page("Đơn hàng", body, active="/don-hang")
 
@@ -1666,8 +1673,17 @@ def order_detail(request: Request, order_id: int):
     items = store.order_items_for(order_id)
     if not items and o.get("quote_id"):
         items = store.quote_items_for(o["quote_id"])
+    # A đại lý's money lives in its sổ nợ: the lines that name this đơn, what the
+    # whole sổ still owes, and this đơn's share of it (doc_paid, as on the biên nhận).
+    so_no = None
+    if o["customer_type"] == "DL":
+        so_no = {"lines": [e for e in store.ledger_for_dealer(o["customer_id"])
+                           if e["order_id"] == order_id],
+                 "balance": store.dealer_balance(o["customer_id"]), "paid": store.doc_paid(o)}
+    bot_le = sorted(store.lam_tron_du(o)) if o["customer_type"] == "KH" else []
     body = views.order_detail_page(o, store.service_calls_for_order(order_id), store.today_vn(),
-                                   items=items, payments=store.order_payments_for(order_id))
+                                   items=items, payments=store.order_payments_for(order_id),
+                                   so_no=so_no, bot_le=bot_le)
     return views.page(f"Đơn hàng #{order_id}", body, active="/don-hang", back="/don-hang")
 
 
@@ -1768,22 +1784,28 @@ def order_add_payment(request: Request, order_id: int, amount_vnd: str = Form(..
     here; the order page posts partial amounts."""
     if r := _guard(request):
         return r
-    if not store.get_order(order_id):
+    o = store.get_order(order_id)
+    if not o:
         raise HTTPException(status_code=404)
     amount = _parse_vnd(amount_vnd)
     if not amount:
         raise HTTPException(status_code=400, detail="Số tiền không hợp lệ")
+    # Bớt lẻ, as Thu Chi does it (store.pay_from_thuchi): 1.530.000đ on a 1.532.500đ
+    # đơn khách lẻ settles it — the đơn's tổng rounds down to what was paid.
+    rule = store.lam_tron_du(o).get(amount) if o["customer_type"] == "KH" else None
     store.add_order_payment(order_id, kind if kind in ("coc", "thanh_toan") else "thanh_toan",
-                            amount, pay_date, method, note)
+                            amount, pay_date if _iso_date(pay_date) else "", method, note)
+    if rule:
+        store.set_order_lam_tron(order_id, rule)
     return RedirectResponse(_safe_next(next, f"/don-hang/{order_id}"), status_code=303)
 
 
 @app.post("/don-hang/{order_id}/thu-du")
 def order_settle_full(request: Request, order_id: int, next: str = Form(""),
-                      method: str = Form(""), note: str = Form("")):
+                      method: str = Form(""), note: str = Form(""), pay_date: str = Form("")):
     """Mark a KH order Đã thanh toán — record a payment for the full remaining
-    balance (computed server-side to avoid stale amounts). Powers the 'Đã thanh
-    toán' button in the Công nợ / Nợ tab, now carrying hình thức + ghi chú."""
+    balance (computed server-side to avoid stale amounts). Powers the 'Đã thu
+    đủ' button of every Thu tiền form, carrying hình thức, ngày + ghi chú."""
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
@@ -1791,8 +1813,25 @@ def order_settle_full(request: Request, order_id: int, next: str = Form(""),
         raise HTTPException(status_code=404)
     bal = o.get("balance_vnd", 0)
     if bal > 0:
-        store.add_order_payment(order_id, "thanh_toan", bal, method=method, note=note)
+        store.add_order_payment(order_id, "thanh_toan", bal,
+                                pay_date if _iso_date(pay_date) else "", method=method, note=note)
     return RedirectResponse(_safe_next(next, "/cong-no"), status_code=303)
+
+
+@app.post("/don-hang/{order_id}/thanh-toan/{pay_id}/sua")
+def order_payment_edit(request: Request, order_id: int, pay_id: int,
+                       amount_vnd: str = Form(...), kind: str = Form("thanh_toan"),
+                       method: str = Form(""), pay_date: str = Form(""), note: str = Form("")):
+    """Sửa một khoản đã thu that was typed wrong — số tiền, ngày, loại, hình thức."""
+    if r := _guard(request):
+        return r
+    amount = _parse_vnd(amount_vnd)
+    if not amount or not _iso_date(pay_date):
+        raise HTTPException(status_code=400, detail="Số tiền hoặc ngày không hợp lệ")
+    if not store.update_order_payment(pay_id, order_id, kind if kind in ("coc", "thanh_toan")
+                                      else "thanh_toan", amount, pay_date, method, note):
+        raise HTTPException(status_code=404)
+    return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 
 @app.post("/don-hang/{order_id}/thanh-toan/{pay_id}/xoa")
@@ -1800,7 +1839,7 @@ def order_payment_delete(request: Request, order_id: int, pay_id: int, next: str
     """Reopen an order marked paid by mistake — remove one cọc/thanh toán entry."""
     if r := _guard(request):
         return r
-    store.delete_order_payment(pay_id)
+    store.delete_order_payment(pay_id, order_id)
     return RedirectResponse(_safe_next(next, f"/don-hang/{order_id}"), status_code=303)
 
 
@@ -2314,7 +2353,7 @@ def ledger(request: Request, customer_id: int):
     if not c or c["type"] != "DL":
         raise HTTPException(status_code=404)
     body = views.ledger_page(c, store.ledger_for_dealer(customer_id),
-                             store.dealer_balance(customer_id))
+                             store.dealer_balance(customer_id), store.today_vn())
     return views.page(f"Sổ nợ — {c['name']}", body, active="/cong-no", back="/cong-no")
 
 
@@ -2334,7 +2373,8 @@ def debt_entry_form(request: Request, customer_id: int, loai: str = "charge",
 @app.post("/cong-no/{customer_id}/them")
 def debt_entry_add(request: Request, customer_id: int, entry_type: str = Form(...),
                    amount_vnd: str = Form(...), entry_date: str = Form(""),
-                   note: str = Form(""), order_id: int = Form(0)):
+                   note: str = Form(""), order_id: int = Form(0),
+                   method: str = Form(""), next: str = Form("")):
     if r := _guard(request):
         return r
     c = store.get_customer(customer_id)
@@ -2343,27 +2383,43 @@ def debt_entry_add(request: Request, customer_id: int, entry_type: str = Form(..
     amount = _parse_vnd(amount_vnd)
     if not amount or entry_type not in ("charge", "payment"):
         raise HTTPException(status_code=400, detail="Số tiền hoặc loại không hợp lệ")
-    store.add_debt_entry(customer_id, entry_type, amount, entry_date, note, order_id or None)
-    return RedirectResponse(f"/cong-no/{customer_id}", status_code=303)
+    store.add_debt_entry(customer_id, entry_type, amount, entry_date if _iso_date(entry_date) else "",
+                         note, order_id or None, method=method if entry_type == "payment" else "")
+    return RedirectResponse(_safe_next(next, f"/cong-no/{customer_id}"), status_code=303)
 
 
 @app.post("/cong-no/{customer_id}/thanh-toan-du")
 def debt_settle_full(request: Request, customer_id: int, next: str = Form(""),
-                     method: str = Form(""), note: str = Form("")):
+                     method: str = Form(""), note: str = Form(""), entry_date: str = Form("")):
     """One-click 'Đã thanh toán' for a đại lý — records a payment for the full
     outstanding balance (server-computed), mirroring the KH order_settle_full.
-    Captures hình thức (tiền mặt / chuyển khoản) + ghi chú from the Nợ-tab form."""
+    Captures hình thức (tiền mặt / chuyển khoản), ngày + ghi chú from the form."""
     if r := _guard(request):
         return r
     c = store.get_customer(customer_id)
     if not c or c["type"] != "DL":
         raise HTTPException(status_code=404)
-    store.settle_dealer(customer_id, method, note)
+    store.settle_dealer(customer_id, method, note, entry_date if _iso_date(entry_date) else "")
+    return RedirectResponse(_safe_next(next, f"/cong-no/{customer_id}"), status_code=303)
+
+
+@app.post("/cong-no/{customer_id}/sua/{entry_id}")
+def debt_entry_edit(request: Request, customer_id: int, entry_id: int,
+                    amount_vnd: str = Form(...), entry_date: str = Form(""),
+                    note: str = Form(""), method: str = Form(""), next: str = Form("")):
+    """Sửa một dòng sổ nợ typed wrong, scoped to this dealer like Xóa."""
+    if r := _guard(request):
+        return r
+    amount = _parse_vnd(amount_vnd)
+    if not amount or not _iso_date(entry_date):
+        raise HTTPException(status_code=400, detail="Số tiền hoặc ngày không hợp lệ")
+    if not store.update_debt_entry(entry_id, customer_id, amount, entry_date, note, method):
+        raise HTTPException(status_code=404)
     return RedirectResponse(_safe_next(next, f"/cong-no/{customer_id}"), status_code=303)
 
 
 @app.post("/cong-no/{customer_id}/xoa/{entry_id}")
-def debt_entry_delete(request: Request, customer_id: int, entry_id: int):
+def debt_entry_delete(request: Request, customer_id: int, entry_id: int, next: str = Form("")):
     """Xóa một dòng sổ nợ — remove a mis-entered charge/payment. Scoped to the
     dealer so an entry_id can't be deleted from another account's ledger."""
     if r := _guard(request):
@@ -2372,7 +2428,7 @@ def debt_entry_delete(request: Request, customer_id: int, entry_id: int):
     if not c or c["type"] != "DL":
         raise HTTPException(status_code=404)
     store.delete_debt_entry(entry_id, customer_id)
-    return RedirectResponse(f"/cong-no/{customer_id}", status_code=303)
+    return RedirectResponse(_safe_next(next, f"/cong-no/{customer_id}"), status_code=303)
 
 
 # ---- báo cáo ------------------------------------------------------------------------

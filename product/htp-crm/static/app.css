@@ -167,6 +167,66 @@ textarea{min-height:70px}
 .ledger .neg{color:var(--ok-text);font-weight:600}
 .ledger .run{text-align:right;font-weight:600}
 
+/* ---- tiền: Thanh toán on a đơn, Công nợ, sổ nợ. Còn lại is the biggest figure;
+   one Thu tiền form; every khoản a row that opens its own Sửa. ---- */
+.money-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);flex-wrap:wrap}
+.money-head>span{font-size:var(--fs-sm);font-weight:600;color:var(--ink-muted)}
+.money-head>b{font-size:var(--fs-2xl);font-weight:700;line-height:1.15;letter-spacing:-.02em;
+ font-variant-numeric:tabular-nums;color:var(--danger-text)}
+.money-head.ok>b{color:var(--ok-text)}
+.money-head.warn>b{color:var(--warn-text)}
+.money-head.none>b{color:var(--ink-faint)}
+.paybar{height:8px;background:var(--surface-sunken);border-radius:var(--r-pill);overflow:hidden;margin:10px 0 6px}
+.paybar>i{display:block;height:100%;background:var(--ok-text);border-radius:var(--r-pill)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);
+ padding:4px 0;font-size:var(--fs-sm);color:var(--ink-muted)}
+.kv>b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.kv>b.text-danger{color:var(--danger-text)}
+.kv>b.text-ok{color:var(--ok-text)}
+.kv-box{margin-top:var(--sp-3);padding-top:var(--sp-2);border-top:1px solid var(--line)}
+.pay-form{margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--line)}
+.pay-amt{display:flex;gap:var(--sp-2)}
+.pay-amt input{flex:1;min-width:0;font-size:var(--fs-lg);font-weight:600;font-variant-numeric:tabular-nums}
+.pay-amt .btn{flex:0 0 auto;min-width:84px}
+/* Thu tiền beside Zalo / Gọi on a Công nợ card; open, it takes its own full line */
+/* 28px = the side padding a .btn adds to its own flex basis: without it Zalo / Gọi
+   came out wider and "Thu tiền" broke onto two lines at 375px. */
+.row>.pay-open{flex:1 1 28px;min-width:0}
+.row>.pay-open>summary.btn{padding-left:8px;padding-right:8px}
+.row>.pay-open[open]{flex-basis:100%}
+.pay-more>summary{display:flex;align-items:center;min-height:44px;margin-top:var(--sp-1);
+ color:var(--brand);font-size:var(--fs-sm);font-weight:600}
+.pay-cap{margin-top:var(--sp-4);font-size:var(--fs-label);font-weight:600;color:var(--ink-faint);
+ text-transform:uppercase;letter-spacing:.09em}
+.pay-row{border-top:1px solid var(--line)}
+.pay-row>summary{display:flex;align-items:center;gap:var(--sp-3);min-height:56px;padding:8px 0}
+.pay-l{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--ink-muted)}
+.pay-l>b{display:block;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.pay-r{flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pay-r>b{display:block;font-weight:700;color:var(--ink)}
+.pay-r>b.pos{color:var(--danger-text)}
+.pay-r>b.neg{color:var(--ok-text)}
+.pay-r>small{display:block;font-size:var(--fs-xs);color:var(--ink-muted);margin-top:2px}
+.pay-edit{flex:0 0 auto;color:var(--brand);font-size:var(--fs-sm);font-weight:600}
+.pay-row[open]>summary .pay-edit{color:var(--ink-faint)}
+.pay-row>form{padding-bottom:var(--sp-3)}
+
+/* ---- list cards: who / what on the left, the money on one right edge ---- */
+.card-top{display:flex;align-items:flex-start;gap:var(--sp-3)}
+.card-main{display:block;flex:1;min-width:0}
+.card-money{flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums}
+.card-money>b{display:block;font-size:var(--fs-base);font-weight:700;color:var(--danger-text);white-space:nowrap}
+.card-money.big>b{font-size:var(--fs-lg)}
+.card-money.ink>b{color:var(--ink)}
+.card-money>small{display:block;font-size:var(--fs-xs);color:var(--ink-muted);margin-top:2px}
+.card-money>.chip{margin-top:4px}
+.card .sub.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin:var(--sp-1) 2px var(--sp-3)}
+.list-head h2{margin:0}
+.list-head .btn{flex:0 0 auto;min-height:44px}
+a.callout{display:block}
+a.callout b{display:block;font-size:var(--fs-base)}
+
 /* ---- bottom nav (label-only) ---- */
 .nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);display:flex;
  border-top:1px solid var(--line);z-index:10;padding-bottom:env(safe-area-inset-bottom)}

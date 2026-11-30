@@ -437,7 +437,7 @@ def baogia_thanks_page(company: dict) -> str:
 # ---------------------------------------------------------------- shared bits
 
 def contact_buttons(phone: str, zalo_phone: str = "", msg: str = "",
-                    customer_id: int = 0, zalo_user_id: str = "") -> str:
+                    customer_id: int = 0, zalo_user_id: str = "", extra: str = "") -> str:
     """Zalo / Gọi button row. ``msg`` is no longer copied to the clipboard —
     the family sends through the bot or the API instead, so a "Chép tin nhắn"
     button was one tap of dead weight on every card. It survives only as the
@@ -457,7 +457,7 @@ def contact_buttons(phone: str, zalo_phone: str = "", msg: str = "",
             f'<input type="hidden" name="text" value="{esc(msg)}">'
             f'<button class="btn zalo w-full">Gửi qua API</button></form>'
         )
-    return f'<div class="row">{zalo}{call}{api_send}</div>'
+    return f'<div class="row">{zalo}{call}{api_send}{extra}</div>'
 
 
 def maps_url(address: str) -> str:
@@ -962,20 +962,37 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
 
 # ---------------------------------------------------------------- customers
 
+_KHACH_FILTERS = (("", "Tất cả"), ("KH", "Khách lẻ"), ("DL", "Đại lý"), ("no", "Còn nợ"))
+
+
+def _khach_card_money(c: dict) -> str:
+    if c.get("con_no", 0) > 0:
+        return f'<div class="card-money"><b>{fmt_vnd(c["con_no"])}</b><small>còn nợ</small></div>'
+    return ""
+
+
 def customers_page(rows: list, q: str = "", loai: str = "", open_uncalled_count: int = 0) -> str:
     """Khách chính only (the route filters). Web leads live in Hàng đợi Leads
-    until they buy — the banner below links there."""
+    until they buy — the banner below links there. Newest activity first
+    (store.with_money); each card says what the khách bought and still owes.
+    Only a đại lý carries a chip: nine in ten khách are khách lẻ."""
+    qs = f"&q={quote_plus(q)}" if q else ""
+    pills = '<nav class="filters">' + "".join(
+        f'<a class="{"on" if loai == k else ""}" href="/khach?loai={k}{qs}">{lbl}</a>'
+        for k, lbl in _KHACH_FILTERS) + "</nav>"
     # data-n/-p/-a carry the same folded name / phone / folded address the
     # server's list_customers() matches on, so typing filters the cards in place
     # with exactly the results "Tìm" would give — no round trip per keystroke.
     items = "".join(f"""
 <div class="card" data-n="{esc(c.get("name_search") or "")}" data-p="{esc(c["phone"] or "")}" data-a="{esc(c.get("address_search") or "")}">
-  <div class="row between mt-0" style="align-items:flex-start">
-    <a href="/khach/{c["id"]}" class="grow" style="min-width:0">
-      <div class="name">{esc(c["name"])} {type_chip(c["type"])}</div>
-      <div class="sub">{esc(c["phone"] or "—")} · {SOURCE_LABELS.get(c["source"], "")}</div>
+  <div class="card-top">
+    <a href="/khach/{c["id"]}" class="card-main">
+      <div class="name">{esc(c["name"])} {type_chip("DL") if c["type"] == "DL" else ""}</div>
+      <div class="sub clip">{esc(c["phone"] or "—")}{f" · {esc(c['address'])}" if c.get("address") else ""}</div>
+      <div class="sub">{f'{c["n_don"]} đơn · {fmt_vnd(c["tong_mua"])}' if c.get("n_don") else "Chưa có đơn"}</div>
     </a>
-    <button type="button" class="kebab-btn" onclick="toggleCardMenu(event, this)">⋮</button>
+    {_khach_card_money(c)}
+    <button type="button" class="kebab-btn" onclick="toggleCardMenu(event, this)" aria-label="Thêm thao tác">⋮</button>
   </div>
   <div class="card-menu" hidden>
     <a href="/khach/{c["id"]}/sua">Sửa thông tin</a>
@@ -986,21 +1003,16 @@ def customers_page(rows: list, q: str = "", loai: str = "", open_uncalled_count:
     </form>
   </div>
 </div>""" for c in rows) or (
-        '<div class="empty">Chưa tìm thấy khách nào.</div>' if q
-        else '<div class="empty">Chưa có khách nào — bấm "Khách hàng mới" để thêm.</div>'
+        '<div class="empty">Chưa tìm thấy khách nào.</div>' if q or loai
+        else '<div class="empty">Chưa có khách nào — bấm "+ Khách mới" để thêm.</div>'
     )
     banner = ""
     if open_uncalled_count > 0:
         banner = f"""
-<div class="card mb-3" style="background:#fce8e6; border-left:4px solid #c5221f; padding:14px 18px; margin-bottom:16px;">
-  <div class="row between" style="align-items:center;">
-    <div>
-      <div style="font-weight:700; color:#c5221f; font-size:16px;">🚨 Đang có <strong>{open_uncalled_count}</strong> khách mới chờ gọi ngay!</div>
-      <div class="sub mt-1" style="color:#555;">Cam kết gọi lại trong 5 phút. Sau 15 phút chưa gọi hệ thống sẽ báo động Telegram.</div>
-    </div>
-    <a href="/leads" class="btn" style="background:#c5221f; color:#fff; font-weight:700; text-decoration:none; white-space:nowrap; padding:8px 14px;">Vào xử lý ngay &rarr;</a>
-  </div>
-</div>"""
+<a class="callout callout-danger" href="/leads">
+  <b>Đang có {open_uncalled_count} khách mới chờ gọi ngay — vào xử lý →</b>
+  Cam kết gọi lại trong 5 phút. Sau 15 phút chưa gọi hệ thống sẽ báo động Telegram.
+</a>"""
 
     return f"""
 {banner}
@@ -1008,6 +1020,9 @@ def customers_page(rows: list, q: str = "", loai: str = "", open_uncalled_count:
   <input id="khach-q" name="q" value="{esc(q)}" placeholder="Tìm tên, SĐT hoặc địa chỉ…" autocomplete="off">
   <input type="hidden" name="loai" value="{esc(loai)}"><button>Tìm</button>
 </form>
+{pills}
+<div class="list-head"><h2><span id="khach-n">{len(rows)}</span> khách · mới nhất</h2>
+  <a class="btn done" href="/khach/moi">+ Khách mới</a></div>
 <div class="cards-grid">{items}</div>
 <div class="empty" id="khach-none" hidden>Chưa tìm thấy khách nào.</div>
 <script>
@@ -1018,6 +1033,7 @@ def customers_page(rows: list, q: str = "", loai: str = "", open_uncalled_count:
   var input = document.getElementById('khach-q');
   var cards = document.querySelectorAll('.cards-grid > .card[data-n]');
   var none = document.getElementById('khach-none');
+  var count = document.getElementById('khach-n');
   if (!input) return;
   input.form.addEventListener('submit', function (e) {{ e.preventDefault(); input.blur(); }});
   function fold(s) {{
@@ -1032,6 +1048,7 @@ def customers_page(rows: list, q: str = "", loai: str = "", open_uncalled_count:
       c.hidden = !hit;
       if (hit) shown++;
     }});
+    count.textContent = shown;
     none.hidden = shown > 0 || !cards.length;
   }}
   input.addEventListener('input', filter);
@@ -1744,12 +1761,38 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
                          phone_dups: list = None,
                          copilot_draft: dict | None = None) -> str:
     qs = "".join(_customer_quote_card(c, q) for q in quotes)
+
+    def _don_chip(o: dict) -> str:
+        # Khách lẻ only: a đại lý's money is in its sổ nợ, not on each đơn.
+        if o["customer_type"] != "KH" or not o.get("value_vnd"):
+            return ""
+        if o.get("balance_vnd", 0) > 0:
+            return f'<span class="chip warn">còn {fmt_vnd(o["balance_vnd"])}</span>'
+        return '<span class="chip won">Đã thu đủ</span>'
+
     os_ = "".join(f"""
 <a href="/don-hang/{o["id"]}"><div class="card">
-  <div class="sub">{esc(PRODUCT_LABELS.get(o["product"], "").capitalize())} — {fmt_vnd(o["value_vnd"])}
-   — {_install_text(o)}
-   {f'<span class="chip warn">còn nợ {fmt_vnd(o["balance_vnd"])}</span>' if o["customer_type"] == "KH" and o.get("balance_vnd", 0) > 0 else ""}</div>
+  <div class="card-top">
+    <div class="card-main"><div class="name">Đơn #{o["id"]} · {esc(_order_products_label(o) or "Sản phẩm")}</div>
+      <div class="sub">{_install_text(o).capitalize()} {
+          stage_badge(o.get("stage") or "cho_san_xuat") if o.get("stage") != "dang_lap" else ""}</div></div>
+    <div class="card-money ink"><b>{fmt_vnd(o["value_vnd"])}</b>{_don_chip(o)}</div>
+  </div>
 </div></a>""" for o in orders)
+    # What this khách bought and still owes, in the head card: a đại lý from its sổ
+    # nợ, a khách lẻ from its đơn — the same two sources as Công nợ.
+    money = ""
+    if c["type"] == "DL" or orders:
+        tong = sum(o["value_vnd"] or 0 for o in orders)
+        if c["type"] == "DL":
+            owe, owe_lbl = balance, "Sổ nợ còn"
+        else:
+            owe, owe_lbl = sum(max(0, o.get("balance_vnd") or 0) for o in orders), "Còn nợ"
+        money = (f'<div class="kv-box"><div class="kv"><span>Đã mua</span><b>{len(orders)} đơn · {fmt_vnd(tong)}</b></div>'
+                 f'<div class="kv"><span>{owe_lbl}</span>'
+                 f'<b class="{"text-danger" if owe > 0 else "text-ok"}">{fmt_vnd(owe) if owe > 0 else "Không còn nợ"}</b></div></div>')
+    so_no_btn = (f'<a class="btn done" href="/cong-no/{c["id"]}">Sổ nợ · thu tiền</a>'
+                 if c["type"] == "DL" else "")
     rs = "".join(f"""
 <div class="card"><div class="sub">{esc(r["note"])} — {fmt_date(r["due_date"])}{
     f' {esc(r["due_time"])}' if r.get("due_time") else ""}</div>
@@ -1851,11 +1894,6 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
                       f'<div class="sub">Cùng SĐT với các khách sau — gộp lại nếu là cùng một người:</div>'
                       f'{dup_rows}</div>')
 
-    debt = ""
-    if c["type"] == "DL":
-        debt = (f'<h2>Công nợ</h2><a class="btn done w-full" href="/cong-no/{c["id"]}">'
-                f'Sổ nợ — hiện nợ {fmt_vnd(balance)}</a>')
-
     if c.get("zalo_user_id"):
         zalo_block = f"""
 <div class="card">
@@ -1888,8 +1926,9 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
   {f'<div class="sub">Email: {esc(c["email"])}</div>' if c.get("email") else ""}
   {f'<div class="sub">Đ/c: {esc(c["address"])}</div>' if c.get("address") else ""}
   {f'<div class="sub">Ghi chú: {esc(c["note"])}</div>' if c.get("note") else ""}
+  {money}
   {contact_buttons(c["phone"], c.get("zalo_phone") or "", customer_id=c["id"])}
-  <div class="row"><a class="btn done" href="/khach/{c["id"]}/sua">Sửa</a></div>
+  <div class="row"><a class="btn done" href="/khach/{c["id"]}/sua">Sửa</a>{so_no_btn}</div>
 </div>
 {copilot_block}
 <details class="card"><summary>+ Nhắc lại (hẹn gọi sau)</summary>
@@ -1900,7 +1939,6 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
   </form>
 </details>
 {rs}
-{debt}
 {f"<h2>Đơn hàng ({len(orders)})</h2>{os_}" if orders else ""}
 {f'<div class="row"><a class="btn done w-full" href="/khach/{c["id"]}/hoa-don">In hóa đơn nhiều đơn (chọn đơn)</a></div>' if len(orders) > 1 else ""}
 {f"<h2>Báo giá ({len(quotes)})</h2>{qs}" if quotes else ""}
@@ -2835,12 +2873,14 @@ def orders_page(active: list, completed: list, today: str, loai: str = "",
                 badges += ' <span class="chip sent">Hết BH</span>'
             elif o["expiry_date"] <= _add_days(today, 30):
                 badges += ' <span class="chip warn">Sắp hết BH</span>'
-        bal = o.get("balance_vnd", 0) if o.get("customer_type") == "KH" else 0
+        dl = o.get("in_so_no")  # a đại lý đơn in its sổ nợ (store.with_dl_share)
+        tracked = o.get("customer_type") == "KH" or dl
+        bal = o.get("balance_vnd", 0) if tracked else 0
         if bal > 0:
             badges += f' <span class="chip warn">còn nợ {fmt_vnd(bal)}</span>'
-        elif o.get("customer_type") == "KH" and (o.get("value_vnd") or 0) > 0:
-            # Paper book marks paid in red/green — no chip for DL (money lives
-            # in /cong-no) or unpriced orders (nothing to have collected).
+        elif tracked and (o.get("value_vnd") or 0) > 0:
+            # Paper book marks paid in red/green — no chip for unpriced orders
+            # (nothing to have collected) or a đại lý đơn outside its sổ nợ.
             badges += ' <span class="chip won">Đã thu đủ</span>'
         inst = _install_text(o)
         cls = " dim" if dim else ""
@@ -2859,7 +2899,24 @@ def orders_page(active: list, completed: list, today: str, loai: str = "",
     <input type="hidden" name="next" value="{next_url}">
     <button class="btn {btn_cls} w-full">{lbl}</button></form>
 </div>"""
-        if bal > 0:
+        if bal > 0 and dl:
+            # A đại lý pays into its sổ nợ, which clears its oldest đơn first: the
+            # whole list reloads, since another card of the same đại lý may change.
+            # No "Đã thanh toán" here — the only settle for a đại lý is the whole sổ.
+            actions += f"""
+<div class="row mt-2">
+  <details class="grow"><summary class="btn done w-full">Điều chỉnh</summary>
+    <form method="post" action="/cong-no/{o["customer_id"]}/them" class="mt-2">
+      <input type="hidden" name="next" value="{next_url}">
+      <input type="hidden" name="entry_type" value="payment">
+      <input type="hidden" name="order_id" value="{o["id"]}">
+      <input name="amount_vnd" required inputmode="numeric" oninput="fmtMoney(this)" placeholder="Số tiền đại lý trả">
+      <div class="sub mt-1">Ghi vào sổ nợ đại lý, trừ đơn cũ trước.</div>
+      <button class="btn big mt-2">Ghi thanh toán</button>
+    </form>
+  </details>
+</div>"""
+        elif bal > 0:
             actions += f"""
 <div class="row mt-2">
   <details class="grow"><summary class="btn done w-full">Điều chỉnh</summary>
@@ -3003,8 +3060,84 @@ def _make_checklist(o: dict, items: list) -> str:
             'trong nhóm Zalo cũng tick ở đây. Bấm lại để bỏ tick.</div></div>')
 
 
+def _order_money(o: dict, payments: list, today: str, so_no: dict | None, bot_le: list) -> str:
+    """Thanh toán on a đơn: còn lại first and biggest, a bar of how much is in, the
+    Thu tiền form open while money is owed, then every khoản đã thu, each opening
+    its own Sửa. A khách lẻ pays into the đơn (order_payments). A đại lý pays into
+    its sổ nợ; this đơn's đã trả is its share the way the biên nhận prints it
+    (store.doc_paid: what the sổ still owes sits on the newest đơn first). A đại lý
+    đơn no sổ nợ line names yet (chốt while the khách was KH, a việc's Tính tiền)
+    first goes into the sổ, so the money it takes shows in báo cáo and Thu Chi."""
+    oid, value = o["id"], o["value_vnd"] or 0
+    me = f"/don-hang/{oid}"
+    dl = so_no is not None
+    in_so = dl and bool(so_no["lines"])
+    paid = so_no["paid"] if dl else (o.get("paid_vnd") or 0)
+    bal = value - paid
+    if value <= 0:
+        head = ('<div class="money-head none"><span>Còn lại</span><b>—</b></div>'
+                '<div class="sub">Đơn chưa có giá — thêm hạng mục để tính tiền.</div>')
+    elif bal < 0:
+        head = f'<div class="money-head warn"><span>Thu dư</span><b>{fmt_vnd(-bal)}</b></div>'
+    else:
+        head = (f'<div class="money-head{"" if bal else " ok"}"><span>Còn lại</span>'
+                f'<b>{fmt_vnd(bal)}</b></div>')
+    if value > 0:
+        pct = max(0, min(100, round(paid * 100 / value)))
+        head += f'<div class="paybar" role="img" aria-label="Đã thu {pct}%"><i style="width:{pct}%"></i></div>'
+    vat = ("gồm VAT" if o.get("apply_vat", 1) else "không VAT") + (", đã làm tròn" if o.get("lam_tron") else "")
+    kv = (f'<div class="kv"><span>Giá trị đơn ({vat})</span><b>{fmt_vnd(value)}</b></div>'
+          f'<div class="kv"><span>{"Đã trả cho đơn này" if in_so else "Đã thu"}</span><b>{fmt_vnd(paid)}</b></div>')
+
+    if in_so:
+        cid, owed = o["customer_id"], so_no["balance"]
+        kv += (f'<div class="kv"><span>Cả sổ nợ đại lý còn</span>'
+               f'<b class="{"text-danger" if owed > 0 else "text-ok"}">{fmt_vnd(owed)}</b></div>')
+        form = _thu_tien_form(
+            f"d{cid}", f"/cong-no/{cid}/them", f"/cong-no/{cid}/thanh-toan-du", owed, me, today,
+            date_name="entry_date", full_label="Trả hết sổ nợ",
+            hidden=('<input type="hidden" name="entry_type" value="payment">'
+                    f'<input type="hidden" name="order_id" value="{oid}">'),
+            hint='<div class="sub mt-2">Tiền đại lý trả ghi vào sổ nợ, trừ đơn cũ trước.</div>')
+        open_ = owed > 0
+        history = ('<div class="pay-cap">Sổ nợ của đơn này</div>'
+                   + "".join(_so_no_row(cid, e, me, running=False) for e in so_no["lines"])
+                   + f'<div class="row"><a class="btn done w-full" href="/cong-no/{cid}">Xem cả sổ nợ</a></div>')
+    elif dl:
+        form = (f'<div class="callout">Đơn này chưa ghi vào sổ nợ của đại lý. Ghi vào sổ rồi mới thu tiền.</div>'
+                f'<form method="post" action="/cong-no/{o["customer_id"]}/them">'
+                f'<input type="hidden" name="next" value="{me}">'
+                '<input type="hidden" name="entry_type" value="charge">'
+                f'<input type="hidden" name="amount_vnd" value="{bal}">'
+                f'<input type="hidden" name="order_id" value="{oid}">'
+                f'<input type="hidden" name="note" value="Đơn hàng #{oid}">'
+                f'<button class="btn copy w-full">Ghi vào sổ nợ {fmt_vnd(bal)}</button></form>'
+                if bal > 0 else "")
+        open_ = True
+        history = ""
+    else:
+        hint = ('<div class="sub mt-2">Bớt lẻ: khách trả '
+                + " hoặc ".join(fmt_vnd(a) for a in reversed(bot_le))
+                + " cũng tính là đã thu đủ.</div>") if bot_le else ""
+        form = _thu_tien_form(f"o{oid}", f"{me}/thanh-toan", f"{me}/thu-du", bal, me, today,
+                              kinds=True, hint=hint)
+        open_ = bal > 0
+        history = ""
+    if not in_so and payments:
+        history = (f'<div class="pay-cap">Đã thu · {len(payments)} lần</div>'
+                   + "".join(_payment_row(oid, p) for p in payments))
+    if not open_:
+        form = f'<details class="pay-more"><summary>+ Ghi thêm tiền</summary>{form}</details>'
+    return f"""
+<div id="thanh-toan">
+<h2>{"Thanh toán · sổ nợ đại lý" if dl else "Thanh toán"}</h2>
+<div class="card">{head}{kv}{form}{history}</div>
+</div>"""
+
+
 def order_detail_page(o: dict, calls: list, today: str,
-                      items: list = None, payments: list = None) -> str:
+                      items: list = None, payments: list = None,
+                      so_no: dict | None = None, bot_le: list = None) -> str:
     label = PRODUCT_LABELS.get(o["product"], "sản phẩm")
     items = items or []
     payments = payments or []
@@ -3131,53 +3264,7 @@ def order_detail_page(o: dict, calls: list, today: str,
             flags.append(_post_btn(f'/don-hang/{o["id"]}/da-xin-danh-gia', "Đã xin đánh giá",
                                    next_url=f'/don-hang/{o["id"]}'))
 
-    debt_link = ""
-    if o["customer_type"] == "DL":
-        debt_link = (f'<a class="btn done" href="/cong-no/{o["customer_id"]}/them?loai=charge'
-                     f'&don={o["id"]}&tien={o["value_vnd"] or ""}">Ghi nợ đơn này</a>')
-
-    # ── Thanh toán / còn nợ (KH only) ─────────────────────────────────────
-    # Retail jobs track cọc + thanh toán here; dealers (ĐL) use công nợ (above).
-    payment_block = ""
-    if o["customer_type"] == "KH":
-        paid, bal = o.get("paid_vnd", 0), o.get("balance_vnd", 0)
-        kind_lbl = {"coc": "Cọc", "thanh_toan": "Thanh toán"}
-        pay_rows = "".join(
-            '<div class="sub between">'
-            f'<span>{fmt_date(p["pay_date"])} · {kind_lbl.get(p["kind"], p["kind"])}'
-            f'{" · " + esc(p["method"]) if p.get("method") else ""}</span>'
-            '<span style="display:flex;align-items:center;gap:8px">'
-            f'<b class="amt">{fmt_vnd(p["amount_vnd"])}</b>'
-            f'<form method="post" action="/don-hang/{o["id"]}/thanh-toan/{p["id"]}/xoa" '
-            "onsubmit=\"return confirm('Xóa khoản này? Đơn sẽ trở lại còn nợ.')\">"
-            f'<input type="hidden" name="next" value="/don-hang/{o["id"]}">'
-            '<button title="Xóa khoản thanh toán" '
-            'style="background:none;border:none;color:var(--danger-text);cursor:pointer;font-size:13px;padding:0">Xóa</button>'
-            "</form></span></div>"
-            for p in payments
-        ) or '<div class="sub">Chưa có thanh toán nào.</div>'
-        payment_block = f"""
-<h2>Thanh toán</h2>
-<div class="card">
-  <div class="sub between"><span>Giá trị đơn ({"gồm VAT" if o.get("apply_vat", 1) else "không VAT"})</span><b class="amt">{fmt_vnd(o["value_vnd"])}</b></div>
-  <div class="sub between"><span>Đã thu</span><b class="amt">{fmt_vnd(paid)}</b></div>
-  <div class="total between mt-2">
-    <span>Còn lại</span><span class="amt">{fmt_vnd(bal)}</span></div>
-  <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">{pay_rows}</div>
-</div>
-<details class="card"><summary>+ Ghi thanh toán</summary>
-<form method="post" action="/don-hang/{o["id"]}/thanh-toan" class="mt-2">
-  <div class="row">
-    <div class="grow"><label class="mt-0">Loại</label>
-      <select name="kind"><option value="thanh_toan">Thanh toán</option><option value="coc">Cọc</option></select></div>
-    <div class="grow"><label class="mt-0">Hình thức</label>
-      <select name="method"><option value="Tiền mặt">Tiền mặt</option><option value="Chuyển khoản">Chuyển khoản</option><option value="ZaloPay">ZaloPay</option></select></div>
-  </div>
-  <label>Số tiền (VND)</label>
-  <input name="amount_vnd" required inputmode="numeric" oninput="fmtMoney(this)" placeholder="VD: 5.000.000">
-  <label>Ngày</label><input type="date" name="pay_date" value="{today}">
-  <button class="btn big mt-3">+ Ghi thanh toán</button>
-</form></details>"""
+    payment_block = _order_money(o, payments, today, so_no, bot_le or [])
 
     lam_tron_block = (
         '<details class="card"><summary>Làm tròn tổng tiền</summary>'
@@ -3204,7 +3291,7 @@ def order_detail_page(o: dict, calls: list, today: str,
   {contact_buttons(o["phone"], o["zalo_phone"])}
   {f'<div class="row">{maps_button(o["address"])}</div>' if o.get("address") else ""}
   <div class="row"><a class="btn done" href="/khach/{o["customer_id"]}">Xem khách</a>
-    <a class="btn done" href="/khach/{o["customer_id"]}/sua?next=/don-hang/{o["id"]}">Sửa thông tin khách</a>{debt_link}</div>
+    <a class="btn done" href="/khach/{o["customer_id"]}/sua?next=/don-hang/{o["id"]}">Sửa thông tin khách</a></div>
 </div>
 </div>
 <aside class="split-side">
@@ -3791,80 +3878,203 @@ def hop_dong_form_page(action: str, back_url: str, customer: dict, *, so: str,
 
 # ---------------------------------------------------------------- công nợ
 
-def _settle_form(action: str, next_url: str) -> str:
-    """The Nợ-tab 'Đã thanh toán' control: a disclosure that opens a small form
-    for hình thức (tiền mặt / chuyển khoản) + ghi chú before recording the
-    full-balance payment. Posts to the same settle endpoint as the old button."""
+_METHODS = ("Tiền mặt", "Chuyển khoản")
+_KIND_OPTS = (("thanh_toan", "Thanh toán"), ("coc", "Cọc"))
+_KIND_LBL = dict(_KIND_OPTS)
+
+
+def _seg(name: str, options, checked: str) -> str:
+    """A 48px segmented choice. ``options`` = (value, label) pairs."""
+    return '<div class="seg">' + "".join(
+        f'<label><input type="radio" name="{name}" value="{esc(v)}"{" checked" if v == checked else ""}>'
+        f'<span>{esc(lbl)}</span></label>' for v, lbl in options) + "</div>"
+
+
+def _method_seg(current) -> str:
+    # A khoản typed as e.g. "ZaloPay" on the old form keeps its own choice.
+    opts = _METHODS + ((current,) if current and current not in _METHODS else ())
+    return _seg("method", [(m, m) for m in opts], current or "")
+
+
+def _money_input(uid: str, value: int = 0) -> str:
+    val = fmt_vnd(value)[:-1] if value else ""
+    return (f'<input id="tien-{uid}" name="amount_vnd" required inputmode="numeric" autocomplete="off" '
+            f'oninput="fmtMoney(this)" value="{val}" placeholder="VD: 2.000.000">')
+
+
+def _thu_tien_form(uid: str, action: str, full_action: str, balance: int, next_url: str,
+                   today: str, *, date_name: str = "pay_date", hidden: str = "",
+                   kinds: bool = False, full_label: str = "Đã thu đủ", hint: str = "") -> str:
+    """Thu tiền — what a khách hands over, typed or all of it, in one form. "Lưu" is
+    the form's first button, so Enter on a phone keyboard records the typed amount;
+    the green button posts to the settle route instead (formaction), which counts
+    the balance on the server — a page left open while Sổ Thu Chi took the same
+    money can't take it twice. A đại lý's form posts into its sổ nợ."""
+    full = (f'<button class="btn call w-full mt-2" formaction="{esc(full_action)}" formnovalidate '
+            f'onclick="return confirm(\'{full_label} {fmt_vnd(balance)}?\')">'
+            f'{full_label} {fmt_vnd(balance)}</button>') if balance > 0 and full_action else ""
+    kind = '<label>Loại</label>' + _seg("kind", _KIND_OPTS, "thanh_toan") if kinds else ""
     return f"""
-<details class="mt-2">
-  <summary class="btn done w-full">Đã thanh toán</summary>
-  <form method="post" action="{action}" class="mt-2">
+<form method="post" action="{esc(action)}" class="pay-form">
+  <input type="hidden" name="next" value="{esc(next_url)}">{hidden}
+  {_seg("method", [(m, m) for m in _METHODS], _METHODS[0])}
+  <label for="tien-{uid}">Số tiền khách trả</label>
+  <div class="pay-amt">{_money_input(uid)}<button class="btn copy">Lưu</button></div>
+  {full}{hint}
+  <details class="pay-more"><summary>+ Ngày khác, ghi chú</summary>
+    <label for="ngay-{uid}" class="mt-0">Ngày trả</label>
+    <input id="ngay-{uid}" type="date" name="{date_name}" value="{today}">
+    {kind}
+    <label for="note-{uid}">Ghi chú</label>
+    <input id="note-{uid}" name="note" placeholder="VD: chuyển khoản Vietcombank">
+  </details>
+</form>"""
+
+
+def _payment_row(o_id: int, p: dict) -> str:
+    """One khoản đã thu on a đơn: the row opens its own Sửa, Xóa inside it."""
+    uid = f"p{p['id']}"
+    what = " · ".join(x for x in (_KIND_LBL.get(p["kind"], p["kind"]), p.get("method"),
+                                  p.get("note")) if x)
+    return f"""
+<details class="pay-row">
+  <summary><span class="pay-l"><b>{fmt_date(p["pay_date"])}</b>{esc(what)}</span>
+    <span class="pay-r"><b>{fmt_vnd(p["amount_vnd"])}</b></span><span class="pay-edit">Sửa</span></summary>
+  <form method="post" action="/don-hang/{o_id}/thanh-toan/{p["id"]}/sua">
+    <label for="tien-{uid}" class="mt-0">Số tiền</label>{_money_input(uid, p["amount_vnd"])}
+    <label for="ngay-{uid}">Ngày trả</label>
+    <input id="ngay-{uid}" type="date" name="pay_date" required value="{esc(p["pay_date"])}">
+    <label>Loại</label>{_seg("kind", _KIND_OPTS, p["kind"])}
+    <label>Hình thức</label>{_method_seg(p.get("method"))}
+    <label for="note-{uid}">Ghi chú</label>
+    <input id="note-{uid}" name="note" value="{esc(p.get("note") or "")}">
+    <button class="btn big mt-3">Lưu thay đổi</button>
+  </form>
+  <form method="post" action="/don-hang/{o_id}/thanh-toan/{p["id"]}/xoa"
+    onsubmit="return confirm('Xóa khoản {fmt_vnd(p["amount_vnd"])} ngày {fmt_date(p["pay_date"])}? Đơn sẽ trở lại còn nợ.')">
+    <input type="hidden" name="next" value="/don-hang/{o_id}">
+    <button class="btn danger w-full">Xóa khoản này</button>
+  </form>
+</details>"""
+
+
+def _so_no_row(c_id: int, e: dict, next_url: str, running: bool = True) -> str:
+    """One sổ nợ line: + ghi nợ in red, − trả in green, what the sổ still owes after
+    it; the row opens its own Sửa (số tiền, ngày, nội dung), Xóa inside it."""
+    uid = f"e{e['id']}"
+    pay = e["entry_type"] == "payment"
+    what = e.get("note") or ("Trả tiền" if pay else "Ghi nợ")
+    if e.get("order_id") and f"#{e['order_id']}" not in what:
+        what += f" · đơn #{e['order_id']}"
+    if pay and e.get("method"):
+        what += f" · {e['method']}"
+    run = f'<small>còn {fmt_vnd(e["running"])}</small>' if running else ""
+    return f"""
+<details class="pay-row">
+  <summary><span class="pay-l"><b>{fmt_date(e["entry_date"])}</b>{esc(what)}</span>
+    <span class="pay-r"><b class="{"neg" if pay else "pos"}">{"−" if pay else "+"}{fmt_vnd(e["amount_vnd"])}</b>{run}</span>
+    <span class="pay-edit">Sửa</span></summary>
+  <form method="post" action="/cong-no/{c_id}/sua/{e["id"]}">
     <input type="hidden" name="next" value="{esc(next_url)}">
-    <label class="mt-0">Hình thức thanh toán</label>
-    <div class="seg">
-      <label><input type="radio" name="method" value="Tiền mặt" checked><span>Tiền mặt</span></label>
-      <label><input type="radio" name="method" value="Chuyển khoản"><span>Chuyển khoản</span></label>
-    </div>
-    <label>Ghi chú</label>
-    <input name="note" placeholder="Tùy chọn — VD: thu đủ tại xưởng">
-    <button class="btn call w-full mt-3">Xác nhận đã thu đủ</button>
+    <label for="tien-{uid}" class="mt-0">{"Số tiền trả" if pay else "Số tiền ghi nợ"}</label>{_money_input(uid, e["amount_vnd"])}
+    <label for="ngay-{uid}">Ngày</label>
+    <input id="ngay-{uid}" type="date" name="entry_date" required value="{esc(e["entry_date"])}">
+    {f'<label>Hình thức</label>{_method_seg(e.get("method"))}' if pay else ""}
+    <label for="note-{uid}">Nội dung</label>
+    <input id="note-{uid}" name="note" value="{esc(e.get("note") or "")}">
+    <button class="btn big mt-3">Lưu thay đổi</button>
+  </form>
+  <form method="post" action="/cong-no/{c_id}/xoa/{e["id"]}"
+    onsubmit="return confirm('Xóa dòng này khỏi sổ nợ? Không thể hoàn tác.')">
+    <input type="hidden" name="next" value="{esc(next_url)}">
+    <button class="btn danger w-full">Xóa dòng này</button>
   </form>
 </details>"""
 
 
 def debts_page(dealer_rows: list, customer_rows: list, loc: str, today: str,
                settlements: list = None, day: str = "") -> str:
-    """Công nợ tab. ``loc`` filters the view: 'tat-ca' (both), 'kh' (retail
-    khách lẻ — orders still owing, from order_payments), 'dl' (đại lý ledger) or
-    'da-thu' (Đã thu — the record of settled money, grouped by day). Dealers link
-    to their sổ nợ; each unpaid KH order gets a Đã thanh toán button that settles
-    the full remaining balance."""
-    seg = "".join(
-        f'<a class="btn {"call" if loc == key else "done"}" href="/cong-no?loc={key}">{lbl}</a>'
-        for key, lbl in (("tat-ca", "Tất cả"), ("kh", "Khách hàng"),
-                         ("dl", "Đại lý"), ("da-thu", "Đã thu"))
-    )
-    out = [f'<div class="row mb-3">{seg}</div>']
+    """Công nợ tab — who still owes, how much, who to chase first. ``loc``: 'tat-ca'
+    (both), 'kh' (khách lẻ đơn still owing, from order_payments), 'dl' (đại lý sổ
+    nợ) or 'da-thu' (Đã thu — the money that came in, grouped by day). The view's
+    total leads; each card puts its amount on the right edge with how long it has
+    waited, Zalo / Gọi to chase, and Thu tiền for all of it or part."""
+    tabs = (("tat-ca", "Tất cả"), ("kh", "Khách lẻ"), ("dl", "Đại lý"), ("da-thu", "Đã thu"))
+    out = ['<nav class="filters">' + "".join(
+        f'<a class="{"on" if loc == k else ""}" href="/cong-no?loc={k}">{lbl}</a>'
+        for k, lbl in tabs) + "</nav>"]
 
     if loc == "da-thu":
         out.append(_settlements_block(settlements or [], day, today))
         return "".join(out)
 
-    if loc in ("tat-ca", "dl"):
-        if loc == "tat-ca":
-            out.append("<h2>Đại lý (sổ nợ)</h2>")
-        cards = []
-        for d in dealer_rows:
-            days = _days_since(d["last_payment"] or d["first_charge"], today)
-            style = ' style="border-left:3px solid var(--danger-text)"' if days >= 30 else ""
-            last = f"trả lần cuối {fmt_date(d['last_payment'])}" if d["last_payment"] else "chưa trả lần nào"
-            cards.append(f"""
-<div class="card"{style}>
-  <a href="/cong-no/{d["id"]}">
-    <div class="name">{esc(d["name"])} <span class="chip warn">{fmt_vnd(d["balance"])}</span> {type_chip("DL")}</div>
-    <div class="sub">{last} ({days} ngày)</div>
-  </a>
-  {_settle_form(f'/cong-no/{d["id"]}/thanh-toan-du', f'/cong-no?loc={loc}')}
-</div>""")
-        out.append("".join(cards) or '<div class="empty">Không có đại lý nào đang nợ.</div>')
-
-    if loc in ("tat-ca", "kh"):
-        if loc == "tat-ca":
-            out.append("<h2>Khách lẻ (đơn chưa thu đủ)</h2>")
-        cards = []
-        for o in customer_rows:
-            when = f"lắp/giao {fmt_date(o['install_date'])}" if o["install_date"] else "chưa lắp/giao"
-            cards.append(f"""
+    next_url = f"/cong-no?loc={loc}"
+    dealer_rows = dealer_rows if loc in ("tat-ca", "dl") else []
+    customer_rows = customer_rows if loc in ("tat-ca", "kh") else []
+    dl_total = sum(d["balance"] for d in dealer_rows)
+    kh_total = sum(o["balance_vnd"] for o in customer_rows)
+    dl_since = {d["id"]: d["last_payment"] or d["first_charge"] for d in dealer_rows}
+    late = (sum(_days_since(s, today) >= 30 for s in dl_since.values())
+            + sum(bool(o["install_date"]) and o["install_date"] <= today
+                  and _days_since(o["install_date"], today) >= 30 for o in customer_rows))
+    parts = (([f"{len(dealer_rows)} đại lý"] if dealer_rows else [])
+             + ([f"{len(customer_rows)} đơn khách lẻ"] if customer_rows else [])
+             + ([f"{late} khoản quá 30 ngày"] if late else [])) or ["Không ai còn nợ."]
+    label = {"kh": "Khách lẻ còn nợ", "dl": "Đại lý còn nợ"}.get(loc, "Tổng còn nợ")
+    out.append(f"""
 <div class="card">
-  <a href="/don-hang/{o["id"]}">
-    <div class="name">{esc(o["customer_name"])} <span class="chip warn">{fmt_vnd(o["balance_vnd"])}</span> {type_chip("KH")}</div>
-    <div class="sub">Đơn #{o["id"]} · {when}</div>
-  </a>
-  {_settle_form(f'/don-hang/{o["id"]}/thu-du', f'/cong-no?loc={loc}')}
+  <div class="money-head{"" if dl_total + kh_total else " ok"}"><span>{label}</span><b>{fmt_vnd(dl_total + kh_total)}</b></div>
+  <div class="sub">{" · ".join(parts)}</div>
 </div>""")
-        out.append("".join(cards) or '<div class="empty">Không có khách lẻ nào còn nợ.</div>')
 
+    def _thu(form: str) -> str:
+        # Opens under Zalo / Gọi at full width (.pay-open[open]).
+        return f'<details class="pay-open"><summary class="btn done w-full">Thu tiền</summary>{form}</details>'
+
+    def _section(title: str, total: int, cards: list) -> None:
+        # Tất cả shows a group only when someone in it owes; the section's own tab
+        # says so when nobody does (the header card already reads 0đ).
+        if loc == "tat-ca" and cards:
+            out.append(f"<h2>{title} · {fmt_vnd(total)}</h2>")
+        if cards:
+            out.append(f'<div class="cards-grid">{"".join(cards)}</div>')
+
+    _section("Đại lý", dl_total, [f"""
+<div class="card">
+  <a href="/cong-no/{d["id"]}" class="card-top">
+    <div class="card-main"><div class="name">{esc(d["name"])}</div>
+      <div class="sub">{f"Trả lần cuối {fmt_date(d['last_payment'])}" if d["last_payment"] else "Chưa trả lần nào"}</div></div>
+    <div class="card-money big"><b>{fmt_vnd(d["balance"])}</b>{_age_chip(dl_since[d["id"]], today)}</div>
+  </a>
+  {contact_buttons(d["phone"], d["zalo_phone"] or "", customer_id=d["id"], extra=_thu(_thu_tien_form(
+      f'd{d["id"]}', f'/cong-no/{d["id"]}/them', f'/cong-no/{d["id"]}/thanh-toan-du', d["balance"],
+      next_url, today, date_name="entry_date",
+      hidden='<input type="hidden" name="entry_type" value="payment">')))}
+</div>""" for d in dealer_rows])
+
+    _section("Khách lẻ", kh_total, [f"""
+<div class="card">
+  <a href="/don-hang/{o["id"]}" class="card-top">
+    <div class="card-main"><div class="name">{esc(o["customer_name"])}</div>
+      <div class="sub">Đơn #{o["id"]} · {esc(_order_products_label(o) or "Sản phẩm")} · {_install_text(o)}</div>
+      <div class="sub">Tổng {fmt_vnd(o["value_vnd"])}{f" · đã thu {fmt_vnd(o['paid_vnd'])}" if o.get("paid_vnd") else ""}</div></div>
+    <div class="card-money big"><b>{fmt_vnd(o["balance_vnd"])}</b>{
+        _age_chip(o["install_date"], today) if o["install_date"] and o["install_date"] <= today else ""}</div>
+  </a>
+  {contact_buttons(o["phone"], o["zalo_phone"] or "", customer_id=o["customer_id"], extra=_thu(_thu_tien_form(
+      f'o{o["id"]}', f'/don-hang/{o["id"]}/thanh-toan', f'/don-hang/{o["id"]}/thu-du',
+      o["balance_vnd"], next_url, today)))}
+</div>""" for o in customer_rows])
+
+    if not dealer_rows and not customer_rows and loc != "tat-ca":
+        out.append(f'<div class="empty">Không có {"đại lý" if loc == "dl" else "khách lẻ"} nào còn nợ.</div>')
     return "".join(out)
+
+
+def _age_chip(since: str, today: str) -> str:
+    """How long this money has waited — red from 30 ngày, the old card's red edge."""
+    n = _days_since(since, today)
+    return f'<span class="chip {"warn" if n >= 30 else "sent"}">{n} ngày</span>'
 
 
 def _settlement_card(r: dict) -> str:
@@ -3919,37 +4129,28 @@ def _days_since(d: str, today: str) -> int:
     return (datetime.strptime(today, "%Y-%m-%d") - datetime.strptime(d, "%Y-%m-%d")).days
 
 
-def ledger_page(c: dict, entries: list, balance: int) -> str:
-    rows = "".join(f"""
-<tr><td>{fmt_date(e["entry_date"])}</td><td>{esc(e["note"] or ("Đơn #" + str(e["order_id"]) if e["order_id"] else ""))}</td>
-<td class="{"pos" if e["entry_type"] == "charge" else "neg"}">
-{"+" if e["entry_type"] == "charge" else "−"}{fmt_vnd(e["amount_vnd"])}</td>
-<td class="run">{fmt_vnd(e["running"])}</td>
-<td><form method="post" action="/cong-no/{c["id"]}/xoa/{e["id"]}" style="display:inline"
-  onsubmit="return confirm('Xóa dòng này khỏi sổ nợ? Không thể hoàn tác.')">
-  <button class="btn danger" style="padding:2px 8px">Xóa</button></form></td></tr>""" for e in entries)
-    msg = render("debt_reminder", ten=c["name"], so_tien=fmt_vnd(balance)) if balance > 0 else ""
-    settle = (f"""
-<form method="post" action="/cong-no/{c["id"]}/thanh-toan-du" class="mb-3"
-  onsubmit="return confirm('{esc(c["name"])} đã trả đủ {fmt_vnd(balance)}? Sổ nợ sẽ về 0.')">
-  <button class="btn done w-full">Đã thanh toán đủ</button>
-</form>""" if balance > 0 else "")
+def ledger_page(c: dict, entries: list, balance: int, today: str = "") -> str:
+    """Sổ nợ of one đại lý: còn nợ first and biggest, Thu tiền right under it, then
+    every line newest first — on a phone the latest is what gets checked, and the
+    old 5-column table slid sideways. "còn …" beside a line is what the sổ owed
+    after it, as on the paper sổ. Each line opens its own Sửa, Xóa inside."""
+    me = f"/cong-no/{c['id']}"
+    pay = _thu_tien_form(f"d{c['id']}", f"{me}/them", f"{me}/thanh-toan-du", balance, me, today,
+                         date_name="entry_date",
+                         hidden='<input type="hidden" name="entry_type" value="payment">')
+    if balance <= 0:
+        pay = f'<details class="pay-more"><summary>+ Ghi tiền đại lý trả</summary>{pay}</details>'
+    rows = "".join(_so_no_row(c["id"], e, me) for e in reversed(entries))
     return f"""
-<div class="total">Hiện nợ: {fmt_vnd(balance)}</div>
 <div class="card">
-  <div class="name">{esc(c["name"])}</div>
-  <div class="sub">{esc(c["phone"] or "")}</div>
-  {contact_buttons(c["phone"], c.get("zalo_phone") or "", msg)}
+  <div class="money-head{"" if balance > 0 else " ok"}"><span>Còn nợ</span><b>{fmt_vnd(balance)}</b></div>
+  <div class="sub">{esc(c["name"])}{f" · {esc(c['phone'])}" if c.get("phone") else ""}</div>
+  {contact_buttons(c["phone"], c.get("zalo_phone") or "", customer_id=c["id"])}
+  {pay}
 </div>
-<div class="row mb-3">
-  <a class="btn danger" href="/cong-no/{c["id"]}/them?loai=charge">+ Ghi nợ</a>
-  <a class="btn call" href="/cong-no/{c["id"]}/them?loai=payment">+ Thanh toán</a>
-</div>
-{settle}
-<div class="card scroll-x">
-<table class="ledger"><tr><th>Ngày</th><th>Nội dung</th><th>Số tiền</th><th style="text-align:right">Còn nợ</th><th></th></tr>
-{rows or '<tr><td colspan="5">Chưa có ghi chép nào.</td></tr>'}</table>
-</div>"""
+<div class="row"><a class="btn danger" href="{me}/them?loai=charge">+ Ghi nợ</a></div>
+<h2>Sổ nợ · {len(entries)} dòng, mới nhất trên cùng</h2>
+<div class="card">{rows or '<div class="empty">Chưa có ghi chép nào.</div>'}</div>"""
 
 
 def debt_entry_form_page(c: dict, loai: str, today: str, order_id: str = "", tien: str = "") -> str:
