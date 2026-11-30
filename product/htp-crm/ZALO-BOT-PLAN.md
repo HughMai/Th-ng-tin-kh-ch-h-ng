@@ -42,6 +42,10 @@ untouched.
 - **Bot account is a burner** (separate SIM), warmed up by human use before bot
   use. Never open Zalo Web/PC with it elsewhere — zca-js allows ONE web
   listener per account; opening Zalo Web kills the listener (README warning).
+  **Amended 30/11/2026 (Hughie):** the group side runs on Hughie's own Zalo
+  (`htp-crm-bot`, `BOT_ROLE=group`); every message to a stranger stays on the
+  burner (`htp-crm-bot-dm`, `BOT_ROLE=dm`), so a ban for that never reaches his
+  account. The Zalo Web rule now applies to Hughie's own account too.
 - **Command grammar is exactly two commands:** `xong <N>` (N from the last sent
   list) and `viec` (reply with a fresh numbered list). No free-text parsing.
   Malformed `xong ...` gets a help reply; all other chatter is silently

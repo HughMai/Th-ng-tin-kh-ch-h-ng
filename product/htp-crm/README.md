@@ -15,6 +15,7 @@ Home screen is **Hôm nay** — the morning to-do list, computed at read time
 
 | Section | Rule |
 |---|---|
+| 🛠️ Việc đã hẹn | Jobs booked with **+ Thêm việc** on Hôm nay (tên, SĐT, địa chỉ, việc — sửa cửa / kiểm tra remote / sửa motor — ngày + giờ). Every open việc by ngày then giờ (Quá hẹn / Hôm nay / Ngày mai / thứ + ngày); only today's and overdue count as today's work. Stored as a `reminders` row with `due_time` and its own `dia_chi`. **Sửa · Tính tiền** opens `/viec/{id}`: edit ngày / giờ / địa chỉ / việc (tên / SĐT via the khách form), and Tính tiền makes the việc's own đơn hàng (đã giao, off Tiến độ and the Zalo group) for the remote / motor / phụ kiện / công lines and thanh toán. Xong closes it |
 | 📨 Cần nhắc báo giá | Quote sent 2+ days ago with no contact; re-surfaces every 3 days after a nudge until Chốt/Mất. 5+ days old → "Lần 2" stronger template |
 | ⏰ Nhắc hôm nay | Manual reminders ("gọi lại sau Tết") due today |
 | ⭐ Xin đánh giá | KH order at stage **đã lắp đặt/đã giao** and installed within 14 days → ask for a Google review. The stage gate matters: an install date alone is only a plan, so a job still in the xưởng never queues a review ask |
@@ -160,6 +161,53 @@ Reload Caddy with `docker exec caddy caddy reload --config
 /etc/caddy/Caddyfile` (a plain `docker compose up -d` does NOT reload it — the
 Caddyfile is bind-mounted so compose sees no config change), then
 `curl https://crm.hungthanhphat.vn/health`.
+
+## Messenger bot (Facebook ads → CRM)
+
+`POST /fb/webhook` (`messenger.py`) answers people who message the Facebook Page,
+e.g. from a Click-to-Messenger ad. Fixed Vietnamese replies, no LLM: a greeting with
+that line's catalog page (nhôm kính / cửa cuốn / cửa kéo, picked from the ad title or
+their words; the Hunonic lock gets its own greeting), one more ask for a phone number,
+and a thank-you when it arrives. Once anyone replies from the Page inbox, the bot stops
+for that chat. Every sender becomes a `stage='lead'` card (`source=facebook`,
+`customers.fb_psid`), pinged to the Khách hàng qua web group without VND, and enters
+the callback loop below.
+
+**Callback loop** (also for website leads): the bot sidecar pulls `GET /bot/sla` every
+minute. From 07:30 to 21:00, a lead nobody has taken (`/leads` → Nhận lead) gets a group
+alert at 5, 10 and 15 minutes. If nobody has contacted it by 15 minutes, Hughie gets
+a Telegram. A reply in Messenger counts as contact.
+
+Meta setup (once, in app "HTP Automation", which belongs to Phan Hồng's account; you
+need an admin role on it):
+
+1. Add the use case **Engage with customers on Messenger from Meta** and connect the
+   Page Hưng Thành Phát Door.
+2. Generate a Page token with `pages_messaging` + `pages_manage_metadata`. Use a System
+   User token (Business Settings → System users, expiry Never). Add
+   `pages_manage_posts` + `pages_read_engagement` so the same token also works for
+   `htp/content-machine/publish.py`.
+3. Webhooks: **done 24/11 through the Graph API with the app token**
+   (`POST /{app-id}/subscriptions`, no login). The callback is
+   `https://crm.187-77-133-39.sslip.io/fb/webhook`: Meta's verifier failed on
+   `crm.hungthanhphat.vn` (DNS timeout, then a 502 during a restart). Fields: `messages`,
+   `messaging_postbacks`, `messaging_referrals`, `message_echoes`. Verify token =
+   `FB_VERIFY_TOKEN`. The Page itself is subscribed with a valid Page token:
+   `POST /{page-id}/subscribed_apps?subscribed_fields=<same four>`.
+4. Publish the app (Live mode): app icon, plus Privacy Policy and Data deletion URL
+   both set to `https://hungthanhphat.vn/chinh-sach-bao-mat`. Meta's docs say App Review
+   isn't needed when the app only messages for your own Page. If strangers' messages
+   still don't arrive after publishing, request Advanced Access for `pages_messaging`.
+5. Leave Conversation Routing without a default app, and turn off Business Suite's
+   Instant reply / Away message. Their auto-replies come back as Page messages, which
+   the bot reads as a person taking over, so it would never answer.
+
+Server: in `/opt/htp-crm/.env` set `FB_APP_SECRET`, `FB_PAGE_TOKEN`,
+`FB_VERIFY_TOKEN`, `LEAD_OWNER_NAME`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Then
+copy the catalog pages: `scp htp/catalog/trang/catalog-htp-*-trang-*.jpg
+hermes:/opt/htp-crm/data/catalog/`. No Caddy change: `crm.hungthanhphat.vn` already
+proxies every path. Off switch: blank `FB_PAGE_TOKEN` and restart (the webhook
+answers 503).
 
 **Backup** (SQLite, safest via .backup):
 

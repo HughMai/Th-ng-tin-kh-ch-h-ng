@@ -499,6 +499,8 @@ def _door_desc(item: dict) -> str:
         return pricing.cap_text(item["description"])
     if item["product"] == "khac":  # free-form item — its name rides in cong_nghe
         return pricing.cap_text(item.get("cong_nghe") or "Sản phẩm khác")
+    if item.get("cong_nghe") in pricing.NK_KIEU:  # nhôm kính by its kiểu cửa
+        return " · ".join(p for p in (item["cong_nghe"], item.get("mau")) if p)
     label = DOOR_CONFIG.get(item["product"], {}).get("label", item["product"])
     parts = [label]
     cong_nghe = item.get("cong_nghe") or ""
@@ -506,6 +508,8 @@ def _door_desc(item: dict) -> str:
         parts.append(cong_nghe.replace("Cửa cuốn công nghệ ", ""))
     if item.get("mau"):
         parts.append(item["mau"])
+    if item.get("khoa"):
+        parts.append(f"trong khóa {item['khoa']}")
     return " ".join(p for p in parts if p)
 
 
@@ -677,13 +681,86 @@ def _board_html(columns: list, extra_class: str = "") -> str:
     return f'<div class="board {extra_class}">{"".join(cols)}</div>'
 
 
+# Tap-suggestions for "+ Thêm việc". Free text, not a select, so "sửa motor cửa
+# cuốn, kêu to" fits in the one field.
+_VIEC_GOI_Y = ("Sửa cửa", "Kiểm tra remote", "Sửa motor")
+
+
+def _viec_form(today: str) -> str:
+    goi_y = "".join(f'<option value="{esc(v)}">' for v in _VIEC_GOI_Y)
+    return f"""
+<details class="card"><summary>+ Thêm việc (sửa cửa, remote, motor…)</summary>
+<form method="post" action="/viec" class="mt-2">
+  <label class="mt-0">Tên khách</label>
+  <input name="name" required autocomplete="off" placeholder="VD: Anh Hùng — Trần Phú">
+  <label>Số điện thoại</label><input name="phone" required inputmode="tel" autocomplete="off">
+  <label>Địa chỉ</label>
+  <input name="address" autocomplete="off" placeholder="Trống = địa chỉ đã lưu của khách">
+  <label>Việc</label>
+  <input name="viec" required list="viec-goi-y" autocomplete="off" placeholder="VD: sửa motor cửa cuốn">
+  <datalist id="viec-goi-y">{goi_y}</datalist>
+  <div class="row">
+    <div class="grow"><label class="mt-0">Ngày</label>
+      <input type="date" name="due_date" required min="{esc(today)}" value="{esc(today)}"></div>
+    <div class="grow"><label class="mt-0">Giờ</label>
+      <input type="time" name="due_time" required></div>
+  </div>
+  <button class="btn big mt-3">Lưu việc</button>
+</form></details>"""
+
+
+def viec_detail_page(v: dict, o: dict | None, items: list) -> str:
+    """One việc: who / where / when, sửa việc, and its money. The money is the
+    việc's đơn hàng (Tính tiền), so lines, thanh toán and hóa đơn stay on the đơn
+    page — nothing about prices is duplicated here."""
+    goi_y = "".join(f'<option value="{esc(x)}">' for x in _VIEC_GOI_Y)
+    if o:
+        tien = (f'<div class="sub">Đơn #{o["id"]} · tổng {fmt_vnd(o["value_vnd"] or 0)} · '
+                f'đã thu {fmt_vnd(o["paid_vnd"])} · còn {fmt_vnd(o["balance_vnd"])}</div>'
+                f'{bo_cua_html(items)}'
+                f'<a class="btn big mt-3" href="/don-hang/{o["id"]}">Mở đơn: thêm phụ kiện, thu tiền, hóa đơn</a>')
+    else:
+        tien = ('<div class="sub">Chưa tính tiền. Bán remote, motor, phụ kiện hay tính công '
+                'sửa: bấm Tính tiền, rồi thêm dòng trên đơn.</div>'
+                f'<form method="post" action="/viec/{v["id"]}/tinh-tien">'
+                '<button class="btn big mt-3">Tính tiền</button></form>')
+    xong = ('<div class="empty">Việc này đã xong.</div>' if v["done_at"] else
+            '<div class="row">' + _post_btn(f'/nhac/{v["id"]}/xong', "Xong việc", next_url="/") + '</div>')
+    return f"""
+<div class="card">
+  <div class="name">{esc(v["customer_name"])}</div>
+  <div class="sub">{esc(v["phone"] or "—")}{f' · Đ/c: {esc(v["address"])}' if v.get("address") else ""}</div>
+  {contact_buttons(v["phone"], v["zalo_phone"] or "", customer_id=v["customer_id"])}
+  <div class="row"><a class="btn done" href="/khach/{v["customer_id"]}/sua?next=/viec/{v["id"]}">Sửa thông tin khách</a>{maps_button(v.get("address"))}</div>
+</div>
+<div class="card"><div class="sub strong">Tiền</div>{tien}</div>
+<form method="post" action="/viec/{v["id"]}" class="card">
+  <label class="mt-0">Việc</label>
+  <input name="viec" required list="viec-goi-y" autocomplete="off" value="{esc(v["note"])}">
+  <datalist id="viec-goi-y">{goi_y}</datalist>
+  <label>Địa chỉ làm việc</label>
+  <input name="address" autocomplete="off" value="{esc(v["dia_chi"] or "")}"
+         placeholder="{esc(v["customer_address"] or "Trống = địa chỉ đã lưu của khách")}">
+  <div class="row">
+    <div class="grow"><label class="mt-0">Ngày</label>
+      <input type="date" name="due_date" required value="{esc(v["due_date"])}"></div>
+    <div class="grow"><label class="mt-0">Giờ</label>
+      <input type="time" name="due_time" required value="{esc(v["due_time"])}"></div>
+  </div>
+  <button class="btn big mt-3">Lưu thay đổi</button>
+</form>
+{xong}"""
+
+
 def today_page(chase: list, checkins: list, expiring: list, debts: list,
                reminders: list, reviews: list, summary: dict, kh_debts: list = None,
                debt_total: int = 0, bot_ready: bool = False,
-               installs: list = None, today: str = "", upcoming: list = None) -> str:
+               installs: list = None, today: str = "", upcoming: list = None,
+               viec: list = None) -> str:
     kh_debts = kh_debts or []
     installs = installs or []
     upcoming = upcoming or []
+    viec = viec or []
     # Stat-card row (GHL-style dashboard convention) — visible on all
     # viewports. The pipeline total reuses the already-existing
     # open_quotes_summary(); the task count is derived from the SAME lists
@@ -695,17 +772,19 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
     # that's unpaid but not yet past its nag grace period must still count
     # here, or the headline number quietly disagrees with /cong-no.
     task_count = (len(chase) + len(installs) + len(checkins) + len(expiring) + len(debts)
-                  + len(reminders) + len(reviews) + len(kh_debts))
+                  + len(reminders) + len(reviews) + len(kh_debts)
+                  + sum(1 for r in viec if r["due_date"] <= today))
     stat_row = f"""
 <div class="stat-row">
   <div class="stat-card"><div class="n">{task_count}</div><div class="lbl">Việc cần làm hôm nay</div></div>
   <div class="stat-card"><div class="n">{fmt_vnd_short(summary["total"])}</div><div class="lbl">Báo giá đang theo dõi</div></div>
   <div class="stat-card"><div class="n">{fmt_vnd_short(debt_total)}</div><div class="lbl">Công nợ quá hạn</div></div>
 </div>"""
-    # Sắp lắp đặt is a heads-up, not a task for today: it stays out of
-    # task_count but still keeps the board up when it is all there is.
-    if task_count == 0 and not upcoming:
-        return (stat_row + '<div class="empty" style="padding-top:70px;font-size:18px">'
+    viec_form = _viec_form(today)
+    # Sắp lắp đặt (and a việc booked for a later day) is a heads-up, not a task
+    # for today: it stays out of task_count but still keeps the board up.
+    if task_count == 0 and not upcoming and not viec:
+        return (stat_row + viec_form + '<div class="empty" style="padding-top:70px;font-size:18px">'
                 "Hôm nay không có việc cần làm.</div>")
 
     # One board column per kind of work. Columns are lists of things to DO, not
@@ -742,11 +821,31 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
   </div>""")
     col("Lắp hôm nay", "danger", install_cards)
 
+    # Việc đã hẹn (sửa cửa / remote / motor from "+ Thêm việc"): the other kind
+    # of trip to a khách's house, so it sits beside Lắp hôm nay, by ngày + giờ.
+    from datetime import date
+    thu = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
+    viec_cards = []
+    for r in viec:
+        d, gio = date.fromisoformat(r["due_date"]), esc(r["due_time"])
+        n = (d - date.fromisoformat(today)).days
+        when = (f'<span class="chip warn">Quá hẹn {d:%d/%m} · {gio}</span>' if n < 0
+                else f'<span class="chip">Hôm nay · {gio}</span>' if n == 0
+                else f'<span class="chip dl">Ngày mai · {gio}</span>' if n == 1
+                else f'<span class="chip kh">{thu[d.weekday()]} {d:%d/%m} · {gio}</span>')
+        don = (f'<div class="sub">Đơn #{r["order_id"]} · {fmt_vnd(r["don_vnd"] or 0)}</div>'
+               if r["order_id"] else "")
+        viec_cards.append(f"""
+  <div class="name">{esc(r["customer_name"])} {when}</div>
+  <div class="sub">{esc(r["note"])}{f' — Đ/c: {esc(r["address"])}' if r.get("address") else ' — <b>chưa có địa chỉ</b>'}</div>{don}
+  {contact_buttons(r["phone"], r["zalo_phone"], customer_id=r["customer_id"])}
+  <div class="row"><a class="btn done" href="/viec/{r["id"]}">Sửa · Tính tiền</a>{maps_button(r.get("address"))}</div>
+  <div class="row">{_post_btn(f'/nhac/{r["id"]}/xong', "Xong", next_url="/", data_ajax="remove")}</div>""")
+    col("Việc đã hẹn", "brand", viec_cards)
+
     # Next to it, the week ahead: when (Ngày mai / thứ + ngày · còn N ngày) and
     # whether the xưởng is done, so a job that won't be ready shows red the day
     # before instead of on the day.
-    from datetime import date
-    thu = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
     upcoming_cards = []
     for o in upcoming:
         d = date.fromisoformat(o["install_date"])
@@ -850,15 +949,14 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
     <a class="btn done" href="/don-hang/{o["id"]}">Xem đơn</a>
   </div>""" for o in kh_debts])
 
-    return stat_row + _board_html(cols)
+    return stat_row + viec_form + _board_html(cols)
 
 
 # ---------------------------------------------------------------- customers
 
 def customers_page(rows: list, q: str = "", loai: str = "", open_uncalled_count: int = 0) -> str:
-    """One list, everyone on it. The lead/khách-chính split only ever hid rows
-    the family had typed in themselves — they think in "khách", not pipeline
-    stages, so the page no longer filters by stage at all."""
+    """Khách chính only (the route filters). Web leads live in Hàng đợi Leads
+    until they buy — the banner below links there."""
     # data-n/-p/-a carry the same folded name / phone / folded address the
     # server's list_customers() matches on, so typing filters the cards in place
     # with exactly the results "Tìm" would give — no round trip per keystroke.
@@ -1006,7 +1104,7 @@ _WIZARD_COLORS = {
         {"key": "nhip", "tag": "Nhíp", "label": "Màu nhíp",
          "options": ["trắng", "ghi", "kem", "xám xingfa"]},
         {"key": "la", "tag": "Lá", "label": "Màu lá",
-         "options": ["xanh", "kem", "xám xingfa", "ghi", "xám thường"],
+         "options": ["xanh", "xanh xám", "kem", "xám xingfa", "ghi", "xám thường"],
          "show_if": {"field": "cong_nghe", "equals": "Có lá"}},
     ]},
     "nhom_kinh": {"options": ["xám xingfa", "trắng", "giả gỗ"]},
@@ -1180,8 +1278,13 @@ function wizNext(){
 }
 function wizBack(){ var s=curStep(); if(s>1) showStep(s-1); }
 function customerType(){ return document.querySelector('input[name=type]:checked').value; }
-function optionHtml(list){
-  return list.map(function(o){ return '<option value="'+o+'">'+(o||'— Chọn —')+'</option>'; }).join('');
+function optionHtml(list, blank){
+  return list.map(function(o){ return '<option value="'+o+'">'+(o||blank||'— Chọn —')+'</option>'; }).join('');
+}
+// Nhôm kính's empty mẫu is a choice ("— Nhập giá tay —"), not a missing one.
+function blankMau(type){
+  var c=DOOR_CONFIG[type];
+  return !!(c && c.fields.some(function(f){ return f.key==='mau' && f.blank; }));
 }
 function quickAdd(type){
   var cont=document.getElementById('units-container');
@@ -1235,7 +1338,8 @@ function buildUnit(type){
       + '</div>'
       + '<div class="unit-price manual">Nhập đơn giá tay (đ/m²)</div>'
       + '<label class="u-manual-toggle" style="display:none"><input type="checkbox" class="u-manual-on" checked> Giá đặc biệt (nhập tay)</label>'
-      + '<div class="u-manual-wrap"><label>Đơn giá tay (đ/m²)</label><input class="u-manual" inputmode="numeric" placeholder="VD: 1.300.000"></div>'
+      + '<div class="u-manual-wrap"><label>Đơn giá tay (đ/m²)</label><input class="u-manual" inputmode="numeric" placeholder="VD: 1.300.000">'
+      +   '<label>Hoặc thành tiền 1 bộ (sửa tay)</label><input class="u-tay" inputmode="numeric" placeholder="VD: 2.100.000"></div>'
       + '<div class="fld"><label>Ghi chú</label><textarea data-key="ghi_chu" rows="2" placeholder="VD: khách yêu cầu ray nhôm, lắp mặt trong..."></textarea></div>'
       + pkBox();
     return div;
@@ -1257,7 +1361,8 @@ function buildUnit(type){
     + '</div>'
     + '<div class="unit-price">Chọn đầy đủ để xem giá</div>'
     + '<label class="u-manual-toggle"><input type="checkbox" class="u-manual-on"> Giá đặc biệt (nhập tay)</label>'
-    + '<div class="u-manual-wrap" style="display:none"><label>Đơn giá tay (đ/m²)</label><input class="u-manual" inputmode="numeric" placeholder="VD: 1.300.000"></div>'
+    + '<div class="u-manual-wrap" style="display:none"><label>Đơn giá tay (đ/m²)</label><input class="u-manual" inputmode="numeric" placeholder="VD: 1.300.000">'
+    +   '<label>Hoặc thành tiền 1 bộ (sửa tay)</label><input class="u-tay" inputmode="numeric" placeholder="VD: 2.100.000"></div>'
     + '<div class="fld"><label>Ghi chú</label><textarea data-key="ghi_chu" rows="2" placeholder="VD: khách yêu cầu ray nhôm, lắp mặt trong..."></textarea></div>'
     + pkBox();
   return div;
@@ -1271,7 +1376,7 @@ function onUnitField(b,key){
     if(f.type==='select-dynamic' && f.depends_on===key){
       var val=unitField(b,key).value;
       var opts=(f.option_map && f.option_map[val]) || [''];
-      unitField(b,f.key).innerHTML=optionHtml(opts);
+      unitField(b,f.key).innerHTML=optionHtml(opts, f.blank);
     }
   });
   var spec=colorSpec(type);
@@ -1313,14 +1418,15 @@ function priceUnit(b){
   var priceEl=b.querySelector('.unit-price');
   var manualWrap=b.querySelector('.u-manual-wrap');
   var manualOn=b.querySelector('.u-manual-on').checked;
-  var needMau=!price && mEl && !m && mEl.options.length>1;  // công nghệ picked, mẫu not yet
+  var needMau=!price && mEl && !m && mEl.options.length>1 && !blankMau(type);  // công nghệ picked, mẫu not yet
   var manualActive=manualOn || (!price && (cn||m) && !needMau);
   if(manualActive){
     manualWrap.style.display='block'; priceEl.classList.add('manual');
+    var tay=parseInt(b.querySelector('.u-tay').value.replace(/[^0-9]/g,''))||0;  // thành tiền 1 bộ beats đ/m²
     var dg=parseInt(b.querySelector('.u-manual').value.replace(/[^0-9]/g,''))||0;
-    var mtotal=(dg && ngang && cao)?Math.floor(dg*ngang*cao/1000000):0;
+    var mtotal=tay || ((dg && ngang && cao)?Math.floor(dg*ngang*cao/1000000):0);
     b.dataset.match='0'; b.dataset.manual='1'; b.dataset.total=mtotal*sl;
-    if(mtotal) priceEl.textContent=qtyText(mtotal, sl, 'giá đặc biệt');
+    if(mtotal) priceEl.textContent=qtyText(mtotal, sl, tay?'thành tiền sửa tay':'giá đặc biệt');
     else if(manualOn) priceEl.textContent='Nhập đơn giá tay (đ/m²)';
     else priceEl.textContent='Không có bảng giá — nhập đơn giá tay (đ/m²)';
   } else if(price && ngang && cao){
@@ -1381,7 +1487,7 @@ function stepQty(b, d){
     if(e.target.classList.contains('u-ngang') || e.target.classList.contains('u-cao')
        || e.target.classList.contains('u-sl')){
       e.target.value=e.target.value.replace(/[^0-9]/g,''); priceUnit(b);
-    } else if(e.target.classList.contains('u-manual')){ fmtMoney(e.target); priceUnit(b); }
+    } else if(e.target.classList.contains('u-manual') || e.target.classList.contains('u-tay')){ fmtMoney(e.target); priceUnit(b); }
   });
   cont.addEventListener('click', function(e){
     if(e.target.classList.contains('ux')){ removeUnit(e.target.closest('.unit-block')); }
@@ -1432,6 +1538,7 @@ function serializeWizard(){
       ten:tenEl?tenEl.value.trim():'',
       cong_nghe:cnEl?cnEl.value:'',
       mau:mEl?mEl.value:'',
+      khoa:(unitField(b,'khoa')||{}).value||'',
       mau_sac:unitColorText(b),
       ghi_chu:unitField(b,'ghi_chu').value.trim(),
       ngang:parseInt(b.querySelector('.u-ngang').value)||0,
@@ -1439,6 +1546,7 @@ function serializeWizard(){
       so_luong:unitQty(b),
       manual:b.querySelector('.u-manual-on').checked?'1':'',
       gia_manual:b.querySelector('.u-manual').value.replace(/[^0-9]/g,''),
+      thanh_tien_tay:b.querySelector('.u-tay').value.replace(/[^0-9]/g,''),
       phu_kien:pkLines(b.querySelector('.pk-box'))
     });
   });
@@ -1635,7 +1743,8 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
    {f'<span class="chip warn">còn nợ {fmt_vnd(o["balance_vnd"])}</span>' if o["customer_type"] == "KH" and o.get("balance_vnd", 0) > 0 else ""}</div>
 </div></a>""" for o in orders)
     rs = "".join(f"""
-<div class="card"><div class="sub">{esc(r["note"])} — {fmt_date(r["due_date"])}</div>
+<div class="card"><div class="sub">{esc(r["note"])} — {fmt_date(r["due_date"])}{
+    f' {esc(r["due_time"])}' if r.get("due_time") else ""}</div>
 <div class="row">{_post_btn(f'/nhac/{r["id"]}/xong', "Xong", next_url=f'/khach/{c["id"]}')}</div></div>"""
         for r in reminders)
 
@@ -2103,6 +2212,32 @@ def _vat_toggle(checked: bool = False) -> str:
             f'value="1"{" checked" if checked else ""}> Xuất hóa đơn VAT (10%)</label>')
 
 
+def _lam_tron_form(action: str, cong: int, apply_vat: bool, current, hint: str = "") -> str:
+    """Làm tròn tổng tiền: one select whose every xuống / lên option shows the
+    tổng it gives, so nobody does the arithmetic. Shared by báo giá and đơn hàng."""
+    current = pricing.lam_tron_hop_le(current)
+    raw = pricing.tong_tien(cong, apply_vat)[2]
+    # One option per distinct tổng. The rule re-applies when cửa change, so for
+    # equal numbers keep the coarser bước (7.300.000 is "tròn trăm nghìn"), and
+    # always the saved rule.
+    cands = {}
+    for buoc in pricing.LAM_TRON_BUOC:  # ascending: a coarser bước replaces a finer one
+        for huong in ("xuong", "len"):
+            mode = f"{huong}:{buoc}"
+            key = (huong, pricing.tong_tien(cong, apply_vat, mode)[2])
+            if (key[1] != raw or mode == current) and cands.get(key) != current:
+                cands[key] = mode
+    opts = [f'<option value="">Không làm tròn — {fmt_vnd(raw)}</option>']
+    for huong, tong in sorted(cands, key=lambda k: (k[0] == "len", abs(k[1] - raw))):
+        mode = cands[(huong, tong)]
+        ten = pricing.LAM_TRON_BUOC[int(mode.split(":")[1])]
+        opts.append(f'<option value="{mode}"{" selected" if mode == current else ""}>'
+                    f'{"Xuống" if huong == "xuong" else "Lên"} {fmt_vnd(tong)} ({ten})</option>')
+    return (f'<form method="post" action="{action}" class="mt-2">'
+            f'<select name="lam_tron" aria-label="Làm tròn tổng tiền">{"".join(opts)}</select>'
+            f'{hint}<button class="btn done mt-2">Lưu làm tròn</button></form>')
+
+
 def _extras_text(accessories: str, items: list, customer_type: str) -> str:
     """Every line the báo giá prices from quotes.accessories, as 'Tên - 300.000'
     ('Tên x2 - 300.000' when qty>1), to pre-fill the chi phí khác textarea. An
@@ -2160,7 +2295,8 @@ def quote_build_page(quote: dict, items: list) -> str:
   <div class="name">{esc(PRODUCT_LABELS.get(i["product"], "").capitalize())}
    {f'<span class="chip">×{i["so_luong"]}</span>' if (i.get("so_luong") or 1) > 1 else ""}</div>
   <div class="sub">{esc(i["cong_nghe"] or "")} {esc(i["mau"] or "")} — {i["ngang_mm"]}×{i["cao_mm"]}mm
-   {"(nhập tay)" if i["is_manual_price"] else ""}</div>
+   {"(thành tiền tay)" if i["is_manual_price"] == pricing.MANUAL_TOTAL
+    else "(nhập tay)" if i["is_manual_price"] else ""}</div>
   {f'<div class="sub" style="opacity:.7">Ghi chú: {esc(i["ghi_chu"])}</div>' if i.get("ghi_chu") else ""}
   <div class="sub amt">{fmt_vnd(i["thanh_tien"])}</div>
   {_pk_sub_rows(pricing.phu_kien_of(i))}
@@ -2185,7 +2321,8 @@ def quote_build_page(quote: dict, items: list) -> str:
       placeholder="VD: 2.000.000" class="grow-2">
     <button class="btn done">Lưu cọc</button>
   </div>
-  <div class="sub mt-2">Còn lại: <b class="amt">{fmt_vnd((quote.get("value_vnd") or 0) - dep)}</b></div>
+  <div class="sub mt-2">Còn lại: <b class="amt">{fmt_vnd(pricing.tong_tien(
+      quote.get("value_vnd") or 0, bool(quote.get("apply_vat", 1)), quote.get("lam_tron"))[2] - dep)}</b></div>
 </form>""" if items and not locked else ""
 
     # Sau khi chốt thì đổi VAT trên đơn hàng (báo giá đã khóa) — the đơn hàng
@@ -2230,8 +2367,11 @@ def quote_build_page(quote: dict, items: list) -> str:
         door_total = sum(i["thanh_tien"] for i in items)
         pk_cua = sum(pricing.phu_kien_total(i) for i in items)
         tong_cong = quote.get("value_vnd") or (door_total + pk_cua + pk_total)
-        vat = pricing.vat_amount(tong_cong, apply_vat)
-        tong_tien = tong_cong + vat
+        vat, lam, tong_tien = pricing.tong_tien(tong_cong, apply_vat, quote.get("lam_tron"))
+        lam_tron_card = "" if locked else (
+            '<div class="card"><label class="mt-0">Làm tròn tổng tiền — sửa lúc nào cũng được</label>'
+            + _lam_tron_form(f'/bao-gia/{quote["id"]}/lam-tron', tong_cong, apply_vat,
+                             quote.get("lam_tron")) + '</div>')
         _line = ('<div class="sub between">'
                  '<span>{name}</span><b class="amt">{val}</b></div>')
         pk_rows = "".join(_line.format(name=f'{esc(p["name"])} ×{p["qty"]}', val=fmt_vnd(p["total"]))
@@ -2252,6 +2392,7 @@ def quote_build_page(quote: dict, items: list) -> str:
     {_line.format(name="Tổng cộng", val=fmt_vnd(tong_cong))}
     {_line.format(name="VAT (10%)", val=fmt_vnd(vat)) if apply_vat
      else '<div class="sub between"><span>VAT</span><b>Không xuất VAT</b></div>'}
+    {_line.format(name="Làm tròn", val=fmt_vnd(lam)) if lam else ""}
   </div>
   <div class="total between mt-2">
     <span>Tổng tiền</span><span>{fmt_vnd(tong_tien)}</span></div>
@@ -2273,6 +2414,7 @@ def quote_build_page(quote: dict, items: list) -> str:
                    else '<div class="empty">Chưa có hạng mục nào.</div>')
         export_btn = ""
         finish = ""
+        lam_tron_card = ""
 
     lost_note = (f' — {esc(LOST_REASON_LABELS.get(quote["lost_reason"], ""))}'
                  if quote["status"] == "lost" and quote.get("lost_reason") else "")
@@ -2297,6 +2439,7 @@ def quote_build_page(quote: dict, items: list) -> str:
 {item_cards}
 {deposit_card}
 {vat_card}
+{lam_tron_card}
 {phukien_card}
 {notes_card}
 {add_item_details}
@@ -2307,7 +2450,7 @@ def quote_build_page(quote: dict, items: list) -> str:
 
 def _quote_item_form_body(quote: dict, item: dict = None, *,
                           add_action: str = None, edit_action: str = None,
-                          mau_sac: bool = False, pk_lines: list = None) -> str:
+                          pk_lines: list = None) -> str:
     """Loại cửa radios + dynamic fields + kích thước/giá form — the add/edit
     hạng mục form, without the customer-name card header. Shared by the
     standalone add/edit page (quote_item_form_page) and the "+ Thêm cửa"
@@ -2316,9 +2459,9 @@ def _quote_item_form_body(quote: dict, item: dict = None, *,
 
     add_action/edit_action override the /bao-gia POST targets so the đơn hàng
     can reuse the same calculator (order_item_form_page). ``quote`` only needs
-    id + customer_type, so an order dict works there too. mau_sac=True adds the
-    Màu field — only the đơn hàng routes save it (báo giá ones don't take it
-    yet), so it stays off there rather than show a field that's thrown away.
+    id + customer_type, so an order dict works there too. The Màu field is
+    saved by both the báo giá and the đơn hàng routes (báo giá since 24/11/2026:
+    a cửa added there used to print no màu).
     ``pk_lines`` = the cửa's current phụ kiện (edit), posted back as pk_ten /
     pk_sl / pk_gia rows — the whole list each save. Renders one <script>
     with global consts/IDs, so keep it to ONE instance per page (both surfaces
@@ -2394,7 +2537,7 @@ function onFieldChanged(product, key) {{
       var sel = document.getElementById('f_' + product + '_' + f.key);
       var opts = (f.option_map && f.option_map[val]) || [];
       sel.innerHTML = opts.map(function(o) {{
-        return '<option value="' + o + '">' + (o || '— Chọn —') + '</option>';
+        return '<option value="' + o + '">' + (o || f.blank || '— Chọn —') + '</option>';
       }}).join('');
       if (wrap) wrap.style.display = opts.length > 1 ? 'block' : 'none';
     }}
@@ -2419,7 +2562,11 @@ function updatePreview() {{
   var manualOn = document.getElementById('manual_on').checked;
   // A bảng giá match needs no đơn giá tay, even before ngang × cao are typed;
   // nor does a công nghệ whose mẫu just hasn't been picked yet.
-  var needMau = !price && mEl && !m && mEl.options.length > 1;
+  // …except nhôm kính, whose empty mẫu is "— Nhập giá tay —": a choice, priced by hand.
+  var blankMau = (DOOR_CONFIG[product] || {{fields: []}}).fields.some(function(f) {{
+    return f.key === 'mau' && f.blank;
+  }});
+  var needMau = !price && mEl && !m && mEl.options.length > 1 && !blankMau;
   var manualActive = manualOn || (!price && !needMau);
   // Bảng giá values are stored ÷1000 (1450 = 1.450.000đ/m²) — see pricing.line_total.
   var perM2 = price ? (price * 1000).toLocaleString('vi-VN') + 'đ/m²' : '';
@@ -2432,10 +2579,11 @@ function updatePreview() {{
   }}
   if (manualActive) {{
     manualWrap.style.display = 'block';
-    manualInput.required = true;
+    var tay = parseInt(document.getElementById('thanh_tien_tay').value.replace(/[^0-9]/g, '')) || 0;
+    manualInput.required = !tay;  // a typed thành tiền 1 bộ needs no đ/m²
     var dg = parseInt(manualInput.value.replace(/[^0-9]/g, '')) || 0;
-    var mtotal = (dg && ngang && cao) ? Math.floor(dg * ngang * cao / 1000000) : 0;
-    if (mtotal) preview.textContent = estimate(mtotal, 'giá đặc biệt');
+    var mtotal = tay || ((dg && ngang && cao) ? Math.floor(dg * ngang * cao / 1000000) : 0);
+    if (mtotal) preview.textContent = estimate(mtotal, tay ? 'thành tiền sửa tay' : 'giá đặc biệt');
     else if (manualOn) preview.textContent = 'Nhập đơn giá tay (đ/m²)';
     else preview.textContent = 'Không có bảng giá cho lựa chọn này — nhập đơn giá tay (đ/m²)';
   }} else if (needMau) {{
@@ -2457,6 +2605,17 @@ function stepQty(d) {{
   el.value = Math.min({pricing.MAX_SO_LUONG}, Math.max(1, (parseInt(el.value) || 1) + d));
   updatePreview();
 }}
+// A value saved before its option list changed (a nhôm kính line's "Nhôm Việt"
+// / "Cửa đi 2.0ly" from before the kiểu cửa list) stays selected, so a re-save
+// keeps its name and its bảng giá row.
+function setPicked(el, v) {{
+  if (v && !Array.prototype.some.call(el.options, function(o) {{ return o.value === v; }})) {{
+    el.add(new Option(v, v));
+    var wrap = el.closest('.unit-field');
+    if (wrap) wrap.style.display = 'block';
+  }}
+  el.value = v;
+}}
 function prefillEdit(product, values) {{
   var radio = document.querySelector('input[name=loai_cua][value="' + product + '"]');
   if (radio) radio.checked = true;
@@ -2465,12 +2624,12 @@ function prefillEdit(product, values) {{
   if (cfg) {{
     cfg.fields.filter(function(f) {{ return f.type !== 'select-dynamic'; }}).forEach(function(f) {{
       var el = document.getElementById('f_' + product + '_' + f.key);
-      if (el && values[f.key] !== undefined) el.value = values[f.key];
+      if (el && values[f.key] !== undefined) setPicked(el, values[f.key]);
     }});
     cfg.fields.filter(function(f) {{ return f.type === 'select-dynamic'; }}).forEach(function(f) {{
       onFieldChanged(product, f.depends_on);
       var el = document.getElementById('f_' + product + '_' + f.key);
-      if (el && values[f.key] !== undefined) el.value = values[f.key];
+      if (el && values[f.key] !== undefined) setPicked(el, values[f.key]);
     }});
   }} else {{
     var tenEl = document.getElementById('f_' + product + '_cong_nghe');
@@ -2482,6 +2641,7 @@ function prefillEdit(product, values) {{
   if (values.is_manual) {{
     document.getElementById('manual_on').checked = true;
     if (values.dongia) document.getElementById('gia_thu_cong').value = values.dongia.toLocaleString('vi-VN');
+    if (values.tay) document.getElementById('thanh_tien_tay').value = values.tay.toLocaleString('vi-VN');
   }}
   updatePreview();
 }}
@@ -2494,15 +2654,18 @@ document.addEventListener('DOMContentLoaded', updatePreview);
         # 5× đơn giá and re-multiplies on save.
         _sl = max(1, item.get("so_luong") or 1)
         _area = (item["ngang_mm"] or 0) * (item["cao_mm"] or 0)
+        # A thành tiền tay line reloads as that per-bộ amount, never as a đ/m².
+        _tay = item["thanh_tien"] // _sl if item["is_manual_price"] == pricing.MANUAL_TOTAL else 0
         _dongia = (round(item["thanh_tien"] / _sl * 1_000_000 / _area)
-                   if (item["is_manual_price"] and _area) else 0)
+                   if (item["is_manual_price"] and _area and not _tay) else 0)
         prefill = f"""
 <script>document.addEventListener('DOMContentLoaded', function() {{
   prefillEdit({json.dumps(item["product"], ensure_ascii=False)}, {{
     cong_nghe: {json.dumps(item["cong_nghe"] or "", ensure_ascii=False)},
     mau: {json.dumps(item["mau"] or "", ensure_ascii=False)},
+    khoa: {json.dumps(item.get("khoa") or "", ensure_ascii=False)},
     ngang: {item["ngang_mm"]}, cao: {item["cao_mm"]}, so_luong: {_sl},
-    is_manual: {1 if item["is_manual_price"] else 0}, dongia: {_dongia}
+    is_manual: {1 if item["is_manual_price"] else 0}, dongia: {_dongia}, tay: {_tay}
   }});
 }});</script>"""
         form_action = edit_action or f'/bao-gia/{quote["id"]}/hang-muc/{item["id"]}/sua'
@@ -2515,7 +2678,7 @@ document.addEventListener('DOMContentLoaded', updatePreview);
         '<label>Màu sắc</label>'
         f'<input name="mau_sac" list="mau-sac-list" autocomplete="off" '
         f'value="{esc((item or {}).get("mau_sac") or "")}" placeholder="VD: ghi sần">'
-        + _MAU_SAC_DATALIST) if mau_sac else ""
+        + _MAU_SAC_DATALIST)
 
     return f"""
 <form method="post" action="{form_action}">
@@ -2548,6 +2711,8 @@ document.addEventListener('DOMContentLoaded', updatePreview);
   <div id="manual_price_wrap" style="display:none">
     <label>Đơn giá tay (đ/m²)</label>
     <input id="gia_thu_cong" name="gia_thu_cong" inputmode="numeric" oninput="fmtMoney(this);updatePreview()" placeholder="VD: 1.300.000">
+    <label>Hoặc thành tiền 1 bộ (sửa tay)</label>
+    <input id="thanh_tien_tay" name="thanh_tien_tay" inputmode="numeric" oninput="fmtMoney(this);updatePreview()" placeholder="VD: 2.100.000">
   </div>
   {mau_sac_field}
   <label>Ghi chú</label>
@@ -2580,7 +2745,7 @@ def order_item_form_page(o: dict, item: dict = None, pk_lines: list = None) -> s
             o, item,
             add_action=f'/don-hang/{o["id"]}/hang-muc/cua-moi',
             edit_action=(f'/don-hang/{o["id"]}/hang-muc/{item["id"]}/sua-cua' if item else None),
-            mau_sac=True, pk_lines=pk_lines)
+            pk_lines=pk_lines)
         + f'<a class="btn done w-full mt-2" href="/don-hang/{o["id"]}">← Về đơn hàng</a>'
     )
 
@@ -2859,8 +3024,10 @@ def order_detail_page(o: dict, calls: list, today: str,
                     f'<button class="btn done" style="flex:0 0 60px">Lưu</button></div></form>'
                     + xoa)
         edit_rows = "".join(parts)
+    # Open when the đơn has no lines yet (a việc's fresh Tính tiền đơn): adding
+    # one is the only thing to do there.
     item_editor = f"""
-<details class="card"><summary>Sửa hạng mục / thêm dòng</summary>
+<details class="card"{"" if items else " open"}><summary>Sửa hạng mục / thêm dòng</summary>
 {edit_rows}
 <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
   <a class="btn add w-full" href="/don-hang/{o["id"]}/hang-muc/cua-moi">+ Thêm cửa (tính giá chi tiết)</a>
@@ -2882,6 +3049,9 @@ def order_detail_page(o: dict, calls: list, today: str,
                    f'<a class="btn done" href="/don-hang/{o["id"]}/bien-nhan">Biên nhận</a>'
                    f'<a class="btn done" href="/don-hang/{o["id"]}/hop-dong">Hợp đồng</a></div>'
                    if is_order_items else "")
+    if is_order_items and any(i.get("product") == "cua_keo" for i in items):
+        hoa_don_btn += (f'<div class="row mt-2"><a class="btn copy w-full" '
+                        f'href="/don-hang/{o["id"]}/so-xuong">In sổ xưởng cửa kéo</a></div>')
     bo_cua_block = ((f'<div class="card"><div class="sub strong">Hạng mục ({len(items)})</div>'
                      f'{bo_cua_html(items)}{hoa_don_btn}</div>' if items else "")
                     + item_editor)
@@ -2986,6 +3156,14 @@ def order_detail_page(o: dict, calls: list, today: str,
   <button class="btn big mt-3">+ Ghi thanh toán</button>
 </form></details>"""
 
+    lam_tron_block = (
+        '<details class="card"><summary>Làm tròn tổng tiền</summary>'
+        + _lam_tron_form(
+            f'/don-hang/{o["id"]}/lam-tron', sum(i["thanh_tien"] for i in items),
+            bool(o.get("apply_vat", 1)), o.get("lam_tron"),
+            '<div class="sub mt-2">Đổi làm tròn sẽ tính lại giá trị đơn'
+            f'{" và ghi một dòng điều chỉnh vào sổ nợ" if o["customer_type"] == "DL" else " và số còn nợ"}.</div>')
+        + '</details>') if is_order_items else ""
     return f"""
 <div id="don-head">
 {urgent_banner}
@@ -3021,6 +3199,7 @@ def order_detail_page(o: dict, calls: list, today: str,
   <div class="sub mt-2">Đổi thuế sẽ tính lại giá trị đơn{" và ghi một dòng điều chỉnh vào sổ nợ" if o["customer_type"] == "DL" else " và số còn nợ"}.</div>
   <button class="btn big mt-2">Lưu thuế</button>
 </form></details>
+{lam_tron_block}
 <details class="card"><summary class="text-danger">Xóa đơn hàng</summary>
   <div class="sub mt-2">Xóa hạng mục, thanh toán, sửa chữa của đơn này. Báo giá gốc quay lại "Đã gửi" để chốt lại nếu cần. Lịch sử chăm sóc của khách không bị mất.</div>
   <form method="post" action="/don-hang/{o["id"]}/xoa" class="mt-2"
@@ -3067,27 +3246,35 @@ def _doc_head(company: dict) -> str:
             f'<div class="bn-contact">{_inv_company_html({**company, "tagline": ""})}</div>')
 
 
-_DOC_COLS = (
-    '<colgroup><col class="c-pic"><col class="c-name"><col class="c-mau"><col class="c-dvt">'
-    '<col class="c-mm"><col class="c-mm"><col class="c-sl"><col class="c-m2"><col class="c-gia">'
-    '<col class="c-tien"></colgroup>')
-_DOC_HEAD = (
-    _DOC_COLS +
-    '<thead><tr><th rowspan="2">Hình minh họa</th><th rowspan="2">Nội dung sản phẩm</th>'
-    '<th rowspan="2">Màu sắc</th><th rowspan="2">ĐVT</th><th colspan="2">Kích thước (mm)</th>'
-    '<th rowspan="2">SL</th><th rowspan="2">Tổng diện tích (m²)</th>'
-    '<th rowspan="2">Đơn giá (đ)</th><th rowspan="2">Thành tiền (đ)</th></tr>'
-    '<tr><th>Rộng</th><th>Cao</th></tr><tr class="doc-idx">'
-    + "".join(f"<td>({n})</td>" for n in range(1, 11)) + "</tr></thead>")
+_DOC_COL_CLASSES = ("c-pic", "c-name", "c-mau", "c-dvt", "c-mm", "c-mm", "c-sl", "c-m2",
+                    "c-gia", "c-tien")
 
 
-def _doc_sum(summary: list) -> str:
+def _doc_cols(pic: bool) -> str:
+    """The document table's <colgroup>; no c-pic when it has no Hình minh họa."""
+    return ("<colgroup>" + "".join(f'<col class="{c}">' for c in _DOC_COL_CLASSES[0 if pic else 1:])
+            + "</colgroup>")
+
+
+def _doc_thead(pic: bool) -> str:
+    return (_doc_cols(pic) + "<thead><tr>"
+            + ('<th rowspan="2">Hình minh họa</th>' if pic else "")
+            + '<th rowspan="2">Nội dung sản phẩm</th>'
+            '<th rowspan="2">Màu sắc</th><th rowspan="2">ĐVT</th><th colspan="2">Kích thước (mm)</th>'
+            '<th rowspan="2">SL</th><th rowspan="2">Tổng diện tích (m²)</th>'
+            '<th rowspan="2">Đơn giá (đ)</th><th rowspan="2">Thành tiền (đ)</th></tr>'
+            '<tr><th>Rộng</th><th>Cao</th></tr><tr class="doc-idx">'
+            + "".join(f"<td>({n})</td>" for n in range(1, 11 if pic else 10)) + "</tr></thead>")
+
+
+def _doc_sum(summary: list, pic: bool = True) -> str:
     """Totals rows [(label, amount, css class)] that close a document table."""
-    return "".join(f'<tr{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}><th colspan="9">{label}</th>'
+    return "".join(f'<tr{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}>'
+                   f'<th colspan="{9 if pic else 8}">{label}</th>'
                    f'<td class="num">{fmt_vnd(value)}</td></tr>' for label, value, cls in summary)
 
 
-def _doc_table(items: list, summary: list) -> str:
+def _doc_table(items: list, summary: list, pic: bool | None = None) -> str:
     """The table every customer document shares with the báo giá xlsx — the
     nhôm kính quote layout Hughie picked (18/11/2026): (1) Hình minh họa ·
     (2) Nội dung · (3) Màu sắc · (4) ĐVT · (5)(6) Rộng × Cao mm · (7) SL ·
@@ -3098,8 +3285,13 @@ def _doc_table(items: list, summary: list) -> str:
     phụ kiện, chi phí khác) follow under their own group row. ``summary`` =
     [(label, amount, css class)] closes the table (Cộng tiền hàng / VAT / TỔNG
     CỘNG / Đặt trước / CÒN LẠI). 10 columns scroll sideways on a phone rather
-    than crushing."""
+    than crushing. When no line has a hình minh họa (khác lines, phụ kiện
+    only) the column is left out (Hughie, 24/11/2026); ``pic`` overrides that
+    so several tables on one document line up."""
     doors = [i for i in items if i.get("ngang_mm") and i.get("cao_mm")]
+    if pic is None:
+        pic = any(doc_draw.spec_for(i) for i in doors)
+    ncol, blank = (10, '<td class="doc-pic"></td>') if pic else (9, "")
     door_ids = {i.get("id") for i in doors} - {None}
     kids: dict = {}
     others = []
@@ -3129,16 +3321,17 @@ def _doc_table(items: list, summary: list) -> str:
     # One <tbody> per cửa block so print keeps a cửa and its phụ kiện together.
     bodies = []
     if doors:
-        bodies.append('<tbody><tr class="doc-grp"><td colspan="10">I. HẠNG MỤC CỬA</td></tr></tbody>')
+        bodies.append(f'<tbody><tr class="doc-grp"><td colspan="{ncol}">I. HẠNG MỤC CỬA</td></tr></tbody>')
     for i in doors:
         sl = max(1, i.get("so_luong") or 1)
         area = i["ngang_mm"] * i["cao_mm"] * sl / 1_000_000  # every cửa on the line
         pk = kids.get(i.get("id"), [])
         span = f' rowspan="{1 + len(pk)}"' if pk else ""
+        pic_td = f'<td class="doc-pic"{span}>{doc_draw.svg(i)}</td>' if pic else ""
         # Đơn giá is đ/m², as on the báo giá — derived from the stored line total
         # (the price agreed at chốt), not re-priced from today's price table.
         rows = [
-            f'<tr><td class="doc-pic"{span}>{doc_draw.svg(i)}</td>{name_cell(i, True)}'
+            f'<tr>{pic_td}{name_cell(i, True)}'
             f'<td>{esc(i.get("mau_sac") or "")}</td><td class="c">m²</td>'
             f'<td class="c">{i["ngang_mm"]}</td><td class="c">{i["cao_mm"]}</td>'
             f'<td class="c">{sl}</td><td class="c">{round(area, 2):g}</td>'
@@ -3149,18 +3342,17 @@ def _doc_table(items: list, summary: list) -> str:
         bodies.append(f'<tbody class="doc-blk">{"".join(rows)}</tbody>')
     if others:
         # Numbering follows whether there are cửa rows, as on the báo giá.
-        rows = [f'<tr class="doc-grp"><td colspan="10">{"II" if doors else "I"}. '
+        rows = [f'<tr class="doc-grp"><td colspan="{ncol}">{"II" if doors else "I"}. '
                 'PHỤ KIỆN &amp; KHÁC</td></tr>']
-        rows += [f'<tr><td class="doc-pic"></td>{line_cells(i, name_cell(i, False))}</tr>'
-                 for i in others]
+        rows += [f'<tr>{blank}{line_cells(i, name_cell(i, False))}</tr>' for i in others]
         bodies.append(f'<tbody>{"".join(rows)}</tbody>')
     if not bodies:
-        bodies.append('<tbody><tr><td colspan="10" class="empty">Chưa có hạng mục nào.</td></tr></tbody>')
+        bodies.append(f'<tbody><tr><td colspan="{ncol}" class="empty">Chưa có hạng mục nào.</td></tr></tbody>')
     # Totals in their own tbody, not a tfoot: a printed table repeats its tfoot
     # at the foot of every page, which would print the totals under a partial
     # list on page 1 of a long job. The thead repeating is what we want.
-    return (f'<div class="inv-scroll"><table class="inv-tbl doc">{_DOC_HEAD}'
-            f'{"".join(bodies)}<tbody class="doc-sum">{_doc_sum(summary)}</tbody>'
+    return (f'<div class="inv-scroll"><table class="inv-tbl doc">{_doc_thead(pic)}'
+            f'{"".join(bodies)}<tbody class="doc-sum">{_doc_sum(summary, pic)}</tbody>'
             '</table></div>')
 
 
@@ -3186,8 +3378,7 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
     government e-invoice provider."""
     apply_vat = bool(o.get("apply_vat", 1))
     tong_cong = sum(i["thanh_tien"] for i in items)
-    vat = pricing.vat_amount(tong_cong, apply_vat)
-    tong_tien = tong_cong + vat
+    vat, lam, tong_tien = pricing.tong_tien(tong_cong, apply_vat, o.get("lam_tron"))
     paid = o.get("paid_vnd") or 0
     con_lai = max(0, tong_tien - paid)
     # Đơn không xuất VAT: drop the tax row entirely rather than printing "0đ" —
@@ -3195,6 +3386,8 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
     summary = [("Cộng tiền hàng:", tong_cong, "")]
     if apply_vat:
         summary.append(("Thuế VAT (10%):", vat, ""))
+    if lam:
+        summary.append(("Làm tròn:", lam, ""))
     summary.append(("TỔNG CỘNG:", tong_tien, "inv-total"))
     if paid:
         summary += [("Đã thanh toán:", paid, ""), ("CÒN LẠI:", con_lai, "inv-due")]
@@ -3230,6 +3423,65 @@ def invoice_page(o: dict, items: list, company: dict, today: str) -> str:
 </div>
 <div class="row no-print mt-3">
   <a class="btn copy" href="?pdf=1" download data-share-pdf>Tải PDF hóa đơn</a>
+  <a class="btn done" href="/don-hang/{o["id"]}">← Về đơn hàng</a>
+</div>
+</div>"""
+
+
+def _mau_part(mau_sac: str, tag: str) -> str:
+    """'U: Xanh · Nhíp: Ghi · Lá: Xanh' (the wizard's cửa kéo màu) → the colour after ``tag``."""
+    for p in (mau_sac or "").split("·"):
+        k, _, v = p.partition(":")
+        if v.strip() and k.strip().lower() == tag.lower():
+            return v.strip().lower()
+    return ""
+
+
+def so_xuong_page(o: dict, items: list, today: str) -> str:
+    """Sổ xưởng cửa kéo (Hughie, 24/11/2026): one A4 cut along the dashes into
+    four strips, each pasted into its xưởng book — sổ cửa (lắp ráp), sổ lá (cán
+    lá), sổ ray máng (cắt ray), sổ U (cán U). Lines follow the books' own
+    handwriting; the numbers come from pricing.so_xuong_keo."""
+    doors = [i for i in items if i.get("product") == "cua_keo"
+             and i.get("ngang_mm") and i.get("cao_mm")]
+    cua, la, ray, u = [], [], [], []
+    for i in doors:
+        s = pricing.so_xuong_keo(i["ngang_mm"], i["cao_mm"], i.get("khoa"))
+        ngang, cao, sl = i["ngang_mm"], i["cao_mm"], max(1, i.get("so_luong") or 1)
+        bo = f" × {sl} bộ" if sl > 1 else ""
+        tk = f"TK {i['khoa']}" if i.get("khoa") else ""
+        co_la = i.get("cong_nghe") == "Có lá"
+        mau_u = _mau_part(i.get("mau_sac"), "U") or "…"
+        cua.append(f'<div class="sx-door"><p><b>{tk}</b> {ngang} x {cao}{bo}</p>'
+                   f'<p>{esc(i.get("mau_sac") or "")}{"" if co_la else " · 0 lá"}</p></div>')
+        if co_la:
+            tong = f" × {sl} = {s['la'] * sl} lá" if sl > 1 else ""
+            la.append(f'<div class="sx-door"><p>Lá {esc(_mau_part(i.get("mau_sac"), "Lá") or "…")}: '
+                      f'{s["la_cao"]} = <b>{s["la"]} lá</b>{tong}</p></div>')
+        son = "Sơn " if i.get("mau") == "1.4ly" else ""  # 1.4 ly U is sơn tĩnh điện
+        tong = f" × {sl} = {s['u'] * sl} cây" if sl > 1 else ""
+        u.append(f'<div class="sx-door"><p>{son}U {esc(mau_u)} · {esc(i.get("mau") or "")}: '
+                 f'{s["u_cao"]} = <b>{s["u"]} cây</b>{tong}</p></div>')
+        ray.append(f'<div class="sx-door"><p><b>{s["ray_1"]} + {s["ray_2"]}</b> · ngang {ngang}{bo}</p>'
+                   f'<p>{tk or "2 cánh"} · cao {cao}</p></div>')
+
+    head = (f'<div class="sx-name">{esc(o["customer_name"])}</div>'
+            f'<div class="sx-meta">Đơn #{o["id"]} · {fmt_date(today)}</div>')
+
+    def box(title: str, lines: list, empty: str) -> str:
+        body = "".join(lines) or f'<p class="sx-none">{empty}</p>'
+        return f'<div class="sx-box"><h2>{title}</h2>{head}{body}</div>'
+
+    sheet = ('<div class="sx-grid">'
+             + box("Sổ cửa · lắp ráp", cua, "")
+             + box("Sổ lá · cán lá", la, "Không có lá")
+             + box("Sổ ray máng", ray, "")
+             + box("Sổ U · cán U", u, "")
+             + '</div>') if doors else '<div class="card">Đơn này không có cửa kéo.</div>'
+    return f"""
+<div class="sx">{sheet}
+<div class="row no-print mt-3">
+  <a class="btn copy" href="?pdf=1" download data-share-pdf>Tải PDF sổ xưởng</a>
   <a class="btn done" href="/don-hang/{o["id"]}">← Về đơn hàng</a>
 </div>
 </div>"""
@@ -3273,23 +3525,26 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
                 f'<div class="row"><a class="btn done" href="/khach/{c["id"]}">← Về khách</a></div>')
     total = paid = 0
     sections = []
+    pic = any(doc_draw.spec_for(i) for _, items in blocks for i in items)  # one column set for every table
     for o, items in blocks:
         tong_cong = sum(i["thanh_tien"] for i in items)
         apply_vat = bool(o.get("apply_vat", 1))
-        vat = pricing.vat_amount(tong_cong, apply_vat)
-        total += tong_cong + vat
+        vat, lam, tong_don = pricing.tong_tien(tong_cong, apply_vat, o.get("lam_tron"))
+        total += tong_don
         paid += o.get("paid_vnd") or 0
         summary = [("Cộng tiền hàng:", tong_cong, "")]
         if apply_vat:
             summary.append(("Thuế VAT (10%):", vat, ""))
-        summary.append((f"Tổng đơn #{o['id']}:", tong_cong + vat, "inv-due"))
+        if lam:
+            summary.append(("Làm tròn:", lam, ""))
+        summary.append((f"Tổng đơn #{o['id']}:", tong_don, "inv-due"))
         addr = o.get("address") or ""
         where = (f" — Đ/c lắp đặt: {esc(addr)}"  # a pasted Maps link doesn't belong on paper
                  if addr and addr != o.get("customer_address") and maps_url(addr) != addr else "")
         sections.append(
             f'<div class="inv-don">Đơn hàng #{o["id"]} — '
             f'{esc(PRODUCT_LABELS.get(o["product"], "sản phẩm").capitalize())} — '
-            f'{_install_text(o)}{where}</div>{_doc_table(items, summary)}')
+            f'{_install_text(o)}{where}</div>{_doc_table(items, summary, pic)}')
     grand = [(f"TỔNG CỘNG ({len(blocks)} đơn):", total, "inv-total")]
     if dl_balance is None:
         grand += [("Đã thanh toán:", paid, ""), ("CÒN LẠI:", max(0, total - paid), "inv-due")]
@@ -3313,7 +3568,7 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
   <div class="inv-title">HÓA ĐƠN</div>
   <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
   {"".join(sections)}
-  <div class="inv-scroll"><table class="inv-tbl doc">{_DOC_COLS}<tbody class="doc-sum">{_doc_sum(grand)}</tbody></table></div>
+  <div class="inv-scroll"><table class="inv-tbl doc">{_doc_cols(pic)}<tbody class="doc-sum">{_doc_sum(grand, pic)}</tbody></table></div>
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(total))})</div>
   <div class="bn-sign">
     <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
@@ -3331,7 +3586,7 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
 
 def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, paid: int,
                    ngay_nhan: str, today: str, company: dict, back_url: str,
-                   back_label: str) -> str:
+                   back_label: str, lam_tron: str = "") -> str:
     """Printable biên nhận — the family's paper receipt book: logo beside the
     CÔNG TY TNHH SX - TM - DV / HƯNG THÀNH PHÁT / BẢO HÀNH 01 NĂM header, all
     centred → Nhận của → the báo giá table (_doc_table, closing on Tổng cộng /
@@ -3341,13 +3596,16 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
 
     Ngày nhận is the báo giá's date and Ngày giao prints as a dotted line to
     fill in by hand. Đặt trước is every cọc / thanh toán on record (0đ when
-    none yet) and Còn lại the rest — record the cọc before printing."""
+    none yet; a đại lý's from sổ nợ, store.doc_paid) and Còn lại the rest —
+    record the cọc before printing."""
     tong_cong = sum(i["thanh_tien"] for i in items)
-    vat = pricing.vat_amount(tong_cong, apply_vat)
-    tong_tien = tong_cong + vat
+    vat, lam, tong_tien = pricing.tong_tien(tong_cong, apply_vat, lam_tron)
     con_lai = max(0, tong_tien - paid)
-    summary = ([("Cộng tiền hàng:", tong_cong, ""),
-                ("Thuế VAT (10%):", vat, "")] if apply_vat else [])
+    summary = [("Cộng tiền hàng:", tong_cong, "")] if apply_vat or lam else []
+    if apply_vat:
+        summary.append(("Thuế VAT (10%):", vat, ""))
+    if lam:
+        summary.append(("Làm tròn:", lam, ""))
     summary += [("TỔNG CỘNG:", tong_tien, "inv-total"),
                 ("Đặt trước:", paid, ""),
                 ("CÒN LẠI:", con_lai, "inv-due")]
@@ -3779,8 +4037,22 @@ def _monthly_report_page(r: dict) -> str:
 
 # ---------------------------------------------------------------- Zalo OA admin
 
+def _bot_card(health: dict | None, name: str, container: str, scan: str, qr: str, extra: str = "") -> str:
+    """Status card for one zca-js bot container on /zalo."""
+    if health is None:
+        return ('<div class="card"><div class="sub"><span class="chip warn">Không kết nối được</span> '
+                f'kiểm tra container {container}</div></div>')
+    if health.get("awaitingQR"):
+        return (f'<div class="card"><div class="sub">Đang chờ quét mã QR — {scan}</div>'
+                f'<img src="{qr}" style="max-width:240px;display:block;margin-top:8px" /></div>')
+    if health.get("loggedIn"):
+        return f'<div class="card"><div class="sub"><span class="chip won">Đã kết nối</span> {name}</div>{extra}</div>'
+    return f'<div class="card"><div class="sub"><span class="chip warn">Mất kết nối</span> {name}</div></div>'
+
+
 def zalo_admin_page(connected: bool, configured: bool, unlinked: list,
-                    bot_configured: bool = False, bot_health: dict = None) -> str:
+                    bot_configured: bool = False, bot_health: dict = None,
+                    split: bool = False, dm_health: dict = None) -> str:
     if not configured:
         status = '<div class="card"><div class="sub">Chưa có ZALO_APP_ID/ZALO_APP_SECRET trong .env</div></div>'
     elif connected:
@@ -3792,22 +4064,20 @@ def zalo_admin_page(connected: bool, configured: bool, unlinked: list,
                   '<a class="btn zalo w-full mt-2" href="/zalo/oauth/start">'
                   'Kết nối Zalo OA</a></div>')
 
+    phu = "dùng tài khoản Zalo phụ để quét"
     if not bot_configured:
         bot_status = '<div class="card"><div class="sub">Chưa cấu hình BOT_URL/BOT_TOKEN trong .env</div></div>'
-    elif bot_health is None:
-        bot_status = ('<div class="card"><div class="sub"><span class="chip warn">Không kết nối được</span> '
-                      'kiểm tra container htp-crm-bot</div></div>')
-    elif bot_health.get("awaitingQR"):
-        bot_status = ('<div class="card"><div class="sub">Đang chờ quét mã QR — dùng tài khoản Zalo phụ để quét</div>'
-                      '<img src="/zalo/bot/qr" style="max-width:240px;display:block;margin-top:8px" /></div>')
-    elif bot_health.get("loggedIn"):
-        bot_status = ('<div class="card"><div class="sub"><span class="chip won">Đã kết nối</span> Bot nhóm</div>'
-                      '<form method="post" action="/zalo/bot/gui" class="mt-2">'
-                      '<button class="btn done w-full" type="submit">'
-                      'Gửi bảng công việc vào nhóm</button></form></div>')
     else:
-        bot_status = '<div class="card"><div class="sub"><span class="chip warn">Mất kết nối</span> Bot nhóm</div></div>'
+        # split = the group bot runs on Hiếu's own Zalo, the burner only messages strangers
+        bot_status = _bot_card(bot_health, "Bot nhóm", "htp-crm-bot",
+                               "dùng Zalo cá nhân của Hiếu để quét" if split else phu, "/zalo/bot/qr",
+                               '<form method="post" action="/zalo/bot/gui" class="mt-2">'
+                               '<button class="btn done w-full" type="submit">'
+                               'Gửi bảng công việc vào nhóm</button></form>')
     bot_html = f"<h2>Bot nhóm</h2>{bot_status}"
+    if bot_configured and split:
+        bot_html += "<h2>Bot nhắn khách</h2>" + _bot_card(dm_health, "Bot nhắn khách", "htp-crm-bot-dm",
+                                                          phu, "/zalo/bot/qr?acc=dm")
 
     if unlinked:
         rows = "".join(f"""
@@ -3828,7 +4098,7 @@ def zalo_admin_page(connected: bool, configured: bool, unlinked: list,
 # ---------------------------------------------------------------- leads queue & copilot
 
 
-def leads_page(leads: list[dict], now_utc=None) -> str:
+def leads_page(leads: list[dict], now_utc=None, owner: str = "") -> str:
     """Queue of active stage='lead' records showing age badges and callback actions."""
     from datetime import datetime, timezone
     if now_utc is None:
@@ -3844,7 +4114,7 @@ def leads_page(leads: list[dict], now_utc=None) -> str:
         phone = l.get("phone") or ""
         district = esc(l.get("district") or "")
         note = esc(l.get("note") or "")
-        owner = esc(l.get("lead_owner") or "Hùng")
+        owner_name = esc(owner or "—")  # LEAD_OWNER_NAME; the per-row lead_owner is never set
         ack_at = l.get("acknowledged_at")
         called_at = l.get("called_at")
         photo_id = l.get("latest_photo_event_id")
@@ -3872,15 +4142,15 @@ def leads_page(leads: list[dict], now_utc=None) -> str:
             age_badge = f'<span class="badge" style="background:#fce8e6; color:#c5221f; font-weight:800; padding:4px 10px; border-radius:12px; border:1px solid #c5221f;">🚨 {mins}p trước (LEO THANG TELEGRAM)</span>'
 
         ack_badge = (
-            f'<span class="badge" style="background:#e8f0fe; color:#1a73e8; padding:3px 8px; border-radius:8px;">✓ Đã nhận: {owner}</span>'
+            f'<span class="badge" style="background:#e8f0fe; color:#1a73e8; padding:3px 8px; border-radius:8px;">✓ Đã nhận: {owner_name}</span>'
             if ack_at else
             '<span class="badge" style="background:#f1f3f4; color:#5f6368; padding:3px 8px; border-radius:8px;">Chưa nhận</span>'
         )
 
         called_badge = (
-            f'<span class="badge" style="background:#e6f4ea; color:#137333; padding:3px 8px; border-radius:8px;">✓ Đã gọi</span>'
+            f'<span class="badge" style="background:#e6f4ea; color:#137333; padding:3px 8px; border-radius:8px;">✓ Đã liên hệ</span>'
             if called_at else
-            '<span class="badge" style="background:#fce8e6; color:#c5221f; font-weight:700; padding:3px 8px; border-radius:8px;">Chưa gọi</span>'
+            '<span class="badge" style="background:#fce8e6; color:#c5221f; font-weight:700; padding:3px 8px; border-radius:8px;">Chưa liên hệ</span>'
         )
 
         photo_html = ""
@@ -3924,7 +4194,7 @@ def leads_page(leads: list[dict], now_utc=None) -> str:
     <div>
       <div class="name" style="font-size:18px;">{name}</div>
       <div class="sub" style="margin-top:2px;">
-        {f'Khu vực: <strong>{district}</strong> · ' if district else ''}Người phụ trách: <strong>{owner}</strong>
+        {f'Khu vực: <strong>{district}</strong> · ' if district else ''}Người phụ trách: <strong>{owner_name}</strong>
       </div>
     </div>
     <div style="text-align:right;">{age_badge}</div>
@@ -3946,6 +4216,11 @@ def leads_page(leads: list[dict], now_utc=None) -> str:
       {ack_btn}
       {called_btn}
       <a href="/khach/{lead_id}" class="btn" style="background:#f1f3f4; color:#333; text-decoration:none;">Chi tiết &rarr;</a>
+      <form method="post" action="/khach/{lead_id}/xoa" style="display:inline;"
+        onsubmit="return confirm('Xóa lead này? Dùng cho số ảo, chọc phá, lừa đảo. Không hoàn tác được.')">
+        <input type="hidden" name="next" value="/leads">
+        <button type="submit" class="btn danger">Xóa</button>
+      </form>
     </div>
   </div>
 </div>""")
@@ -3960,7 +4235,7 @@ def leads_page(leads: list[dict], now_utc=None) -> str:
   </div>
   <div class="stat-card">
     <div class="n" style="color:{'#c5221f' if uncalled_count > 0 else '#137333'}">{uncalled_count}</div>
-    <div class="lbl">Chưa gọi điện</div>
+    <div class="lbl">Chưa liên hệ</div>
   </div>
   <div class="stat-card">
     <div class="n" style="color:{'#c5221f' if overdue_count > 0 else '#137333'}">{overdue_count}</div>

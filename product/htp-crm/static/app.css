@@ -362,7 +362,7 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 }
 /* Hình minh họa (doc_draw.svg): mặt đứng with W / H dimension lines. */
 .dw{display:block;margin:0 auto}
-.dw rect{stroke:var(--dw-ink);stroke-width:.8}
+.dw rect,.dw polygon{stroke:var(--dw-ink);stroke-width:.8}
 .dw .dw-al{fill:var(--dw-al)}
 .dw .dw-glass{fill:var(--dw-glass)}
 .dw .dw-slat{fill:var(--dw-slat)}
@@ -380,7 +380,9 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .pick-row input{width:22px;height:22px;flex:0 0 auto;margin:0}
 .inv-sign-hint{font-size:var(--fs-xs);font-style:italic;color:var(--ink-faint)}
 .inv-sign-name{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-weight:700}
-.inv-sign-img{display:block;max-width:100%;height:auto;margin-bottom:4px}
+/* Auto side margins centre it over the name: WeasyPrint (the PDF) ignores
+   align-items:center on an image flex item and pinned it to the left. */
+.inv-sign-img{display:block;max-width:100%;height:auto;margin:0 auto 4px}
 /* ---- biên nhận — the paper receipt book on the hóa đơn sheet ---- */
 /* Paper-book header: logo beside the company block, all centred (they stack on a phone). */
 .bn-head{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
@@ -402,6 +404,24 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
  column-gap:var(--sp-4);margin-top:var(--sp-5);text-align:center}
 .bn-date{font-style:italic;margin-bottom:var(--sp-1)}
 .bn-sign .inv-sign-img{max-height:80px;width:auto}
+/* Sổ xưởng cửa kéo: one A4, four strips cut along the dashes for the xưởng books */
+.sx-grid{display:flex;flex-wrap:wrap;background:var(--surface)}
+.sx-box{width:100%;box-sizing:border-box;border:1px dashed var(--ink-faint);padding:var(--sp-4);
+  font-size:var(--fs-lg);line-height:1.5;font-variant-numeric:tabular-nums;break-inside:avoid}
+.sx-box h2{margin:0;font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-muted)}
+.sx-box p{margin:0}
+.sx-name{text-align:center;font-weight:700;font-size:var(--fs-xl);color:var(--brand)}
+.sx-meta{text-align:center;font-size:var(--fs-xs);color:var(--ink-muted);margin-bottom:var(--sp-2)}
+.sx-door+.sx-door{margin-top:var(--sp-3)}
+.sx-none{color:var(--ink-faint);font-style:italic}
+@media (min-width: 600px){
+  .sx-box{width:50%}
+}
+@media print{
+  /* 297mm − the 2×10mm .wrap padding = two 138mm rows; 137 leaves room for rounding. */
+  .sx-box{width:50%;min-height:137mm}
+}
 @media (min-width: 600px){
   .inv-sheet{padding:var(--sp-6)}
   .inv-meta{grid-template-columns:3fr 2fr}

@@ -18,6 +18,7 @@ import secrets
 import threading
 import time
 from collections import deque
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -32,7 +33,9 @@ HERE = Path(__file__).parent
 load_dotenv(HERE / ".env")  # load the app-dir .env regardless of CWD (local + Docker)
 
 import baogia
+import guardrails
 import hopdong
+import messenger
 import pricing
 import store
 import views
@@ -54,6 +57,9 @@ ZALO_REDIRECT_URI = f"https://{PUBLIC_HOSTNAME}/zalo/oauth/callback"
 # when either is blank, so the app runs unchanged without the bot container.
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 BOT_URL = os.environ.get("BOT_URL", "")
+# The bot that messages strangers (website catalog, one-tap Gửi Zalo): the burner SIM's
+# own container since Hughie's Zalo took over the groups (30/11/2026). Blank = BOT_URL.
+BOT_DM_URL = os.environ.get("BOT_DM_URL", "") or BOT_URL
 # Shared secret for the hungthanhphat.vn website's form → /api/yeu-cau forward.
 # Blank = the JSON endpoint is disabled (503); the HTML /yeu-cau form is unaffected.
 WEB_LEAD_TOKEN = os.environ.get("WEB_LEAD_TOKEN", "")
@@ -68,10 +74,34 @@ CATALOG_LEAD_NAME = "Khách Zalo (web)"
 CATALOG_RETRY_S = int(os.environ.get("CATALOG_RETRY_S", "90"))
 CATALOG_DAILY_MAX = int(os.environ.get("CATALOG_DAILY_MAX", "30"))
 CATALOG_HOTLINE = os.environ.get("CATALOG_HOTLINE", "0963 021 639")
-CATALOG_ZALO = os.environ.get("CATALOG_ZALO", "0913 574 077")
+# One catalog per product line (htp/catalog/generate.py → catalog-htp-<line>.pdf),
+# picked by the page the customer asked from: the website sends sourcePage =
+# "lp_<slug>" on ad / sitelink pages and the page label elsewhere. Exactly one
+# line matching → that line's catalog; none or several → the full catalog.
+CATALOG_LINES = {
+    "cua-cuon": ("cua cuon", "motor"),  # motor pages sell cửa cuốn motors
+    "cua-keo": ("cua keo",),
+    "nhom-kinh": ("nhom kinh", "lan can"),
+}
+CATALOG_LABEL = {"cua-cuon": "cửa cuốn", "cua-keo": "cửa kéo", "nhom-kinh": "nhôm kính"}
 # Shared secret for Sổ Thu Chi's read-only money-in pull (/api/thu).
 # Blank = the endpoint is disabled (403), like every other token API here.
 THUCHI_TOKEN = os.environ.get("THUCHI_TOKEN", "")
+# Facebook Messenger sales bot (/fb/webhook, messenger.py) on the HTP Page, app
+# "HTP Automation". Off (503) until the app secret and a Page token with
+# pages_messaging are both set; Meta's GET handshake also needs FB_VERIFY_TOKEN.
+FB_APP_SECRET = os.environ.get("FB_APP_SECRET", "")
+FB_PAGE_TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
+FB_VERIFY_TOKEN = os.environ.get("FB_VERIFY_TOKEN", "")
+# The one person who answers leads, named in the bot's promise ("Trong 15 phút
+# <tên> bên em sẽ gọi anh/chị"). Roast verdict: a name and a time, not "ít phút".
+LEAD_OWNER_NAME = os.environ.get("LEAD_OWNER_NAME", "") or "nhân viên tư vấn"
+# Catalog page images the bot sends in Messenger (catalog-htp-<line>-trang-N.jpg).
+CATALOG_DIR = Path(DB_PATH).parent / "catalog"
+# A lead nobody contacted within 15 minutes → Hughie's Telegram (@BaoBei09bot).
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
+LEADS_URL = "https://crm.hungthanhphat.vn/leads"
 # Company header printed on the exported Báo Giá. Defaults are HTP's real brand
 # details (from the quote template); any field can be overridden via env, and a
 # field left blank is simply omitted from the sheet.
@@ -441,14 +471,172 @@ def lead_api_submit(request: Request, payload: dict, background_tasks: Backgroun
     src, src_detail = store.attribution_from_utm(
         str(payload.get("utm_source", "")), str(payload.get("utm_medium", "")),
         str(payload.get("utm_campaign", "")))
-    cid = store.add_web_lead(name, digits, "", need or "Từ website", size, note,
-                             source=src, source_detail=src_detail)
+
+    def save_lead() -> int:
+        return store.add_web_lead(name, digits, "", need or "Từ website", size, note,
+                                  source=src, source_detail=src_detail)
+
     # "Ghi số Zalo để nhận báo giá ngay" (the website's one-field form): the bot
-    # sends the catalog after this response goes out, then pings the family
-    # group so someone calls. Any other website lead gets no group ping —
-    # hungthanhphat.vn notifies Hughie's Telegram itself, and the lead still
-    # raises its Nhắc việc in Hôm nay.
-    return {"ok": True, "customer_id": cid}
+    # sends the catalog after this response goes out, saves the card unless the
+    # number has no Zalo, then pings the family group so someone calls. Any
+    # other website lead is saved now and gets no group ping — hungthanhphat.vn
+    # notifies Hughie's Telegram itself, and the lead still raises its Nhắc việc
+    # in Hôm nay.
+    if payload.get("catalog") is True:
+        background_tasks.add_task(_deliver_catalog, save_lead, digits,
+                                  catalog_line(str(payload.get("sourcePage", ""))))
+    else:
+        save_lead()
+    return {"ok": True}
+
+
+# ---- Facebook Messenger sales bot (/fb/webhook) --------------------------------
+# Meta calls this for every message to the HTP Page (Click-to-Messenger ads land
+# here). Public but server-to-server, like /api/yeu-cau: Meta's GET handshake must
+# carry FB_VERIFY_TOKEN, and every POST must carry X-Hub-Signature-256 (HMAC of the
+# raw body with FB_APP_SECRET) or it's refused before parsing. What the bot says
+# lives in messenger.py; this side keeps the CRM card, the group pings and the
+# callback clock.
+_fb_lock = threading.Lock()
+_fb_seen: deque = deque(maxlen=500)  # message ids handled: Meta may deliver one twice
+# A person typing in the Page inbox (Business Suite, web or phone) echoes with this
+# app id. Meta's docs print it as 26390203743090; the id seen in the wild is
+# 263902037430900, so both. Echoes from anything else (this bot, Meta's automated
+# ad flows) are ignored: taking an automation for a person would silence the bot
+# and stop the lead's alerts, the costly mistake.
+FB_PAGE_INBOX_APP_IDS = {"263902037430900", "26390203743090"}
+
+
+@app.get("/fb/webhook")
+def fb_webhook_verify(request: Request):
+    q = request.query_params
+    if (FB_VERIFY_TOKEN and q.get("hub.mode") == "subscribe"
+            and secrets.compare_digest(q.get("hub.verify_token", "").encode(), FB_VERIFY_TOKEN.encode())):
+        return Response(q.get("hub.challenge", ""), media_type="text/plain")
+    raise HTTPException(status_code=403)
+
+
+@app.post("/fb/webhook")
+async def fb_webhook(request: Request, background_tasks: BackgroundTasks):
+    if not (FB_APP_SECRET and FB_PAGE_TOKEN):
+        raise HTTPException(status_code=503, detail="messenger bot not configured")
+    body = await request.body()
+    if not messenger.signature_ok(FB_APP_SECRET, body, request.headers.get("x-hub-signature-256", "")):
+        raise HTTPException(status_code=403)
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        raise HTTPException(status_code=400)
+    # Answer Meta at once; the replies (Graph API calls) go out after the response.
+    # standby = a message while another app holds the thread; handled the same way.
+    for entry in (payload.get("entry") if isinstance(payload, dict) else None) or []:
+        for ev in (entry.get("messaging") or []) + (entry.get("standby") or []):
+            background_tasks.add_task(_fb_event, ev)
+    return {"ok": True}
+
+
+def _fb_event(ev: dict) -> None:
+    """One Messenger event. Serialized: a customer's three quick bubbles must
+    make one CRM card, and one failing event must not stop the next."""
+    with _fb_lock:
+        try:
+            _fb_handle(ev)
+        except Exception as e:
+            print("fb event failed:", type(e).__name__, e)
+
+
+def _fb_handle(ev: dict) -> None:
+    msg = ev.get("message") or {}
+    if msg.get("is_echo"):
+        # The Page sent this. A person in the Page inbox owns the chat now, so
+        # the bot goes quiet and the lead counts as contacted (its alerts stop).
+        if str(msg.get("app_id", "")) in FB_PAGE_INBOX_APP_IDS:
+            lead = store.fb_lead(str((ev.get("recipient") or {}).get("id", "")))
+            if lead:
+                store.add_lead_event(lead["id"], "fb_human", "page")
+                if not lead.get("called_at"):
+                    store.mark_lead_called(customer_id=lead["id"], actor="messenger", outcome="fb_reply")
+        return
+    postback = ev.get("postback") or {}
+    psid = str((ev.get("sender") or {}).get("id", ""))
+    if not psid.isdigit() or not (msg or postback):
+        return  # deliveries, reads, an ad opened but nothing typed yet
+    mid = msg.get("mid") or postback.get("mid")
+    if mid in _fb_seen:
+        return
+    if mid:
+        _fb_seen.append(mid)
+
+    now = datetime.now(timezone.utc)
+    week = now - timedelta(days=7)
+    text = (msg.get("text") or postback.get("title") or "").strip()[:1000]
+    photos = [a["payload"]["url"] for a in msg.get("attachments") or []
+              if a.get("type") == "image" and (a.get("payload") or {}).get("url")]
+    ref = msg.get("referral") or postback.get("referral") or {}
+    ad = " ".join(filter(None, (ref.get("ref"), (ref.get("ads_context_data") or {}).get("ad_title"))))
+    line = messenger.detect_line(ad, text)
+
+    lead = store.fb_lead(psid)
+    if lead is None:
+        name = messenger.profile_name(FB_PAGE_TOKEN, psid) or "Khách Facebook"
+        detail = f"facebook_ads:{ad[:60]}" if ref.get("source") == "ADS" else "facebook_messenger"
+        lead = store.get_customer(store.create_fb_lead(psid, name, detail))
+        is_new = True
+    else:
+        # Quiet for a week → a new request: restart the clock, tell the group again.
+        is_new = not store.lead_event_count(lead["id"], "fb_in", week)
+        if is_new:
+            store.start_lead_clock(lead["id"])
+    cid, who = lead["id"], lead["name"]
+    store.add_lead_event(cid, "fb_in", "customer", summary=text or ("[ảnh]" if photos else ""),
+                         payload={"mid": mid, "photos": photos, "line": line})
+
+    phone = messenger.find_phone(text)
+    new_phone = bool(phone) and not lead.get("phone")
+    dup = ""
+    if new_phone:
+        other = store.find_customer_by_phone(phone)
+        dup = f" (trùng SĐT khách #{other['id']} {other['name']})" if other else ""
+        store.set_lead_phone(cid, phone)
+
+    # Zalo "Khách hàng qua web" group: names, numbers and words only; amounts in
+    # the customer's text are masked (no VND in groups, locked decision).
+    label = messenger.LINE_LABEL.get(line, "")
+    if is_new:
+        ping = [f"📥 KHÁCH MỚI TỪ FACEBOOK{' · ' + label if label else ''}",
+                f"👤 {who}" + (f" — 📞 {phone}{dup}" if new_phone else "")]
+        if text:
+            ping.append(f'💬 "{guardrails.mask_vnd(text)[:200]}"')
+        if photos:
+            ping.append(f"📷 Khách gửi {len(photos)} ảnh (xem trong Messenger)")
+        ping.append("→ Trả lời khách trong Meta Business Suite trong 5 phút nha!")
+        _bot_send("\n".join(ping), group="web")
+    elif new_phone:
+        _bot_send(f"📞 Khách Facebook {who} để lại số {phone}{dup}\n→ Gọi ngay nha!", group="web")
+
+    # The bot talks only until a person does: per week a greeting, one nudge for
+    # the phone number and a thank-you when it arrives, nothing else.
+    if store.lead_event_count(cid, "fb_human", week):
+        return
+    said = store.lead_event_count(cid, "fb_bot", week)
+    if said == 0:
+        pages = messenger.catalog_pages(CATALOG_DIR, line)
+        _fb_say(cid, psid, who, messenger.first_reply(line, LEAD_OWNER_NAME, now, phone if new_phone else "",
+                                                      catalog=bool(pages)), "greeting", pages)
+    elif new_phone:
+        _fb_say(cid, psid, who, messenger.phone_reply(phone, LEAD_OWNER_NAME, now), "phone")
+    elif said == 1 and not lead.get("phone"):
+        _fb_say(cid, psid, who, messenger.NUDGE, "nudge")
+
+
+def _fb_say(cid: int, psid: str, who: str, text: str, kind: str, images=()) -> None:
+    ok = messenger.send_text(FB_PAGE_TOKEN, psid, text)
+    for path in images:
+        ok = messenger.send_image(FB_PAGE_TOKEN, psid, path) and ok
+    store.add_lead_event(cid, "fb_bot", "bot", summary=kind, payload={"ok": ok})
+    if not ok:
+        _bot_send(f"⚠️ Bot Facebook chưa gửi được tin cho {who}. Trả lời khách trong "
+                  "Meta Business Suite nha! (Hughie: kiểm tra FB_PAGE_TOKEN)", group="web")
 
 
 # ---- Lead SLA & Copilot Routes -----------------------------------------------
@@ -458,12 +646,14 @@ def leads_dashboard(request: Request):
     if r := _guard(request):
         return r
     leads = store.list_open_leads()
-    body = views.leads_page(leads)
+    body = views.leads_page(leads, owner=LEAD_OWNER_NAME)
     return views.page("Hàng đợi Leads", body, active="/leads")
 
 
 @app.post("/api/leads/{customer_id}/ack")
 def api_lead_ack(customer_id: int, request: Request):
+    if r := _guard(request):
+        return r
     store.acknowledge_lead(customer_id=customer_id, actor="shop_owner")
     if "text/html" in request.headers.get("accept", ""):
         referer = request.headers.get("referer") or "/leads"
@@ -473,6 +663,8 @@ def api_lead_ack(customer_id: int, request: Request):
 
 @app.post("/api/leads/{customer_id}/called")
 async def api_lead_called(customer_id: int, request: Request):
+    if r := _guard(request):
+        return r
     outcome = "answered"
     survey_booked = False
     note = ""
@@ -564,19 +756,6 @@ def calibration_dashboard(request: Request):
     return views.page("Hiệu chuẩn bảng giá", body, active="/admin/calibration")
 
 
-@app.post("/api/internal/sla/tick")
-def api_internal_sla_tick(request: Request):
-    token = os.environ.get("INTERNAL_SLA_TOKEN", "")
-    if token and not secrets.compare_digest(request.headers.get("X-Internal-SLA-Token", ""), token):
-        raise HTTPException(status_code=401, detail="bad token")
-    actions = store.evaluate_sla_tick()
-    return {"ok": True, "actions": actions}
-
-    if payload.get("catalog") is True:
-        background_tasks.add_task(_deliver_catalog, cid, digits)
-    return {"ok": True}
-
-
 # ---- Hôm nay -------------------------------------------------------------------
 @app.get("/", response_class=HTMLResponse)
 def today_page(request: Request):
@@ -591,11 +770,12 @@ def today_page(request: Request):
         expiring=store.orders_expiring(today),
         debts=store.debts_overdue(today),
         reminders=store.reminders_due(today),
+        viec=store.viec_open(),
         reviews=store.orders_review_due(today),
         kh_debts=store.orders_debt_due(today),
         summary=store.open_quotes_summary(),
         debt_total=store.debt_outstanding_total(),
-        bot_ready=bool(BOT_URL and BOT_TOKEN),
+        bot_ready=bool(BOT_DM_URL and BOT_TOKEN),
         today=today,
     )
     return views.page("Hôm nay", body, active="/")
@@ -606,9 +786,12 @@ def today_page(request: Request):
 def customers(request: Request, q: str = "", loai: str = ""):
     if r := _guard(request):
         return r
-    # No stage filter — the list shows every khách. Filtering by stage here is
-    # what made manually-added customers vanish from the only page that lists them.
-    rows = store.list_customers(q=q, type_filter=loai)
+    # Khách chính only: a web lead waits in Hàng đợi Leads until it buys (won
+    # báo giá / đơn → promote_customer). Hughie, 25/11/2026: many web numbers
+    # have no Zalo or are someone else's (pranks), and each became a card here.
+    # Manual adds are stage='customer' (create_customer's default), so they
+    # still land here.
+    rows = store.list_customers(q=q, type_filter=loai, stage_filter="customer")
     open_uncalled = len([l for l in store.list_open_leads() if not l.get("called_at")])
     return views.page("Khách hàng", views.customers_page(rows, q, loai, open_uncalled_count=open_uncalled), active="/khach")
 
@@ -726,7 +909,10 @@ def intake_submit(request: Request, name: str = Form(...), phone: str = Form(...
         except (ValueError, TypeError):
             so_luong = 1
         table_price = pricing.get_price(product, cong_nghe, mau, type)
-        if table_price is not None and not manual_on:
+        tay = _parse_vnd(str(u.get("thanh_tien_tay") or "")) or 0
+        if tay and (manual_on or table_price is None):  # thành tiền 1 bộ typed by hand
+            thanh_tien, is_manual = tay, pricing.MANUAL_TOTAL
+        elif table_price is not None and not manual_on:
             per_sqm, flat = pricing.get_surcharges(product, cong_nghe, pricing.area_m2(ngang, cao))
             thanh_tien, is_manual = pricing.line_total(table_price, ngang, cao, per_sqm, flat), False
         else:
@@ -743,7 +929,8 @@ def intake_submit(request: Request, name: str = Form(...), phone: str = Form(...
                                          for x in pk])
         priced.append((product, cong_nghe, mau, (u.get("mau_sac") or "").strip(),
                        (u.get("ghi_chu") or "").strip(), ngang, cao,
-                       thanh_tien * so_luong, is_manual, so_luong, phu_kien))
+                       thanh_tien * so_luong, is_manual, so_luong, phu_kien,
+                       str(u.get("khoa") or "")))
     # Anything the family typed on step 3 is a real báo giá, even with no cửa —
     # a job with only chi phí khác (công tháo lắp, thay lá, vận chuyển) is
     # ordinary work. Gating solely on `priced` silently dropped those lines,
@@ -755,10 +942,10 @@ def intake_submit(request: Request, name: str = Form(...), phone: str = Form(...
         qid = store.create_quote_header(cid, accessories, deposit_vnd, install_date, quote_note,
                                         apply_vat=apply_vat == "1")
         for (product, cong_nghe, mau, mau_sac, ghi_chu, ngang, cao,
-             thanh_tien, is_manual, so_luong, phu_kien) in priced:
+             thanh_tien, is_manual, so_luong, phu_kien, khoa) in priced:
             store.add_quote_item(qid, product, cong_nghe, mau, ngang, cao,
                                  thanh_tien, is_manual, mau_sac, ghi_chu, so_luong,
-                                 phu_kien=phu_kien)
+                                 phu_kien=phu_kien, khoa=khoa)
         return RedirectResponse(f"/bao-gia/{qid}", status_code=303)
     return RedirectResponse(f"/khach/{cid}", status_code=303)
 
@@ -809,13 +996,13 @@ def customer_edit(request: Request, customer_id: int, name: str = Form(...),
 
 
 @app.post("/khach/{customer_id}/xoa")
-def customer_delete(request: Request, customer_id: int):
+def customer_delete(request: Request, customer_id: int, next: str = Form("")):
     if r := _guard(request):
         return r
     if not store.get_customer(customer_id):
         raise HTTPException(status_code=404)
     store.delete_customer(customer_id)
-    return RedirectResponse("/khach", status_code=303)
+    return RedirectResponse(_safe_next(next, "/khach"), status_code=303)
 
 
 @app.post("/khach/{customer_id}/cham-soc")
@@ -856,6 +1043,76 @@ def reminder_done(request: Request, reminder_id: int, next: str = Form("/")):
         return r
     store.mark_reminder_done(reminder_id)
     return RedirectResponse(_safe_next(next, "/"), status_code=303)
+
+
+def _viec_when(due_date: str, due_time: str) -> str:
+    """A việc's giờ as 'HH:MM', or 400. The ngày must be canonical YYYY-MM-DD:
+    the board parses it and compares it as text."""
+    due_time = due_time.strip()[:5]  # a browser may send HH:MM:SS
+    try:
+        ok = date.fromisoformat(due_date).isoformat() == due_date
+    except ValueError:
+        ok = False
+    if not (ok and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", due_time)):
+        raise HTTPException(status_code=400, detail="Ngày hoặc giờ hẹn không hợp lệ")
+    return due_time
+
+
+@app.post("/viec")
+def viec_add(request: Request, name: str = Form(""), phone: str = Form(""),
+             address: str = Form(""), viec: str = Form(""),
+             due_date: str = Form(""), due_time: str = Form("")):
+    """Hôm nay's "+ Thêm việc": a khách calls about a cửa kẹt / remote / motor —
+    who, where, what and what time in one form. Same khách matching as Thêm
+    khách (name + phone; missing contact backfilled, never overwritten), so the
+    typed address rides on the việc itself (reminders.dia_chi)."""
+    if r := _guard(request):
+        return r
+    due_time = _viec_when(due_date, due_time)
+    if not (name.strip() and store.normalize_phone(phone) and viec.strip()):
+        raise HTTPException(status_code=400, detail="Thiếu tên, SĐT hoặc việc")
+    cid = _customer_for_intake(name, phone, "KH", "khac", address, "", "", "")[0]
+    store.create_reminder(cid, due_date, viec, due_time=due_time, dia_chi=address)
+    return RedirectResponse("/", status_code=303)
+
+
+@app.get("/viec/{viec_id}", response_class=HTMLResponse)
+def viec_detail(request: Request, viec_id: int):
+    if r := _guard(request):
+        return r
+    v = store.get_viec(viec_id)
+    if not v:
+        raise HTTPException(status_code=404)
+    o = store.get_order(v["order_id"]) if v["order_id"] else None
+    items = store.order_items_for(o["id"]) if o else []
+    return views.page("Sửa việc", views.viec_detail_page(v, o, items), active="/", wrap_class="form")
+
+
+@app.post("/viec/{viec_id}")
+def viec_edit(request: Request, viec_id: int, viec: str = Form(""), address: str = Form(""),
+              due_date: str = Form(""), due_time: str = Form("")):
+    """Sửa a booked việc: đổi ngày giờ (thợ hẹn lại), địa chỉ, nội dung. The khách's
+    own tên / SĐT are edited on the khách form, which comes back here (next=)."""
+    if r := _guard(request):
+        return r
+    due_time = _viec_when(due_date, due_time)
+    if not viec.strip():
+        raise HTTPException(status_code=400, detail="Thiếu việc")
+    if not store.update_viec(viec_id, viec, due_date, due_time, address):
+        raise HTTPException(status_code=404)
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/viec/{viec_id}/tinh-tien")
+def viec_charge(request: Request, viec_id: int):
+    """Tính tiền: open the việc's đơn hàng (made on the first tap) to add what the
+    visit sold or charged — remote, motor, phụ kiện, công — and take payment."""
+    if r := _guard(request):
+        return r
+    oid = store.viec_order(viec_id)
+    if not oid:
+        raise HTTPException(status_code=404)
+    return RedirectResponse(f"/don-hang/{oid}", status_code=303)
 
 
 # ---- nhập danh bạ (bulk import) --------------------------------------------------
@@ -1148,7 +1405,7 @@ def quote_item_new_form(request: Request, quote_id: int):
 
 def _price_quote_item(loai_cua: str, cong_nghe: str, mau: str, ngang_mm: int, cao_mm: int,
                       customer_type: str, gia_thu_cong: str, manual_override: bool = False,
-                      so_luong: int = 1) -> tuple:
+                      so_luong: int = 1, thanh_tien_tay: str = "") -> tuple:
     """Table price if one matches, else the submitted manual đơn giá (đ/m² × area).
     Server always owns the price when the table has an authoritative answer — same
     principle as product/qr-menu/app.py's api_order re-pricing. ``manual_override``
@@ -1157,8 +1414,16 @@ def _price_quote_item(loai_cua: str, cong_nghe: str, mau: str, ngang_mm: int, ca
 
     Returns the LINE total: one door's price × so_luong. The ×N multiply lives
     here so every caller (báo giá, đơn hàng, add and edit) gets it identically,
-    and the "no price at all" 400 still fires on the per-door figure."""
+    and the "no price at all" 400 still fires on the per-door figure.
+
+    ``thanh_tien_tay`` = what one bộ costs, typed by hand (a nhôm kính too
+    small to be worth its m² price is charged as 1 m²). It counts only where
+    the đơn giá tay box shows — Giá đặc biệt ticked, or no bảng giá — and then
+    beats the đ/m² maths (is_manual_price = pricing.MANUAL_TOTAL)."""
     price = pricing.get_price(loai_cua, cong_nghe, mau, customer_type)
+    tay = _parse_vnd(thanh_tien_tay) or 0
+    if tay and (manual_override or price is None):
+        return tay * so_luong, pricing.MANUAL_TOTAL
     if price is not None and not manual_override:
         per_sqm, flat = pricing.get_surcharges(loai_cua, cong_nghe, pricing.area_m2(ngang_mm, cao_mm))
         return pricing.line_total(price, ngang_mm, cao_mm, per_sqm, flat) * so_luong, False
@@ -1175,7 +1440,8 @@ def quote_item_new(request: Request, quote_id: int, loai_cua: str = Form(...),
                    gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
                    manual: str = Form(""), so_luong: str = Form("1"),
                    pk_ten: list[str] = Form([]), pk_sl: list[str] = Form([]),
-                   pk_gia: list[str] = Form([])):
+                   pk_gia: list[str] = Form([]), khoa: str = Form(""), thanh_tien_tay: str = Form(""),
+                   mau_sac: str = Form("")):
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
@@ -1185,10 +1451,11 @@ def quote_item_new(request: Request, quote_id: int, loai_cua: str = Form(...),
     ngang_mm, cao_mm = _parse_dim(ngang, cao)
     sl = _parse_qty(so_luong)
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
-                                              q["customer_type"], gia_thu_cong, bool(manual), sl)
+                                              q["customer_type"], gia_thu_cong, bool(manual), sl,
+                                              thanh_tien_tay)
     store.add_quote_item(quote_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm, thanh_tien, is_manual,
-                         ghi_chu=ghi_chu, so_luong=sl,
-                         phu_kien=_phu_kien_from_lists(pk_ten, pk_sl, pk_gia))
+                         mau_sac=mau_sac.strip(), ghi_chu=ghi_chu, so_luong=sl,
+                         phu_kien=_phu_kien_from_lists(pk_ten, pk_sl, pk_gia), khoa=khoa)
     return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
 
 
@@ -1212,7 +1479,8 @@ def quote_item_edit(request: Request, quote_id: int, item_id: int, loai_cua: str
                     gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
                     manual: str = Form(""), so_luong: str = Form("1"),
                     pk_ten: list[str] = Form([]), pk_sl: list[str] = Form([]),
-                    pk_gia: list[str] = Form([])):
+                    pk_gia: list[str] = Form([]), khoa: str = Form(""), thanh_tien_tay: str = Form(""),
+                    mau_sac: str = Form("")):
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
@@ -1223,10 +1491,11 @@ def quote_item_edit(request: Request, quote_id: int, item_id: int, loai_cua: str
     ngang_mm, cao_mm = _parse_dim(ngang, cao)
     sl = _parse_qty(so_luong)
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
-                                              q["customer_type"], gia_thu_cong, bool(manual), sl)
+                                              q["customer_type"], gia_thu_cong, bool(manual), sl,
+                                              thanh_tien_tay)
     store.update_quote_item(item_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm, thanh_tien, is_manual,
-                            ghi_chu=ghi_chu, so_luong=sl,
-                            phu_kien=_phu_kien_from_lists(pk_ten, pk_sl, pk_gia))
+                            mau_sac=mau_sac.strip(), ghi_chu=ghi_chu, so_luong=sl,
+                            phu_kien=_phu_kien_from_lists(pk_ten, pk_sl, pk_gia), khoa=khoa)
     return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
 
 
@@ -1271,6 +1540,19 @@ def quote_set_vat(request: Request, quote_id: int, apply_vat: str = Form("")):
         raise HTTPException(status_code=404)
     _reject_if_ordered(q)  # đã chốt -> đổi trên đơn hàng (/don-hang/{id}/vat)
     store.set_quote_vat(quote_id, apply_vat == "1")
+    return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
+
+
+@app.post("/bao-gia/{quote_id}/lam-tron")
+def quote_set_lam_tron(request: Request, quote_id: int, lam_tron: str = Form("")):
+    """Làm tròn tổng tiền lên/xuống ('' = không). Đã chốt → on the đơn hàng."""
+    if r := _guard(request):
+        return r
+    q = store.get_quote(quote_id)
+    if not q:
+        raise HTTPException(status_code=404)
+    _reject_if_ordered(q)
+    store.set_quote_lam_tron(quote_id, lam_tron)
     return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
 
 
@@ -1441,6 +1723,18 @@ def order_set_vat(request: Request, order_id: int, apply_vat: str = Form("")):
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 
+@app.post("/don-hang/{order_id}/lam-tron")
+def order_set_lam_tron(request: Request, order_id: int, lam_tron: str = Form("")):
+    """Làm tròn tổng tiền after chốt — re-derives value_vnd and, for ĐL, posts
+    the offsetting sổ nợ entry (store.set_order_lam_tron)."""
+    if r := _guard(request):
+        return r
+    if not store.get_order(order_id):
+        raise HTTPException(status_code=404)
+    store.set_order_lam_tron(order_id, lam_tron)
+    return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
+
+
 @app.post("/don-hang/{order_id}/sua-chua")
 def order_service(request: Request, order_id: int,
                   issue: str = Form(...), resolution: str = Form("")):
@@ -1571,7 +1865,8 @@ def order_item_door_new(request: Request, order_id: int, loai_cua: str = Form(..
                         gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
                         manual: str = Form(""), so_luong: str = Form("1"),
                         mau_sac: str = Form(""), pk_ten: list[str] = Form([]),
-                        pk_sl: list[str] = Form([]), pk_gia: list[str] = Form([])):
+                        pk_sl: list[str] = Form([]), pk_gia: list[str] = Form([]),
+                        khoa: str = Form(""), thanh_tien_tay: str = Form("")):
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
@@ -1580,12 +1875,13 @@ def order_item_door_new(request: Request, order_id: int, loai_cua: str = Form(..
     ngang_mm, cao_mm = _parse_dim(ngang, cao)
     sl = _parse_qty(so_luong)
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
-                                              o["customer_type"], gia_thu_cong, bool(manual), sl)
+                                              o["customer_type"], gia_thu_cong, bool(manual), sl,
+                                              thanh_tien_tay)
     item_id = store.add_order_item(order_id, product=loai_cua, cong_nghe=cong_nghe, mau=mau,
                                    ngang_mm=ngang_mm, cao_mm=cao_mm, thanh_tien=thanh_tien,
                                    so_luong=sl, don_gia=thanh_tien // sl,
                                    is_manual_price=is_manual, ghi_chu=ghi_chu,
-                                   mau_sac=mau_sac.strip())
+                                   mau_sac=mau_sac.strip(), khoa=khoa)
     store.set_order_item_phu_kien(item_id, _phu_kien_from_lists(pk_ten, pk_sl, pk_gia))
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
@@ -1609,7 +1905,8 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
                          gia_thu_cong: str = Form(""), ghi_chu: str = Form(""),
                          manual: str = Form(""), so_luong: str = Form("1"),
                          mau_sac: str = Form(""), pk_ten: list[str] = Form([]),
-                         pk_sl: list[str] = Form([]), pk_gia: list[str] = Form([])):
+                         pk_sl: list[str] = Form([]), pk_gia: list[str] = Form([]),
+                         khoa: str = Form(""), thanh_tien_tay: str = Form("")):
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
@@ -1619,10 +1916,11 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
     ngang_mm, cao_mm = _parse_dim(ngang, cao)
     sl = _parse_qty(so_luong)
     thanh_tien, is_manual = _price_quote_item(loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
-                                              o["customer_type"], gia_thu_cong, bool(manual), sl)
+                                              o["customer_type"], gia_thu_cong, bool(manual), sl,
+                                              thanh_tien_tay)
     store.update_order_item_door(item_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
                                  thanh_tien, is_manual, ghi_chu=ghi_chu, so_luong=sl,
-                                 mau_sac=mau_sac)
+                                 mau_sac=mau_sac, khoa=khoa)
     store.set_order_item_phu_kien(item_id, _phu_kien_from_lists(pk_ten, pk_sl, pk_gia))
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
@@ -1655,8 +1953,21 @@ def order_invoice(request: Request, order_id: int):
     if not o:
         raise HTTPException(status_code=404)
     items = store.order_items_for(order_id)
+    o["paid_vnd"] = store.doc_paid(o)  # a đại lý's from sổ nợ
     body = views.invoice_page(o, items, COMPANY, store.today_vn())
     return _doc_response(request, f"Hóa đơn #{order_id}", body, o["customer_name"], f"DH{order_id}")
+
+
+@app.get("/don-hang/{order_id}/so-xuong", response_class=HTMLResponse)
+def order_so_xuong(request: Request, order_id: int):
+    if r := _guard(request):
+        return r
+    o = store.get_order(order_id)
+    if not o:
+        raise HTTPException(status_code=404)
+    body = views.so_xuong_page(o, store.order_items_for(order_id), store.today_vn())
+    return _doc_response(request, f"Sổ xưởng #{order_id}", body, o["customer_name"],
+                         f"SO XUONG DH{order_id}")
 
 
 @app.get("/khach/{customer_id}/hoa-don", response_class=HTMLResponse)
@@ -1719,6 +2030,7 @@ def quote_bien_nhan(request: Request, quote_id: int):
     body = views.bien_nhan_page(
         so=so, customer=customer, items=lines,
         apply_vat=bool(q.get("apply_vat", 1)), paid=q.get("deposit_vnd") or 0,
+        lam_tron=q.get("lam_tron") or "",
         ngay_nhan=q["sent_date"], today=store.today_vn(), company=COMPANY,
         back_url=f"/bao-gia/{quote_id}", back_label="Về báo giá")
     # No đơn hàng before chốt — the báo giá number is the mã.
@@ -1740,7 +2052,8 @@ def order_bien_nhan(request: Request, order_id: int):
         so=so, customer={"name": o["customer_name"], "phone": o.get("phone"),
                          "address": o.get("address")},
         items=store.order_items_for(order_id), apply_vat=bool(o.get("apply_vat", 1)),
-        paid=o.get("paid_vnd") or 0, ngay_nhan=q["sent_date"] if q else o["chot_date"],
+        lam_tron=o.get("lam_tron") or "",
+        paid=store.doc_paid(o), ngay_nhan=q["sent_date"] if q else o["chot_date"],
         today=store.today_vn(), company=COMPANY,
         back_url=f"/don-hang/{order_id}", back_label="Về đơn hàng")
     return _doc_response(request, f"Biên nhận {so}", body, o["customer_name"], f"DH{order_id}")
@@ -1753,19 +2066,20 @@ def order_bien_nhan(request: Request, order_id: int):
 # form → builder; the only difference is where the hạng mục come from.
 
 def _hop_dong_totals(items: list, accessories: str, customer_type: str,
-                     apply_vat: bool) -> tuple:
-    """(rows, tổng, VAT, tổng cộng) for the contract table."""
+                     apply_vat: bool, lam_tron: str = "") -> tuple:
+    """(rows, tổng, VAT, tổng cộng) for the contract table; tổng cộng is
+    làm tròn like every other document (pricing.tong_tien)."""
     rows = hopdong.contract_rows(items, accessories, customer_type)
     tong = sum(r["thanh_tien"] for r in rows)
-    vat = pricing.vat_amount(tong, apply_vat)
-    return rows, tong, vat, tong + vat
+    vat, _, tong_cong = pricing.tong_tien(tong, apply_vat, lam_tron)
+    return rows, tong, vat, tong_cong
 
 
 def _hop_dong_form(*, action: str, back: str, customer: dict,
                    items: list, accessories: str, apply_vat: bool, so_do: str,
-                   coc_vnd: int, title: str):
+                   coc_vnd: int, title: str, lam_tron: str = ""):
     rows, _tong, _vat, tong_cong = _hop_dong_totals(
-        items, accessories, customer.get("type") or "KH", apply_vat)
+        items, accessories, customer.get("type") or "KH", apply_vat, lam_tron)
     if not rows:
         raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để xuất hợp đồng")
     today = store.today_vn()
@@ -1777,13 +2091,13 @@ def _hop_dong_form(*, action: str, back: str, customer: dict,
 
 
 def _hop_dong_docx(form, *, customer: dict, items: list, accessories: str,
-                   apply_vat: bool):
+                   apply_vat: bool, lam_tron: str = ""):
     """Build the .docx from the posted form + the CRM's own hạng mục."""
     ngay = form.get("ngay") or store.today_vn()
     if not _valid_day(ngay):
         raise HTTPException(status_code=400, detail="Ngày ký không hợp lệ")
     rows, tong, vat, tong_cong = _hop_dong_totals(
-        items, accessories, customer.get("type") or "KH", apply_vat)
+        items, accessories, customer.get("type") or "KH", apply_vat, lam_tron)
     if not rows:
         raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để xuất hợp đồng")
     # Cọc is a percentage of the contract value, rounded to whole đồng — the
@@ -1849,7 +2163,7 @@ def order_hop_dong_form(request: Request, order_id: int):
         back=f"/don-hang/{order_id}", customer=customer, items=items,
         accessories="", apply_vat=bool(o.get("apply_vat", 1)),
         so_do=(o.get("description") or "").strip(), coc_vnd=paid,
-        title=f"Hợp đồng — Đơn #{order_id}")
+        title=f"Hợp đồng — Đơn #{order_id}", lam_tron=o.get("lam_tron") or "")
 
 
 @app.post("/don-hang/{order_id}/hop-dong")
@@ -1858,7 +2172,8 @@ async def order_hop_dong(request: Request, order_id: int):
         return r
     o, items, customer = _order_hop_dong_source(order_id)
     return _hop_dong_docx(await request.form(), customer=customer, items=items,
-                          accessories="", apply_vat=bool(o.get("apply_vat", 1)))
+                          accessories="", apply_vat=bool(o.get("apply_vat", 1)),
+                          lam_tron=o.get("lam_tron") or "")
 
 
 def _quote_hop_dong_source(quote_id: int) -> tuple:
@@ -1882,7 +2197,8 @@ def quote_hop_dong_form(request: Request, quote_id: int):
         accessories=q.get("accessories") or "", apply_vat=bool(q.get("apply_vat", 1)),
         so_do=(q.get("note") or q.get("description") or "").strip(),
         coc_vnd=q.get("deposit_vnd") or 0,
-        title=f"Hợp đồng — {store.bao_gia_so(quote_id, q.get('sent_date'))}")
+        title=f"Hợp đồng — {store.bao_gia_so(quote_id, q.get('sent_date'))}",
+        lam_tron=q.get("lam_tron") or "")
 
 
 @app.post("/bao-gia/{quote_id}/hop-dong")
@@ -1892,7 +2208,8 @@ async def quote_hop_dong(request: Request, quote_id: int):
     q, items, customer = _quote_hop_dong_source(quote_id)
     return _hop_dong_docx(await request.form(), customer=customer, items=items,
                           accessories=q.get("accessories") or "",
-                          apply_vat=bool(q.get("apply_vat", 1)))
+                          apply_vat=bool(q.get("apply_vat", 1)),
+                          lam_tron=q.get("lam_tron") or "")
 
 
 def _order_flag_route(order_id: int, flag: str, next: str, request: Request):
@@ -2061,7 +2378,9 @@ def zalo_admin(request: Request):
         configured=bool(ZALO_APP_ID and ZALO_APP_SECRET),
         unlinked=store.recent_unlinked_zalo_events(),
         bot_configured=bool(BOT_URL and BOT_TOKEN),
-        bot_health=_bot_health(),
+        bot_health=_bot_health(BOT_URL),
+        split=BOT_DM_URL != BOT_URL,
+        dm_health=_bot_health(BOT_DM_URL) if BOT_DM_URL != BOT_URL else None,
     )
     return views.page("Zalo OA", body, active="/khach")
 
@@ -2197,12 +2516,12 @@ def _bot_send_dm(phone: str, text: str) -> tuple[bool, str]:
     with the number (Hughie sends the friend request first). Returns
     (ok, error_vi) — fails loudly so the family falls back to forwarding the
     draft from the group instead of a silent no-op."""
-    if not (BOT_URL and BOT_TOKEN):
+    if not (BOT_DM_URL and BOT_TOKEN):
         return False, "Bot chưa cấu hình"
     if not phone:
         return False, "Khách chưa có số Zalo"
     try:
-        r = requests.post(f"{BOT_URL}/send-dm", json={"phone": phone, "text": text},
+        r = requests.post(f"{BOT_DM_URL}/send-dm", json={"phone": phone, "text": text},
                           headers={"X-Bot-Token": BOT_TOKEN}, timeout=10)
     except Exception as e:
         return False, f"Không gọi được bot ({e})"
@@ -2219,8 +2538,11 @@ CATALOG_TEXT = (
     "Dạ em chào anh/chị, em là Hưng Thành Phát Door — xưởng cửa cuốn, cửa kéo, nhôm kính "
     "ở 235-237 Võ Văn Kiệt, Bình Thủy, Cần Thơ.\n"
     "Em gửi anh/chị catalog và bảng giá như anh/chị vừa yêu cầu trên website hungthanhphat.vn.\n"
-    f"Cần đo và báo giá đúng kích thước nhà mình, anh/chị trả lời tin nhắn này, "
-    f"gọi {CATALOG_HOTLINE} hoặc nhắn Zalo {CATALOG_ZALO} ạ."
+    # One question the customer can answer in a reply: what the page's "gửi ảnh và kích thước, 30 phút có giá" needs.
+    "Để báo giá đúng cửa nhà mình, anh/chị nhắn giúp em 2 thứ:\n"
+    "1. Ô cửa ngang bao nhiêu, cao bao nhiêu (đo sơ cũng được)\n"
+    "2. Một tấm ảnh mặt tiền\n"
+    f"Trong giờ làm việc em gửi giá trong 30 phút ạ. Cần gấp, anh/chị gọi {CATALOG_HOTLINE}."
 )
 
 _catalog_lock = threading.Lock()
@@ -2228,15 +2550,27 @@ _catalog_sent_at: dict = {}  # phone -> epoch of the last successful send
 _catalog_today: dict = {}    # {VN date: sends attempted} — today's key only
 
 
-def _bot_send_catalog(phone: str) -> tuple[bool, str, str]:
-    """Bot DMs CATALOG_TEXT + the catalog PDF to a stranger's number.
+def catalog_line(source_page: str) -> str:
+    """sourcePage → "cua-cuon" / "cua-keo" / "nhom-kinh", or "" for the full catalog."""
+    s = " " + re.sub(r"[^a-z0-9]+", " ", store.strip_diacritics(source_page)) + " "
+    hits = [k for k, words in CATALOG_LINES.items() if any(f" {w} " in s for w in words)]
+    return hits[0] if len(hits) == 1 else ""
+
+
+# The bot's 404 on /send-catalog: no Zalo account for the number, or its owner
+# turned off "tìm kiếm qua số điện thoại". Such a lead gets no card (_deliver_catalog).
+CATALOG_NO_ZALO = "không tìm thấy Zalo của số này (khách tắt tìm kiếm qua số điện thoại?)"
+
+
+def _bot_send_catalog(phone: str, line: str = "") -> tuple[bool, str, str]:
+    """Bot DMs CATALOG_TEXT + the catalog PDF (that product line's, or the full one) to a stranger's number.
     Returns (ok, error_vi, zalo_display_name). The upload can take a while on
     the VPS link, hence the long timeout — this only ever runs in a background
     task, never inside a request the website is waiting on."""
-    if not (BOT_URL and BOT_TOKEN):
+    if not (BOT_DM_URL and BOT_TOKEN):
         return False, "Bot chưa cấu hình", ""
     try:
-        r = requests.post(f"{BOT_URL}/send-catalog", json={"phone": phone, "text": CATALOG_TEXT},
+        r = requests.post(f"{BOT_DM_URL}/send-catalog", json={"phone": phone, "text": CATALOG_TEXT, "line": line},
                           headers={"X-Bot-Token": BOT_TOKEN}, timeout=90)
     except Exception as e:
         return False, f"Không gọi được bot ({e})", ""
@@ -2246,15 +2580,22 @@ def _bot_send_catalog(phone: str) -> tuple[bool, str, str]:
         data = {}
     if r.status_code == 200:
         return True, "", str(data.get("name") or "")
+    if r.status_code == 404 and data.get("error"):  # a bare 404 = a bot without this route
+        return False, CATALOG_NO_ZALO, ""
     return False, str(data.get("error") or f"Bot lỗi {r.status_code}"), ""
 
 
-def _deliver_catalog(customer_id: int, phone: str) -> None:
+def _deliver_catalog(save_lead, phone: str, line: str = "") -> None:
     """Background job behind the website's "Ghi số Zalo" form: the bot sends the
-    catalog, retries once after CATALOG_RETRY_S, logs the outcome on the
-    customer, and pings the family group either way — the catalog is the
-    instant answer, a person calling back is still the sale (Hormozi, Lead
-    Nurture: speed to contact)."""
+    catalog, retries once after CATALOG_RETRY_S, saves the lead (save_lead() →
+    customer id), logs the outcome on it, and pings the family group either way
+    — the catalog is the instant answer, a person calling back is still the sale
+    (Hormozi, Lead Nurture: speed to contact).
+
+    The card waits for the Zalo lookup: most numbers from this form have no
+    Zalo, and each left an unnamed "Khách Zalo (web)" card that led nowhere
+    (Hughie, 25/11/2026). Those now get the group ping only, unless the number
+    is already a khách on file."""
     today = store.today_vn()
     with _catalog_lock:
         last = _catalog_sent_at.get(phone)
@@ -2271,34 +2612,40 @@ def _deliver_catalog(customer_id: int, phone: str) -> None:
     if skip:
         ok, err, zalo_name = False, skip, ""
     else:
-        ok, err, zalo_name = _bot_send_catalog(phone)
+        ok, err, zalo_name = _bot_send_catalog(phone, line)
         if not ok:
             time.sleep(max(CATALOG_RETRY_S, 0))
-            ok, err, zalo_name = _bot_send_catalog(phone)
+            ok, err, zalo_name = _bot_send_catalog(phone, line)
 
+    no_card = err == CATALOG_NO_ZALO and not store.find_customer_by_phone(phone)
+    customer_id = None if no_card else save_lead()
+    # which catalog went out tells whoever calls back what the customer wants
+    cat = f"catalog {CATALOG_LABEL[line]}" if line else "catalog"
     if ok:
         with _catalog_lock:
             _catalog_sent_at[phone] = time.time()
         if zalo_name:
             store.rename_if_placeholder(customer_id, CATALOG_LEAD_NAME, zalo_name)
-        store.add_touch(customer_id, "zalo_api", "Bot đã gửi catalog qua Zalo (form web)")
-    else:
-        store.add_touch(customer_id, "zalo_api", f"Chưa gửi được catalog qua Zalo: {err}")
+        store.add_touch(customer_id, "zalo_api", f"Bot đã gửi {cat} qua Zalo (form web)")
+    elif customer_id:
+        store.add_touch(customer_id, "zalo_api", f"Chưa gửi được {cat} qua Zalo: {err}")
 
     customer = store.get_customer(customer_id) or {}
     who = customer.get("name") or CATALOG_LEAD_NAME
-    status = "✅ Bot đã gửi catalog qua Zalo" if ok else f"⚠️ Chưa gửi được catalog qua Zalo ({err})"
+    status = f"✅ Bot đã gửi {cat} qua Zalo" if ok else f"⚠️ Chưa gửi được {cat} qua Zalo ({err})"
     action = "→ Gọi lại trong 5 phút nha!" if ok else "→ GỌI NGAY cho khách!"
+    msg = ["📥 KHÁCH MỚI TỪ WEBSITE (xin báo giá qua Zalo)", f"👤 {who} — 📞 {phone}", status, action]
+    if no_card:
+        msg.append("📌 Số này chưa lưu vào CRM — gọi được khách thì thêm khách như bình thường.")
     # No VND in group messages (ZALO-BOT-PLAN locked decision): name, phone, status only.
-    _bot_send("\n".join(["📥 KHÁCH MỚI TỪ WEBSITE (xin báo giá qua Zalo)", f"👤 {who} — 📞 {phone}", status, action]),
-              group="web")
+    _bot_send("\n".join(msg), group="web")
 
 
-def _bot_health() -> dict | None:
-    if not BOT_URL:
+def _bot_health(url: str) -> dict | None:
+    if not url:
         return None
     try:
-        r = requests.get(f"{BOT_URL}/health", timeout=1.5)
+        r = requests.get(f"{url}/health", timeout=1.5)
         r.raise_for_status()
         return r.json()
     except Exception:
@@ -2599,6 +2946,38 @@ def bot_digest_pull(request: Request):
     return {"texts": parts, "web_texts": [care] if care else [], "text": "\n\n".join(parts)}
 
 
+@app.get("/bot/sla")
+def bot_sla(request: Request):
+    """Pulled every minute by the bot sidecar: the lead callback check
+    (store.evaluate_sla_tick). Owner alerts come back as web_texts for the
+    Khách hàng qua web group (names and phones only, no VND). The 15-minute
+    escalation goes from here straight to Hughie's Telegram, so it still fires
+    when the Zalo session is down."""
+    _check_bot_token(request)
+    texts = []
+    for a in store.evaluate_sla_tick():
+        who = a["name"] + (f" — 📞 {a['phone']}" if a["phone"] else "") + (" · Facebook" if a["facebook"] else "")
+        if a["type"] == "owner_alert":
+            todo = ("Trả lời khách trong Meta Business Suite (bot tự ghi nhận)" if a["facebook"] and not a["phone"]
+                    else f"Gọi khách rồi bấm Nhận lead / Báo đã gọi: {LEADS_URL}")
+            texts.append(f"⏰ {a['wait_minutes']} PHÚT CHƯA AI NHẬN KHÁCH\n👤 {who}\n→ {todo}")
+        else:
+            _telegram(f"🚨 Lead {a['wait_minutes']} phút chưa ai liên hệ\n{who}\n{LEADS_URL}")
+    return {"web_texts": texts}
+
+
+def _telegram(text: str) -> None:
+    """Best-effort message to Hughie (@BaoBei09bot). Errors are swallowed whole:
+    the bot token is part of the URL a requests error would quote."""
+    if not (TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID):
+        return
+    try:
+        requests.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                      json={"chat_id": TELEGRAM_CHAT_ID, "text": text}, timeout=5)
+    except Exception:
+        pass
+
+
 @app.get("/api/thu")
 def api_thu(request: Request, tu: str = "", den: str = ""):
     """Money-in feed for Sổ Thu Chi (server-to-server, X-Thuchi-Token). Read-only:
@@ -2651,13 +3030,14 @@ def api_no_tra(request: Request, target: str = Form(""), kind: str = Form("thanh
 
 
 @app.get("/zalo/bot/qr")
-def zalo_bot_qr(request: Request):
+def zalo_bot_qr(request: Request, acc: str = ""):
     if r := _guard(request):
         return r
-    if not BOT_URL:
+    url = BOT_DM_URL if acc == "dm" else BOT_URL
+    if not url:
         raise HTTPException(status_code=404)
     try:
-        resp = requests.get(f"{BOT_URL}/qr", timeout=3)
+        resp = requests.get(f"{url}/qr", timeout=3)
         resp.raise_for_status()
     except Exception:
         raise HTTPException(status_code=404)

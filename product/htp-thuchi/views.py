@@ -337,7 +337,9 @@ def _debtor(row: dict, amount: int) -> str:
         what += f": {esc(row['description'])}" if row.get("description") else ""
         what += f" · tổng {fmt_vnd(row.get('value_vnd'))}, đã trả {fmt_vnd(row.get('paid_vnd'))}"
     after = row["balance_vnd"] - amount
-    rest = f"còn {fmt_vnd(after)}" if after >= 0 else f"trả dư {fmt_vnd(-after)}"
+    # du_vnd: amounts the CRM takes as trả đủ, rounding the đơn down (bớt lẻ)
+    rest = (f"trả đủ (bớt lẻ {fmt_vnd(after)})" if amount in row.get("du_vnd", ())
+            else f"còn {fmt_vnd(after)}" if after >= 0 else f"trả dư {fmt_vnd(-after)}")
     ask = f"Trừ {fmt_vnd(amount)} vào nợ của {row.get('name')}"
     ask += f" — {row['address']}?" if row.get("address") else "?"
     tag = '<span class="tag">ĐL</span>' if row.get("type") == "DL" else ""

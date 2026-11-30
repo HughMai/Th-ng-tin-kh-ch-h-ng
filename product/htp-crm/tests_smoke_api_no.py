@@ -118,6 +118,40 @@ assert sorted((x["name"], x["kind"], x["amount_vnd"]) for x in thu) == [
     ("Đại lý Phát", "thanh_toan", 30_000_000)], thu
 assert f"d{dl}" not in {x["target"] for x in store.open_debts()}, "a cleared đại lý leaves the list"
 
+# ---- bớt lẻ: 1.530.000đ for a 1.532.500đ đơn is trả đủ ------------------------------------
+le = store.create_customer("Chị Lẻ", "0909000333", "KH")
+o_le = store.create_order(le, "cua_cuon", "Cửa cuốn")
+store.add_order_item(o_le, "Cửa cuốn", 1_532_500)
+row = {x["target"]: x for x in client.get("/api/no", headers=HDR).json()["no"]}[f"o{o_le}"]
+assert row["du_vnd"] == [1_530_000, 1_532_000], row
+r = tra(target=f"o{o_le}", amount_vnd="1530000", ref="ref-le-000001")
+assert r.json() == {"name": "Chị Lẻ", "balance_vnd": 0}, r.json()
+o = store.get_order(o_le)
+assert (o["lam_tron"], o["value_vnd"], o["balance_vnd"]) == ("xuong:10000", 1_530_000, 0), o
+assert f"o{o_le}" not in {x["target"] for x in store.open_debts()}, "a bớt lẻ đơn leaves the list"
+thu = client.get(f"/api/thu?tu={DAY}&den={DAY}", headers=HDR).json()["thu"]
+assert ("Chị Lẻ", 1_530_000) in {(x["name"], x["amount_vnd"]) for x in thu}, \
+    "the sổ gets the money that came in, not the bill"
+for paid, left in ((1_531_000, 1_500), (1_500_000, 32_500)):  # not a rounded tổng / too short
+    oid = store.create_order(le, "cua_cuon", "Cửa cuốn")
+    store.add_order_item(oid, "Cửa cuốn", 1_532_500)
+    r = tra(target=f"o{oid}", amount_vnd=str(paid), ref=f"ref-le-{paid}")
+    assert r.json()["balance_vnd"] == left and store.get_order(oid)["lam_tron"] is None, (paid, r.json())
+lump = store.create_order(le, "cua_cuon", "Đơn cũ")  # an old đơn: a typed value, no hạng mục
+with store._connect() as db:
+    db.execute("UPDATE orders SET value_vnd = 1532500 WHERE id = ?", (lump,))
+assert store.lam_tron_du(store.get_order(lump)) == {}, "no hạng mục = no tổng to round"
+# the báo giá follows the rounding but keeps its chốt date (báo cáo reads updated_at)
+q_le = store.create_quote_header(le, "", None, "", "", apply_vat=False)
+o_q = store.create_order(le, "cua_cuon", "Cửa cuốn", quote_id=q_le)
+store.add_order_item(o_q, "Cửa cuốn", 2_347_500)
+with store._connect() as db:
+    db.execute("UPDATE quotes SET status = 'won', updated_at = '2026-10-15 03:00:00' WHERE id = ?",
+               (q_le,))
+assert tra(target=f"o{o_q}", amount_vnd="2340000", ref="ref-le-000002").json()["balance_vnd"] == 0
+q = store.get_quote(q_le)
+assert (q["lam_tron"], q["updated_at"]) == ("xuong:10000", "2026-10-15 03:00:00"), q
+
 # ---- the unique index itself (the race the pre-check can't see) ----------------------
 try:
     store.add_order_payment(o_nk, "thanh_toan", 1_000, DAY, "", "", ref="ref-tuan-0002")

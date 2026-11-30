@@ -11,10 +11,12 @@ at READ time from dates — no cron, no background jobs.
 Dates are local Vietnam dates as TEXT 'YYYY-MM-DD' (see ``today_vn()``).
 Money is INTEGER VND. Never use SQLite date('now') for due-date logic (UTC).
 """
+import json
+import re
 import sqlite3
 import unicodedata
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator, Optional
 from zoneinfo import ZoneInfo
@@ -116,6 +118,7 @@ def configure(db_path: str) -> None:
         db.execute("CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_customers_search ON customers(name_search)")
         _migrate_customers_columns(db)
+        db.execute("CREATE INDEX IF NOT EXISTS idx_customers_fb_psid ON customers(fb_psid)")
         db.execute(
             """
             CREATE TABLE IF NOT EXISTS quotes (
@@ -272,6 +275,7 @@ def configure(db_path: str) -> None:
             )
             """
         )
+        _migrate_reminders_columns(db)
         db.execute(
             """
             CREATE TABLE IF NOT EXISTS debt_entries (
@@ -462,7 +466,7 @@ def _backfill_order_items() -> None:
             snapshot_order_items_from_quote(o["id"], o["quote_id"])
         elif o["value_vnd"]:
             add_order_item(o["id"], description=o["description"] or "Đơn hàng",
-                           thanh_tien=o["value_vnd"])
+                           thanh_tien=o["value_vnd"], sync_so_no=False)
 
 
 def _recompute_order_values_with_vat() -> None:
@@ -499,6 +503,7 @@ def _migrate_customers_columns(db: sqlite3.Connection) -> None:
         ("last_sla_alert_at", "TEXT"),
         ("sla_alert_count", "INTEGER DEFAULT 0"),
         ("escalated_tg_at", "TEXT"),
+        ("fb_psid", "TEXT"),             # Messenger sender id (page-scoped) — the /fb/webhook bot's thread
     ):
         if col not in existing:
             db.execute(f"ALTER TABLE customers ADD COLUMN {col} {coltype}")
@@ -520,6 +525,7 @@ def _migrate_quotes_columns(db: sqlite3.Connection) -> None:
         ("install_date", "TEXT"),     # desired install date AT QUOTING TIME — distinct from orders.install_date
         ("note", "TEXT"),             # free-text notes; description is overwritten by recompute_quote_derived_fields
         ("apply_vat", "INTEGER NOT NULL DEFAULT 1"),  # bill this báo giá with VAT? copied onto the order at chốt
+        ("lam_tron", "TEXT"),  # làm tròn tổng tiền 'xuong:100000' (pricing.tong_tien); copied at chốt
     ):
         if col not in existing:
             db.execute(f"ALTER TABLE quotes ADD COLUMN {col} {coltype}")
@@ -536,12 +542,26 @@ def _migrate_orders_columns(db: sqlite3.Connection) -> None:
         ("note", "TEXT"),  # ghi chú sản xuất/lắp đặt — carried from the báo giá on chốt, editable after
         ("dia_chi", "TEXT"),  # địa chỉ lắp đặt of this đơn (khách with several nhà/cửa hàng); NULL = the khách's address
         ("apply_vat", "INTEGER NOT NULL DEFAULT 1"),  # from the báo giá at chốt; editable after (set_order_vat)
+        ("lam_tron", "TEXT"),  # from the báo giá at chốt; editable after (set_order_lam_tron)
     ):
         if col not in existing:
             db.execute(f"ALTER TABLE orders ADD COLUMN {col} {coltype}")
     # 4 stages → 3: 'hoan_thanh' folded into 'dang_lap' (đã lắp đặt/đã giao is
     # the terminal stage now). Idempotent — a no-op once every row is migrated.
     db.execute("UPDATE orders SET stage = 'dang_lap' WHERE stage = 'hoan_thanh'")
+
+
+def _migrate_reminders_columns(db: sqlite3.Connection) -> None:
+    """Additive: a nhắc with a giờ hẹn is a việc (sửa cửa / remote / motor) —
+    booked from Hôm nay's "+ Thêm việc" and listed in its own column."""
+    existing = {row["name"] for row in db.execute("PRAGMA table_info(reminders)")}
+    for col, coltype in (
+        ("due_time", "TEXT"),  # 'HH:MM' giờ hẹn; set = a việc, NULL = a plain nhắc
+        ("dia_chi", "TEXT"),   # where the việc is; NULL = the khách's address (like orders.dia_chi)
+        ("order_id", "INTEGER REFERENCES orders(id)"),  # the việc's đơn once Tính tiền made one
+    ):
+        if col not in existing:
+            db.execute(f"ALTER TABLE reminders ADD COLUMN {col} {coltype}")
 
 
 def _migrate_quote_items_columns(db: sqlite3.Connection) -> None:
@@ -561,6 +581,25 @@ def _migrate_quote_items_columns(db: sqlite3.Connection) -> None:
         db.execute("ALTER TABLE quote_items ADD COLUMN so_luong INTEGER NOT NULL DEFAULT 1")
     if "phu_kien" not in existing:
         db.execute("ALTER TABLE quote_items ADD COLUMN phu_kien TEXT")
+    if "khoa" not in existing:
+        db.execute("ALTER TABLE quote_items ADD COLUMN khoa TEXT")
+        _backfill_khoa(db, "quote_items")
+
+
+# "Trong khóa phải", "tk;phải", "Lá kín. Trong khoá trái" — how the family typed
+# a cửa kéo's khóa into ghi chú before it had its own field.
+_KHOA_NOTE = re.compile(r"(?:trong\s*kh(?:óa|oá)|\btk)\W*(phải|trái)", re.I)
+
+
+def _backfill_khoa(db: sqlite3.Connection, table: str) -> None:
+    """One-off, when the khoa column lands: lift the khóa out of ghi chú so a
+    cửa kéo already on the books prints as 1 cánh on the sổ xưởng."""
+    rows = db.execute(f"SELECT id, ghi_chu FROM {table} "
+                      "WHERE product = 'cua_keo' AND ghi_chu IS NOT NULL").fetchall()
+    for r in rows:
+        m = _KHOA_NOTE.search(unicodedata.normalize("NFC", r["ghi_chu"]))
+        if m:
+            db.execute(f"UPDATE {table} SET khoa = ? WHERE id = ?", (m.group(1).lower(), r["id"]))
 
 
 def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
@@ -589,6 +628,7 @@ def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
             ghi_chu         TEXT,
             so_luong        INTEGER NOT NULL DEFAULT 1,
             phu_kien        TEXT,
+            khoa            TEXT,
             thanh_tien      INTEGER NOT NULL,
             is_manual_price INTEGER NOT NULL DEFAULT 0,
             sort_order      INTEGER NOT NULL DEFAULT 0
@@ -597,9 +637,9 @@ def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
     )
     db.execute(
         "INSERT INTO quote_items (id, quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-        "mau_sac, ghi_chu, so_luong, phu_kien, thanh_tien, is_manual_price, sort_order) "
+        "mau_sac, ghi_chu, so_luong, phu_kien, khoa, thanh_tien, is_manual_price, sort_order) "
         "SELECT id, quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-        "mau_sac, ghi_chu, so_luong, phu_kien, thanh_tien, is_manual_price, sort_order "
+        "mau_sac, ghi_chu, so_luong, phu_kien, khoa, thanh_tien, is_manual_price, sort_order "
         "FROM quote_items_old"
     )
     db.execute("DROP TABLE quote_items_old")
@@ -619,6 +659,9 @@ def _migrate_order_items_columns(db: sqlite3.Connection) -> None:
         db.execute("ALTER TABLE order_items ADD COLUMN made_at TEXT")
     if "parent_id" not in existing:
         db.execute("ALTER TABLE order_items ADD COLUMN parent_id INTEGER REFERENCES order_items(id)")
+    if "khoa" not in existing:  # cửa kéo trong khóa 'phải'/'trái' (1 cánh); NULL = 2 cánh
+        db.execute("ALTER TABLE order_items ADD COLUMN khoa TEXT")
+        _backfill_khoa(db, "order_items")
 
 
 def _migrate_debt_entries_columns(db: sqlite3.Connection) -> None:
@@ -749,9 +792,10 @@ def reprice_open_quotes(customer_id: int) -> None:
 def delete_customer(customer_id: int) -> None:
     """Deletes the customer AND every related record — quote_items/quotes,
     order_items/order_payments/service_calls/orders, debt_entries, reminders,
-    touches. Irreversible; the UI gates this behind a double confirm() on the
-    "Xóa khách hàng" button (customers_page) since it wipes real order/warranty/
-    debt history, not just the lead card."""
+    touches, quote_drafts, lead_events. Irreversible; the UI gates this behind a
+    double confirm() on the "Xóa khách hàng" button (customers_page) since it
+    wipes real order/warranty/debt history, and one confirm() on a lead's Xóa
+    in Hàng đợi Leads (a lead has none of that history)."""
     with _connect() as db:
         order_ids = [r["id"] for r in
                      db.execute("SELECT id FROM orders WHERE customer_id=?", (customer_id,)).fetchall()]
@@ -768,6 +812,9 @@ def delete_customer(customer_id: int) -> None:
         db.execute("DELETE FROM debt_entries WHERE customer_id=?", (customer_id,))
         db.execute("DELETE FROM reminders WHERE customer_id=?", (customer_id,))
         db.execute("DELETE FROM touches WHERE customer_id=?", (customer_id,))
+        # ON DELETE CASCADE never fires: _connect() leaves foreign_keys off
+        db.execute("DELETE FROM quote_drafts WHERE customer_id=?", (customer_id,))
+        db.execute("DELETE FROM lead_events WHERE customer_id=?", (customer_id,))
         db.execute("DELETE FROM customers WHERE id=?", (customer_id,))
 
 
@@ -1049,7 +1096,7 @@ def create_quote_header(customer_id: int, accessories: str = "", deposit_vnd: Op
 def add_quote_item(quote_id: int, product: str, cong_nghe: str, mau: str,
                    ngang_mm: int, cao_mm: int, thanh_tien: int, is_manual_price: bool,
                    mau_sac: str = "", ghi_chu: str = "", so_luong: int = 1,
-                   phu_kien: list = None) -> int:
+                   phu_kien: list = None, khoa: str = "") -> int:
     """``thanh_tien`` is the LINE total (đơn giá một cửa × so_luong) — callers
     price one door and multiply, so every SUM(thanh_tien) total stays right
     without knowing about quantities. ``phu_kien`` = this cửa's phụ kiện lines
@@ -1062,16 +1109,22 @@ def add_quote_item(quote_id: int, product: str, cong_nghe: str, mau: str,
         ).fetchone()["n"]
         cur = db.execute(
             "INSERT INTO quote_items (quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-            "mau_sac, ghi_chu, so_luong, phu_kien, thanh_tien, is_manual_price, sort_order) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "mau_sac, ghi_chu, so_luong, phu_kien, khoa, thanh_tien, is_manual_price, sort_order) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (quote_id, product, cong_nghe or None, mau or None, ngang_mm, cao_mm,
              (mau_sac or None), (ghi_chu or "").strip() or None, max(1, so_luong),
-             pricing.encode_phu_kien(phu_kien), thanh_tien,
-             1 if is_manual_price else 0, next_sort),
+             pricing.encode_phu_kien(phu_kien), _khoa(product, khoa), thanh_tien,
+             int(is_manual_price), next_sort),
         )
         item_id = cur.lastrowid
     recompute_quote_derived_fields(quote_id)
     return item_id
+
+
+def _khoa(product: str, khoa: str) -> Optional[str]:
+    """Trong khóa only means something on a cửa kéo, and only 'phải'/'trái'."""
+    k = (khoa or "").strip().lower()
+    return k if product == "cua_keo" and k in ("phải", "trái") else None
 
 
 _CAP_FIELDS = ("mau_sac", "ghi_chu", "description")
@@ -1096,11 +1149,11 @@ def get_quote_item(item_id: int) -> Optional[dict]:
 
 def update_quote_item(item_id: int, product: str, cong_nghe: str, mau: str,
                       ngang_mm: int, cao_mm: int, thanh_tien: int, is_manual_price: bool,
-                      ghi_chu: str = "", so_luong: int = 1, phu_kien: list = None) -> None:
+                      mau_sac: str = "", ghi_chu: str = "", so_luong: int = 1,
+                      phu_kien: list = None, khoa: str = "") -> None:
     """Edit an already-added bộ cửa (wrong kích thước, đổi màu, đổi số lượng…).
-    Leaves mau_sac untouched — this form doesn't collect it, same as
-    add_quote_item's caller in quote_item_new. ``phu_kien`` replaces the
-    cửa's lines — the form always posts the whole list."""
+    The form always posts every field, so a blank màu clears it. ``phu_kien``
+    replaces the cửa's lines — the form always posts the whole list."""
     with _connect() as db:
         r = db.execute("SELECT quote_id FROM quote_items WHERE id = ?", (item_id,)).fetchone()
         if not r:
@@ -1108,10 +1161,12 @@ def update_quote_item(item_id: int, product: str, cong_nghe: str, mau: str,
         quote_id = r["quote_id"]
         db.execute(
             "UPDATE quote_items SET product=?, cong_nghe=?, mau=?, ngang_mm=?, cao_mm=?, "
-            "so_luong=?, thanh_tien=?, is_manual_price=?, ghi_chu=?, phu_kien=? WHERE id=?",
+            "so_luong=?, thanh_tien=?, is_manual_price=?, mau_sac=?, ghi_chu=?, phu_kien=?, "
+            "khoa=? WHERE id=?",
             (product, cong_nghe or None, mau or None, ngang_mm, cao_mm, max(1, so_luong),
-             thanh_tien, 1 if is_manual_price else 0, (ghi_chu or "").strip() or None,
-             pricing.encode_phu_kien(phu_kien), item_id),
+             thanh_tien, int(is_manual_price), (mau_sac or "").strip() or None,
+             (ghi_chu or "").strip() or None,
+             pricing.encode_phu_kien(phu_kien), _khoa(product, khoa), item_id),
         )
     recompute_quote_derived_fields(quote_id)
 
@@ -1299,7 +1354,7 @@ def create_order(customer_id: int, product: str, description: str = "",
                  value_vnd: Optional[int] = None, install_date: str = "",
                  warranty_months: int = 24, quote_id: Optional[int] = None,
                  note: str = "", apply_vat: bool = False,
-                 stage: str = "cho_san_xuat") -> int:
+                 stage: str = "cho_san_xuat", lam_tron: str = "") -> int:
     # apply_vat is set on the INSERT, not patched afterwards: the generic invoice
     # line below recomputes value_vnd immediately, and so does the chốt path's
     # snapshot — both read orders.apply_vat, so it has to be right from row one.
@@ -1312,11 +1367,11 @@ def create_order(customer_id: int, product: str, description: str = "",
     with _connect() as db:
         cur = db.execute(
             "INSERT INTO orders (customer_id, quote_id, product, description, value_vnd, "
-            "install_date, warranty_months, note, apply_vat, stage) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "install_date, warranty_months, note, apply_vat, stage, lam_tron) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (customer_id, quote_id, product, description.strip() or None, value_vnd,
              install_date or None, warranty_months, (note or "").strip() or None,
-             1 if apply_vat else 0, stage),
+             1 if apply_vat else 0, stage, pricing.lam_tron_hop_le(lam_tron) or None),
         )
         order_id = cur.lastrowid
     if value_vnd:
@@ -1355,7 +1410,8 @@ def create_order_from_quote(quote_id: int) -> Optional[int]:
     product = q["product"] if q["product"] in ("nhom_kinh", "cua_cuon", "cua_keo") else "khac"
     oid = create_order(q["customer_id"], product, q.get("description") or "",
                        q.get("value_vnd"), q.get("install_date") or "", 24, quote_id,
-                       note=q.get("note") or "", apply_vat=bool(q.get("apply_vat", 1)))
+                       note=q.get("note") or "", apply_vat=bool(q.get("apply_vat", 1)),
+                       lam_tron=q.get("lam_tron") or "")
     link_quote_order(quote_id, oid)
     snapshot_order_items_from_quote(oid, quote_id)
     if q.get("deposit_vnd") and q.get("customer_type") != "DL":
@@ -1432,14 +1488,15 @@ def set_order_item_phu_kien(item_id: int, lines: list) -> bool:
                    "(SELECT id FROM order_items WHERE parent_id = ?)", (item_id,))
         db.execute("DELETE FROM order_items WHERE parent_id = ?", (item_id,))
         _insert_phu_kien(db, r["order_id"], item_id, r["sort_order"], new)
-    recompute_order_value(r["order_id"])
+    recompute_order_value(r["order_id"], f"Sửa hạng mục đơn hàng #{r['order_id']}")
     return True
 
 
 def add_order_item(order_id: int, description: str = "", thanh_tien: int = 0, so_luong: int = 1,
                    don_gia: Optional[int] = None, product: str = "khac", cong_nghe: str = "",
                    mau: str = "", ngang_mm: Optional[int] = None, cao_mm: Optional[int] = None,
-                   mau_sac: str = "", is_manual_price: bool = True, ghi_chu: str = "") -> int:
+                   mau_sac: str = "", is_manual_price: bool = True, ghi_chu: str = "",
+                   khoa: str = "", sync_so_no: bool = True) -> int:
     with _connect() as db:
         next_sort = db.execute(
             "SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM order_items WHERE order_id = ?",
@@ -1447,14 +1504,15 @@ def add_order_item(order_id: int, description: str = "", thanh_tien: int = 0, so
         ).fetchone()["n"]
         cur = db.execute(
             "INSERT INTO order_items (order_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-            "mau_sac, ghi_chu, description, so_luong, don_gia, thanh_tien, is_manual_price, sort_order) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "mau_sac, ghi_chu, description, so_luong, don_gia, thanh_tien, is_manual_price, "
+            "sort_order, khoa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (order_id, product, cong_nghe or None, mau or None, ngang_mm, cao_mm,
              mau_sac or None, (ghi_chu or "").strip() or None, (description or "").strip() or None,
-             so_luong, don_gia, thanh_tien, 1 if is_manual_price else 0, next_sort),
+             so_luong, don_gia, thanh_tien, int(is_manual_price), next_sort,
+             _khoa(product, khoa)),
         )
         item_id = cur.lastrowid
-    recompute_order_value(order_id)
+    recompute_order_value(order_id, f"Sửa hạng mục đơn hàng #{order_id}" if sync_so_no else "")
     return item_id
 
 
@@ -1467,7 +1525,7 @@ def get_order_item(item_id: int) -> Optional[dict]:
 def update_order_item_door(item_id: int, product: str, cong_nghe: str, mau: str,
                            ngang_mm: int, cao_mm: int, thanh_tien: int,
                            is_manual_price: bool, ghi_chu: str = "", so_luong: int = 1,
-                           mau_sac: str = "") -> bool:
+                           mau_sac: str = "", khoa: str = "") -> bool:
     """Re-spec a door line on an đơn hàng with the full calculator (loại cửa,
     mẫu, kích thước → giá), mirroring update_quote_item for order_items. A line
     can be several identical doors (a đại lý ordering 5 of the same), so don_gia
@@ -1484,13 +1542,13 @@ def update_order_item_door(item_id: int, product: str, cong_nghe: str, mau: str,
         db.execute(
             "UPDATE order_items SET product=?, cong_nghe=?, mau=?, ngang_mm=?, cao_mm=?, "
             "mau_sac=?, ghi_chu=?, description=NULL, so_luong=?, don_gia=?, thanh_tien=?, "
-            "is_manual_price=? WHERE id=?",
+            "is_manual_price=?, khoa=? WHERE id=?",
             (product, cong_nghe or None, mau or None, ngang_mm, cao_mm,
              (mau_sac or "").strip() or None,
              (ghi_chu or "").strip() or None, so_luong, thanh_tien // so_luong, thanh_tien,
-             1 if is_manual_price else 0, item_id),
+             int(is_manual_price), _khoa(product, khoa), item_id),
         )
-    recompute_order_value(order_id)
+    recompute_order_value(order_id, f"Sửa hạng mục đơn hàng #{order_id}")
     return True
 
 
@@ -1509,7 +1567,7 @@ def update_order_item(item_id: int, description: str, so_luong: int, thanh_tien:
             ((description or "").strip() or None, so_luong, don_gia, thanh_tien,
              (mau_sac or "").strip() or None, item_id),
         )
-    recompute_order_value(order_id)
+    recompute_order_value(order_id, f"Sửa hạng mục đơn hàng #{order_id}")
     return True
 
 
@@ -1524,7 +1582,7 @@ def delete_order_item(item_id: int) -> None:
         db.execute("DELETE FROM bot_digest_items WHERE order_item_id IN "
                    "(SELECT id FROM order_items WHERE id = ? OR parent_id = ?)", (item_id, item_id))
         db.execute("DELETE FROM order_items WHERE id = ? OR parent_id = ?", (item_id, item_id))
-    recompute_order_value(order_id)
+    recompute_order_value(order_id, f"Sửa hạng mục đơn hàng #{order_id}")
 
 
 # VAT applied to order totals. Quotes stay pre-VAT (recompute_quote_derived_fields);
@@ -1535,25 +1593,41 @@ def delete_order_item(item_id: int) -> None:
 # The rate itself lives in pricing.vat_amount().
 
 
-def recompute_order_value(order_id: int) -> None:
+def recompute_order_value(order_id: int, ledger_note: str = "") -> None:
     """Once an order has invoice lines, value_vnd = SUM(thanh_tien) + VAT (0đ of
-    it when apply_vat is off) — the total the customer owes (mirrors the báo giá
+    it when apply_vat is off), làm tròn by orders.lam_tron (pricing.tong_tien)
+    — the total the customer owes (mirrors the báo giá
     TỔNG CỘNG and the hóa đơn Tổng tiền; per-line thanh_tien stay pre-VAT). Zero
-    items = legacy/lump order — leave value_vnd untouched."""
+    items = legacy/lump order — leave value_vnd untouched.
+
+    ``ledger_note`` marks a change after chốt (hạng mục, VAT, làm tròn): a đại lý
+    đơn in sổ nợ was charged its old value, so the difference goes on the ledger
+    as an offsetting entry under that note — the ledger is append-only, like a
+    paper sổ nợ. Chốt and the startup backfills pass none: chốt charges the full
+    value itself."""
     with _connect() as db:
         r = db.execute(
             "SELECT COUNT(*) AS n, COALESCE(SUM(i.thanh_tien), 0) AS total, "
-            "(SELECT apply_vat FROM orders WHERE id = ?) AS apply_vat "
+            "(SELECT apply_vat FROM orders WHERE id = ?) AS apply_vat, "
+            "(SELECT lam_tron FROM orders WHERE id = ?) AS lam_tron, "
+            "(SELECT COALESCE(value_vnd, 0) FROM orders WHERE id = ?) AS before "
             "FROM order_items i WHERE i.order_id = ?",
-            (order_id, order_id),
+            (order_id, order_id, order_id, order_id),
         ).fetchone()
-        if r["n"]:
-            subtotal = r["total"]
-            value = subtotal + pricing.vat_amount(subtotal, bool(r["apply_vat"]))
-            db.execute(
-                "UPDATE orders SET value_vnd = ?, updated_at = datetime('now') WHERE id = ?",
-                (value, order_id),
-            )
+        if not r["n"]:
+            return
+        value = pricing.tong_tien(r["total"], bool(r["apply_vat"]), r["lam_tron"])[2]
+        db.execute(
+            "UPDATE orders SET value_vnd = ?, updated_at = datetime('now') WHERE id = ?",
+            (value, order_id),
+        )
+        dl = ledger_note and value != r["before"] and db.execute(
+            "SELECT o.customer_id FROM orders o JOIN customers c ON c.id = o.customer_id "
+            f"WHERE o.id = ? AND c.type = 'DL' AND {_IN_SO_NO}", (order_id,)).fetchone()
+    if dl:
+        delta = value - r["before"]
+        add_debt_entry(dl["customer_id"], "charge" if delta > 0 else "payment", abs(delta),
+                       note=ledger_note, order_id=order_id)
 
 
 def snapshot_order_items_from_quote(order_id: int, quote_id: int) -> None:
@@ -1577,11 +1651,12 @@ def snapshot_order_items_from_quote(order_id: int, quote_id: int) -> None:
             sl = max(1, it.get("so_luong") or 1)
             cur = db.execute(
                 "INSERT INTO order_items (order_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-                "mau_sac, ghi_chu, so_luong, don_gia, thanh_tien, is_manual_price, sort_order) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "mau_sac, ghi_chu, so_luong, don_gia, thanh_tien, is_manual_price, sort_order, khoa) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (order_id, it["product"], it["cong_nghe"], it["mau"], it["ngang_mm"],
                  it["cao_mm"], it["mau_sac"], it["ghi_chu"], sl,
-                 it["thanh_tien"] // sl, it["thanh_tien"], it["is_manual_price"], sort),
+                 it["thanh_tien"] // sl, it["thanh_tien"], it["is_manual_price"], sort,
+                 it.get("khoa")),
             )
             _insert_phu_kien(db, order_id, cur.lastrowid, sort, pricing.phu_kien_of(it))
             sort += 1
@@ -1727,6 +1802,7 @@ def delete_order(order_id: int) -> bool:
             )
         db.execute("UPDATE touches SET order_id = NULL WHERE order_id = ?", (order_id,))
         db.execute("UPDATE debt_entries SET order_id = NULL WHERE order_id = ?", (order_id,))
+        db.execute("UPDATE reminders SET order_id = NULL WHERE order_id = ?", (order_id,))  # việc → Tính tiền again
         db.execute("DELETE FROM bot_digest WHERE order_id = ?", (order_id,))
         db.execute("DELETE FROM bot_digest_items WHERE order_item_id IN "
                    "(SELECT id FROM order_items WHERE order_id = ?)", (order_id,))
@@ -1839,11 +1915,11 @@ def set_order_vat(order_id: int, apply_vat: bool) -> bool:
     VAT-inclusive value at chốt. debt_entries is append-only (a paper ledger),
     so the difference is corrected with an offsetting entry rather than editing
     the original charge — dropping VAT posts a 'payment', adding it posts a
-    'charge'. Returns False when the flag is already at the requested value."""
+    'charge' (recompute_order_value). Returns False when the flag is already at
+    the requested value."""
     o = get_order(order_id)
     if not o or bool(o.get("apply_vat", 1)) == bool(apply_vat):
         return False
-    before = o.get("value_vnd") or 0
     with _connect() as db:
         db.execute(
             "UPDATE orders SET apply_vat = ?, updated_at = datetime('now') WHERE id = ?",
@@ -1857,12 +1933,38 @@ def set_order_vat(order_id: int, apply_vat: bool) -> bool:
                 "UPDATE quotes SET apply_vat = ?, updated_at = datetime('now') WHERE id = ?",
                 (1 if apply_vat else 0, o["quote_id"]),
             )
-    recompute_order_value(order_id)
-    after = (get_order(order_id) or {}).get("value_vnd") or 0
-    delta = after - before
-    if o["customer_type"] == "DL" and delta:
-        add_debt_entry(o["customer_id"], "charge" if delta > 0 else "payment", abs(delta),
-                       note=f"Điều chỉnh VAT đơn hàng #{order_id}", order_id=order_id)
+    recompute_order_value(order_id, f"Điều chỉnh VAT đơn hàng #{order_id}")
+    return True
+
+
+def set_quote_lam_tron(quote_id: int, lam_tron: str) -> bool:
+    """Làm tròn tổng tiền of a báo giá before chốt ('' = không làm tròn).
+    Nothing to recompute — value_vnd stays the pre-VAT Cộng tiền hàng; the
+    summary, xlsx, biên nhận and hợp đồng round through pricing.tong_tien."""
+    with _connect() as db:
+        cur = db.execute(
+            "UPDATE quotes SET lam_tron = ?, updated_at = datetime('now') WHERE id = ?",
+            (pricing.lam_tron_hop_le(lam_tron) or None, quote_id),
+        )
+        return cur.rowcount > 0
+
+
+def set_order_lam_tron(order_id: int, lam_tron: str) -> bool:
+    """Làm tròn tổng tiền after chốt — same contract as set_order_vat: value_vnd
+    (and so a khách lẻ's còn nợ) is re-derived, the báo giá follows so its
+    re-exported xlsx agrees, and a đại lý's sổ nợ gets the difference as an
+    offsetting entry (the ledger is append-only). False when nothing changed."""
+    o = get_order(order_id)
+    mode = pricing.lam_tron_hop_le(lam_tron) or None
+    if not o or (o.get("lam_tron") or None) == mode:
+        return False
+    with _connect() as db:
+        db.execute("UPDATE orders SET lam_tron = ?, updated_at = datetime('now') WHERE id = ?",
+                   (mode, order_id))
+        if o.get("quote_id"):
+            # Not updated_at: báo cáo reads a won quote's updated_at as its chốt date.
+            db.execute("UPDATE quotes SET lam_tron = ? WHERE id = ?", (mode, o["quote_id"]))
+    recompute_order_value(order_id, f"Làm tròn đơn hàng #{order_id}")
     return True
 
 
@@ -2127,11 +2229,13 @@ def service_calls_for_order(order_id: int) -> list:
 
 # ---------------------------------------------------------------- reminders
 
-def create_reminder(customer_id: int, due_date: str, note: str) -> int:
+def create_reminder(customer_id: int, due_date: str, note: str,
+                    due_time: str = "", dia_chi: str = "") -> int:
     with _connect() as db:
         cur = db.execute(
-            "INSERT INTO reminders (customer_id, due_date, note) VALUES (?, ?, ?)",
-            (customer_id, due_date, note.strip()),
+            "INSERT INTO reminders (customer_id, due_date, note, due_time, dia_chi) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (customer_id, due_date, note.strip(), due_time or None, dia_chi.strip() or None),
         )
         return cur.lastrowid
 
@@ -2196,6 +2300,7 @@ def add_web_lead(name: str, phone: str, area: str, need_label: str,
                               stage="lead", source_detail=source_detail)
     detail = " · ".join(x for x in (need_label, size.strip(), note.strip()) if x)
     create_reminder(cid, today_vn(), f"📥 Form web: {detail}")
+    start_lead_clock(cid)
     return cid
 
 
@@ -2230,16 +2335,85 @@ def mark_reminder_done(reminder_id: int) -> bool:
 
 
 def reminders_due(today: str = "") -> list:
-    """Hôm nay section E: manual reminders due today or overdue."""
+    """Hôm nay section E: manual reminders due today or overdue. Timed ones are
+    việc and live in their own column (viec_open)."""
     today = today or today_vn()
     with _connect() as db:
         rows = db.execute(
             "SELECT r.*, c.name AS customer_name, c.phone, c.zalo_phone "
             "FROM reminders r JOIN customers c ON c.id = r.customer_id "
-            "WHERE r.done_at IS NULL AND r.due_date <= ? ORDER BY r.due_date",
+            "WHERE r.done_at IS NULL AND r.due_time IS NULL AND r.due_date <= ? "
+            "ORDER BY r.due_date",
             (today,),
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+# A việc is a reminders row with a giờ hẹn. address = where it is (its own
+# dia_chi, else the khách's); don_vnd = its đơn's total once Tính tiền made one.
+_VIEC_SELECT = (
+    "SELECT r.*, c.name AS customer_name, c.phone, c.zalo_phone, "
+    "COALESCE(r.dia_chi, c.address) AS address, c.address AS customer_address, "
+    "o.value_vnd AS don_vnd "
+    "FROM reminders r JOIN customers c ON c.id = r.customer_id "
+    "LEFT JOIN orders o ON o.id = r.order_id "
+    "WHERE r.due_time IS NOT NULL"
+)
+
+
+def viec_open() -> list:
+    """Hôm nay's Việc đã hẹn: every open việc — quá hẹn, hôm nay and later — by
+    ngày then giờ, so one booked for tomorrow is still in sight after saving."""
+    with _connect() as db:
+        rows = db.execute(
+            _VIEC_SELECT + " AND r.done_at IS NULL ORDER BY r.due_date, r.due_time"
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_viec(viec_id: int) -> Optional[dict]:
+    with _connect() as db:
+        r = db.execute(_VIEC_SELECT + " AND r.id = ?", (viec_id,)).fetchone()
+    return dict(r) if r else None
+
+
+def update_viec(viec_id: int, note: str, due_date: str, due_time: str, dia_chi: str) -> bool:
+    """Sửa a booked việc (đổi ngày giờ, địa chỉ, nội dung). Its đơn, if Tính tiền
+    made one, moves with it, so còn nợ counts from the visit that really happened."""
+    with _connect() as db:
+        cur = db.execute(
+            "UPDATE reminders SET note = ?, due_date = ?, due_time = ?, dia_chi = ? "
+            "WHERE id = ? AND due_time IS NOT NULL",
+            (note.strip(), due_date, due_time, dia_chi.strip() or None, viec_id),
+        )
+        row = db.execute("SELECT order_id FROM reminders WHERE id = ?", (viec_id,)).fetchone()
+    if cur.rowcount and row["order_id"]:
+        set_order_install(row["order_id"], due_date)
+        set_order_address(row["order_id"], dia_chi)
+    return cur.rowcount > 0
+
+
+def viec_order(viec_id: int) -> Optional[int]:
+    """The việc's đơn hàng: what the visit sold or charged (remote, motor, phụ
+    kiện, công sửa), so it gets hạng mục, thanh toán, hóa đơn, còn nợ and the Sổ
+    Thu Chi feed like any đơn. Made on the first Tính tiền, then reused. Born đã
+    giao (dang_lap) on the việc's ngày: nothing is made in the xưởng, so it stays
+    off Tiến độ, Lắp hôm nay and the Zalo group."""
+    v = get_viec(viec_id)
+    if not v:
+        return None
+    if v["order_id"]:
+        return v["order_id"]
+    oid = create_order(v["customer_id"], "khac", v["note"], install_date=v["due_date"],
+                       stage="dang_lap")
+    set_order_address(oid, v["dia_chi"] or "")
+    with _connect() as db:
+        if db.execute("UPDATE reminders SET order_id = ? WHERE id = ? AND order_id IS NULL",
+                      (oid, viec_id)).rowcount:
+            return oid
+        won = db.execute("SELECT order_id FROM reminders WHERE id = ?", (viec_id,)).fetchone()
+    delete_order(oid)  # a double tap linked its own đơn first: keep that one
+    return won["order_id"]
 
 
 def reminders_for_customer(customer_id: int) -> list:
@@ -2393,6 +2567,33 @@ def dealer_balance(customer_id: int) -> int:
     return r["b"]
 
 
+# A đại lý đơn is in sổ nợ when a ledger line names it (its chốt charge, a cọc, an
+# adjustment). One chốt while the khách was still KH keeps its money on the đơn.
+_IN_SO_NO = "EXISTS (SELECT 1 FROM debt_entries e WHERE e.order_id = o.id)"
+
+
+def doc_paid(o: dict) -> int:
+    """Đã thu on a đơn's biên nhận / hóa đơn. A đại lý pays into sổ nợ, mostly in
+    lump sums that name no đơn ("Thanh toán đủ"), so what sổ nợ still holds is
+    laid on the newest đơn first (money clears the oldest first, as on the paper
+    sổ nợ) and đã thu = value − that share. Hughie, 26/11/2026: anh Cường's
+    10.263.500đ đơn with 1.000.000đ left in sổ nợ prints đã thu 9.263.500đ.
+    Every other đơn: its own cọc + thanh toán."""
+    if o.get("customer_type") == "DL":
+        with _connect() as db:
+            rows = db.execute(
+                "SELECT o.id, COALESCE(o.value_vnd, 0) AS v FROM orders o "
+                f"WHERE o.customer_id = ? AND {_IN_SO_NO} ORDER BY o.created_at DESC, o.id DESC",
+                (o["customer_id"],)).fetchall()
+        left = dealer_balance(o["customer_id"])
+        for r in rows:
+            share = max(0, min(left, r["v"]))
+            if r["id"] == o["id"]:
+                return r["v"] - share
+            left -= share
+    return o.get("paid_vnd") or 0
+
+
 def ledger_for_dealer(customer_id: int) -> list:
     """Entries oldest-first with a running balance column (like a paper ledger)."""
     with _connect() as db:
@@ -2486,16 +2687,37 @@ def thu_between(start: str, end: str) -> list:
     return rows
 
 
+def lam_tron_du(o: dict) -> dict:
+    """Bớt lẻ (Hughie, 30/11/2026): a khách who sends 1.530.000đ for a 1.532.500đ
+    đơn has paid in full. {payment: làm tròn rule} for each payment that settles
+    this KH đơn once its tổng is rounded xuống to the nghìn / chục nghìn, less
+    than 10.000đ short of what it owes. The money-in stays what really came; the
+    đơn's tổng moves down, as when the family picks Làm tròn by hand. A đơn
+    without hạng mục has no tổng to round (recompute_order_value)."""
+    with _connect() as db:
+        r = db.execute("SELECT COUNT(*) AS n, COALESCE(SUM(thanh_tien), 0) AS cong "
+                       "FROM order_items WHERE order_id = ?", (o["id"],)).fetchone()
+    out = {}
+    for step in (1_000, 10_000) if r["n"] else ():
+        rule = f"xuong:{step}"
+        amount = pricing.tong_tien(r["cong"], bool(o["apply_vat"]), rule)[2] - o["paid_vnd"]
+        if amount > 0 and 0 < o["balance_vnd"] - amount < 10_000:
+            out.setdefault(amount, rule)
+    return out
+
+
 def open_debts() -> list:
     """Everyone who still owes, for Sổ Thu Chi's "trừ nợ" picker (GET /api/no):
     one row per KH đơn with a balance and one per ĐL with a balance, biggest
     first. Only the last 3 phone digits leave the CRM — enough to tell two
-    "anh Tuấn" apart, not a contact list for the kế toán."""
+    "anh Tuấn" apart, not a contact list for the kế toán. ``du_vnd``: the
+    payments a KH đơn takes as trả đủ by bớt lẻ (lam_tron_du)."""
     rows = [{"target": f"o{o['id']}", "type": "KH", "name": o["customer_name"],
              "address": o["address"] or "", "phone_tail": (o["phone"] or "")[-3:],
              "description": o["description"] or "", "chot_date": o["chot_date"],
              "value_vnd": o["value_vnd"] or 0, "paid_vnd": o["paid_vnd"],
-             "balance_vnd": o["balance_vnd"]} for o in customer_debts()]
+             "balance_vnd": o["balance_vnd"], "du_vnd": sorted(lam_tron_du(o))}
+            for o in customer_debts()]
     for d in dealer_balances():
         c = get_customer(d["id"]) or {}
         rows.append({"target": f"d{d['id']}", "type": "DL", "name": d["name"],
@@ -2525,8 +2747,12 @@ def pay_from_thuchi(target: str, kind: str, amount_vnd: int, pay_date: str,
             # ĐL orders stay out: dealer money lives in debt_entries (see thu_between)
             if not o or o["customer_type"] != "KH" or o["balance_vnd"] <= 0:
                 return None
+            rule = lam_tron_du(o).get(amount_vnd)
             add_order_payment(num, kind, amount_vnd, pay_date, method, note, ref=ref)
-            return {"name": o["customer_name"], "balance_vnd": o["balance_vnd"] - amount_vnd}
+            if rule:  # khách bỏ số lẻ: the đơn's tổng rounds down to what was paid
+                set_order_lam_tron(num, rule)
+            return {"name": o["customer_name"],
+                    "balance_vnd": 0 if rule else o["balance_vnd"] - amount_vnd}
         if target[:1] == "d":
             c = get_customer(num)
             if not c or c["type"] != "DL" or dealer_balance(num) <= 0:
@@ -2752,6 +2978,64 @@ def ingest_inbound_lead(
         return _exec(db)
 
 
+def start_lead_clock(customer_id: int) -> None:
+    """A lead just asked (web form, Messenger): (re)start the callback clock that
+    evaluate_sla_tick watches. Leads only — a khách chính asking again isn't timed."""
+    with _connect() as db:
+        db.execute(
+            "UPDATE customers SET lead_received_at = ?, lead_status = 'new', acknowledged_at = NULL, "
+            "called_at = NULL, last_sla_alert_at = NULL, sla_alert_count = 0, escalated_tg_at = NULL "
+            "WHERE id = ? AND stage = 'lead'",
+            (datetime.now(timezone.utc).isoformat(), customer_id),
+        )
+
+
+def fb_lead(psid: str) -> Optional[dict]:
+    """The card of a Messenger sender (Facebook's page-scoped id), if any."""
+    with _connect() as db:
+        r = db.execute("SELECT * FROM customers WHERE fb_psid = ? ORDER BY id LIMIT 1", (psid,)).fetchone()
+    return dict(r) if r else None
+
+
+def create_fb_lead(psid: str, name: str, source_detail: str) -> int:
+    """First message to the Page → a lead card with the callback clock running.
+    No phone yet: the bot asks for one, set_lead_phone fills it in."""
+    cid = create_customer(name, "", source="facebook", note="Từ Facebook Messenger",
+                          stage="lead", source_detail=source_detail)
+    with _connect() as db:
+        db.execute("UPDATE customers SET fb_psid = ? WHERE id = ?", (psid, cid))
+    start_lead_clock(cid)
+    return cid
+
+
+def set_lead_phone(customer_id: int, phone: str) -> None:
+    """Fill the number a Messenger lead typed — never overwrite one already there."""
+    with _connect() as db:
+        db.execute("UPDATE customers SET phone = ?, updated_at = datetime('now') WHERE id = ? AND phone = ''",
+                   (normalize_phone(phone), customer_id))
+
+
+def add_lead_event(customer_id: int, event_type: str, actor: str, summary: str = "",
+                   payload: dict | None = None) -> None:
+    with _connect() as db:
+        db.execute(
+            "INSERT INTO lead_events (customer_id, event_type, actor, summary, payload_json, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (customer_id, event_type, actor, summary,
+             json.dumps(payload, ensure_ascii=False) if payload else None,
+             datetime.now(timezone.utc).isoformat()),
+        )
+
+
+def lead_event_count(customer_id: int, event_type: str, since: datetime) -> int:
+    """How many events of a type since a UTC time (ISO strings sort as times)."""
+    with _connect() as db:
+        return db.execute(
+            "SELECT COUNT(*) FROM lead_events WHERE customer_id = ? AND event_type = ? AND created_at >= ?",
+            (customer_id, event_type, since.isoformat()),
+        ).fetchone()[0]
+
+
 def list_open_leads(conn: sqlite3.Connection | None = None) -> list[dict]:
     """Return all active stage='lead' records ordered by uncalled first, oldest first."""
     query = """
@@ -2837,11 +3121,14 @@ def mark_lead_called(
 
 
 def evaluate_sla_tick(conn: sqlite3.Connection | None = None, now_utc=None) -> list[dict]:
-    """Check open leads against 5m / 15m SLAs during active Vietnam hours (07:30–21:00)."""
-    from datetime import datetime, timezone
+    """Open leads against the callback promise, 07:30–21:00 VN only: up to 3
+    owner alerts 5 minutes apart until someone takes the lead (Nhận), and one
+    Telegram to Hughie once 15 minutes pass with nobody in contact. A lead that
+    came in overnight starts counting at 07:30, so mornings don't open with a
+    burst of escalations. Pulled every minute by the bot sidecar (GET /bot/sla)."""
     if now_utc is None:
         now_utc = datetime.now(timezone.utc)
-    
+
     vn_hour = (now_utc.hour + 7) % 24
     vn_minute = now_utc.minute
 
@@ -2849,13 +3136,14 @@ def evaluate_sla_tick(conn: sqlite3.Connection | None = None, now_utc=None) -> l
     is_active = (7 < vn_hour < 21) or (vn_hour == 7 and vn_minute >= 30)
     if not is_active:
         return []
+    day_start = now_utc.replace(hour=0, minute=30, second=0, microsecond=0)  # 07:30 VN, same UTC day
 
     actions = []
 
     def _exec(db: sqlite3.Connection) -> list[dict]:
         rows = db.execute(
             """
-            SELECT id, name, phone, lead_owner, lead_received_at, acknowledged_at,
+            SELECT id, name, phone, fb_psid, lead_received_at, acknowledged_at,
                    called_at, last_sla_alert_at, sla_alert_count, escalated_tg_at
             FROM customers
             WHERE stage = 'lead'
@@ -2866,20 +3154,18 @@ def evaluate_sla_tick(conn: sqlite3.Connection | None = None, now_utc=None) -> l
 
         for r in rows:
             rec_dt = datetime.fromisoformat(r["lead_received_at"])
-            elapsed_min = (now_utc - rec_dt).total_seconds() / 60.0
+            if rec_dt.tzinfo is None:  # one naive row must not break every lead's alerts
+                rec_dt = rec_dt.replace(tzinfo=timezone.utc)
+            elapsed_min = (now_utc - max(rec_dt, day_start)).total_seconds() / 60.0
+            base = {"customer_id": r["id"], "name": r["name"], "phone": r["phone"],
+                    "facebook": bool(r["fb_psid"]), "wait_minutes": int(elapsed_min)}
 
-            # 1. 5-min repeat alert if un-acknowledged
-            if elapsed_min >= 5.0 and not r["acknowledged_at"]:
+            # 1. Owner alert every 5 min while nobody took the lead — 3 at most, so
+            #    the group never learns to mute it.
+            if elapsed_min >= 5.0 and not r["acknowledged_at"] and (r["sla_alert_count"] or 0) < 3:
                 last_alert = datetime.fromisoformat(r["last_sla_alert_at"]) if r["last_sla_alert_at"] else None
                 if last_alert is None or (now_utc - last_alert).total_seconds() >= 290:
-                    actions.append({
-                        "type": "owner_alert",
-                        "customer_id": r["id"],
-                        "name": r["name"],
-                        "phone": r["phone"],
-                        "owner": r["lead_owner"],
-                        "wait_minutes": int(elapsed_min),
-                    })
+                    actions.append({"type": "owner_alert", **base})
                     db.execute(
                         "UPDATE customers SET last_sla_alert_at = ?, sla_alert_count = COALESCE(sla_alert_count, 0) + 1 WHERE id = ?",
                         (now_utc.isoformat(), r["id"]),
@@ -2887,15 +3173,8 @@ def evaluate_sla_tick(conn: sqlite3.Connection | None = None, now_utc=None) -> l
 
             # 2. 15-min Hughie Telegram escalation if still uncalled
             if elapsed_min >= 15.0 and not r["escalated_tg_at"]:
-                actions.append({
-                    "type": "hughie_telegram_escalation",
-                    "customer_id": r["id"],
-                    "name": r["name"],
-                    "phone": r["phone"],
-                    "owner": r["lead_owner"],
-                    "wait_minutes": int(elapsed_min),
-                    "acked": bool(r["acknowledged_at"]),
-                })
+                actions.append({"type": "hughie_telegram_escalation", **base,
+                                "acked": bool(r["acknowledged_at"])})
                 db.execute(
                     "UPDATE customers SET escalated_tg_at = ? WHERE id = ?",
                     (now_utc.isoformat(), r["id"]),

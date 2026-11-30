@@ -140,7 +140,10 @@ not app screens with a print stylesheet bolted on.
   not decoration: a technical elevation of each cửa (`doc_draw.py`): mặt đứng with W / H
   dimension lines, opening lines meeting at the hinge side. Colours are the `--dw-*` tokens;
   the xlsx PNGs mirror them. The drawing spans its cửa's block (rowspan in HTML, merged A
-  cells in the xlsx). Phụ kiện and khác lines get no drawing of their own.
+  cells in the xlsx). Phụ kiện and khác lines get no drawing of their own. A document where no
+  line has a drawing leaves the column out: 9 columns, (1)…(9), and in the xlsx Nội dung takes
+  A:B. A hóa đơn covering several đơn keeps it on every table if any đơn has a drawing, so the
+  tables line up (24/11/2026).
 - **Phone:** the table scrolls sideways inside `.inv-scroll`; below 600px the totals' labels sit
   left and their amounts stay pinned to the scroll box's right edge.
 - **Total:** `--fs-2xl` (27px), 700, `--brand`, tabular numerals, right-aligned. It is the

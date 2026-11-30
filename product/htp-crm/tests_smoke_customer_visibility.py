@@ -8,9 +8,8 @@ the entry.
 
 Two halves, and both matter:
   - manual adds (Thêm khách + the tiếp-nhận wizard) land on the DEFAULT list
-  - web-form leads still record as 'lead', and the Lead tab can actually reach
-    them (that's the half that keeps the split meaningful instead of collapsing
-    everything into one bucket)
+  - web-form leads still record as 'lead' and wait in Hàng đợi Leads (/leads),
+    not on /khach, until they buy (Hughie, 25/11/2026); Xóa there removes one
 
 Runs against a throwaway temp SQLite DB — never touches data/htp.db. Env vars
 must be set BEFORE `import app`.
@@ -19,6 +18,7 @@ Run with: .venv/Scripts/python.exe tests_smoke_customer_visibility.py
 """
 import os
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
 _tmp_dir = tempfile.mkdtemp(prefix="htp_crm_test_vis_")
@@ -58,23 +58,33 @@ assert store.get_customer(wid)["stage"] == "customer", "wizard add must not be f
 r = client.get("/khach")
 assert "Cô Tám Wizard" in r.text, "wizard-added khách missing from the default /khach list"
 
-# ---- 3. web leads still record as leads, but the list shows them too --------
-# The stage column still means something (add_web_lead uses it, and chốt promotes),
-# but /khach no longer filters on it — one list, everyone on it.
+# ---- 3. web leads record as leads and wait in Hàng đợi Leads, not on /khach --
+# Hughie 25/11/2026: a web number isn't a khách until it buys (won báo giá / đơn
+# → promote_customer) — many are fake or someone else's, and each became a card.
 store.add_web_lead("Anh Web Lead", "0912000333", "Bình Thủy", "Cửa cuốn mới")
 wl = store.find_customer_by_phone("0912000333")
 assert wl and wl["stage"] == "lead", f"web lead should stay a lead: {wl}"
 
 r = client.get("/khach")
-assert "Anh Web Lead" in r.text, "web lead missing from /khach — the list must show everyone"
+assert "Anh Web Lead" not in r.text, "a web lead must not be a card on /khach"
+assert "Anh Web Lead" in client.get("/leads").text, "web lead missing from Hàng đợi Leads"
 
-# ---- 4. every customer in the DB is on the page, whatever its stage ---------
-missing = [c["name"] for c in store.list_customers() if c["name"] not in r.text]
+# ---- 4. every khách chính in the DB is on the page ---------------------------
+missing = [c["name"] for c in store.list_customers(stage_filter="customer") if c["name"] not in r.text]
 assert not missing, f"customers missing from /khach: {missing}"
 
 # ---- 5. search still works, and narrows ------------------------------------
 r = client.get("/khach?q=Wizard")
 assert "Cô Tám Wizard" in r.text and "Chú Bảy Thêm Tay" not in r.text, "search filter broken"
 
+# ---- 6. Xóa in Hàng đợi Leads: the prank lead and its events go, back to the queue
+store.add_lead_event(wl["id"], "fb_in", "customer", summary="chọc phá")
+r = client.post(f"/khach/{wl['id']}/xoa", data={"next": "/leads"}, follow_redirects=False)
+assert r.status_code == 303 and r.headers["location"] == "/leads", r.headers.get("location")
+assert store.get_customer(wl["id"]) is None and "Anh Web Lead" not in client.get("/leads").text
+assert store.lead_event_count(wl["id"], "fb_in", datetime.min) == 0, "lead_events left behind"
+r = client.post(f"/khach/{cid}/xoa", data={"next": "//evil.example"}, follow_redirects=False)
+assert r.headers["location"] == "/khach", "next must stay inside the app"
+
 print("OK — tests_smoke_customer_visibility: manual adds land on the list, "
-      "every customer is listed regardless of stage, web leads still record as leads")
+      "web leads wait in Hàng đợi Leads (not /khach), Xóa there removes a lead")

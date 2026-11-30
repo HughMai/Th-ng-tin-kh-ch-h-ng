@@ -105,10 +105,19 @@ new = sorted((i for i in store.order_items_for(oid) if i["id"] not in before),
 assert [i["mau_sac"] for i in new] == ["Vàng đồng", None], [i["mau_sac"] for i in new]
 print("6. + Thêm dòng saves màu (optional) OK")
 
-# 7. báo giá calculator does NOT show a màu field it can't save -------------------
+# 7. báo giá calculator carries màu too (24/11/2026: a cửa added there printed none) --
 qid = store.create_quote_header(cid)
-assert 'name="mau_sac"' not in client.get(f"/bao-gia/{qid}/hang-muc/moi").text, \
-    "báo giá item form must not render a màu field its route ignores"
-print("7. báo giá form stays without the màu field OK")
+assert 'name="mau_sac"' in client.get(f"/bao-gia/{qid}/hang-muc/moi").text, "Thêm hạng mục: no màu"
+assert 'name="mau_sac"' in client.get(f"/bao-gia/{qid}").text, "báo giá's + Thêm cửa box: no màu"
+r = client.post(f"/bao-gia/{qid}/hang-muc/moi", data={**DOOR, "mau_sac": " xám xingfa "},
+                follow_redirects=False)
+assert r.status_code == 303, f"báo giá hang-muc/moi POST returned {r.status_code}"
+qi = store.quote_items_for(qid)[0]
+assert qi["mau_sac"] == "Xám xingfa", f"báo giá + Thêm cửa must save màu: {qi['mau_sac']!r}"
+assert 'value="Xám xingfa"' in client.get(f"/bao-gia/{qid}/hang-muc/{qi['id']}/sua").text
+client.post(f"/bao-gia/{qid}/hang-muc/{qi['id']}/sua", data={**DOOR, "mau_sac": "trắng"},
+            follow_redirects=False)
+assert store.get_quote_item(qi["id"])["mau_sac"] == "Trắng", "báo giá Sửa must save màu"
+print("7. báo giá + Thêm cửa / Sửa save màu OK")
 
 print("\nAll đơn hàng màu sắc smoke tests passed.")

@@ -267,8 +267,12 @@ def _build_table(doc, rows: list[dict], tong: int, vat: int, tong_cong: int,
     """QUY CÁCH table + the Tổng / VAT / T/Cộng footer rows."""
     # Đơn không xuất VAT collapses to a single T/Cộng row rather than printing a
     # 0đ tax line — same reasoning as the hóa đơn and the báo giá xlsx.
-    footers = (("Tổng", tong, False), (f"VAT ({int(pricing.VAT_RATE * 100)}%)", vat, False),
-               ("T/Cộng", tong_cong, True)) if apply_vat else (("T/Cộng", tong_cong, True),)
+    footers = [("Tổng", tong, False), (f"VAT ({int(pricing.VAT_RATE * 100)}%)", vat, False)] \
+        if apply_vat else []
+    lam = tong_cong - tong - vat  # làm tròn tổng tiền (pricing.tong_tien)
+    if lam:
+        footers = (footers or [("Tổng", tong, False)]) + [("Làm tròn", lam, False)]
+    footers.append(("T/Cộng", tong_cong, True))
     t = doc.add_table(rows=1 + len(rows) + len(footers), cols=5)
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER

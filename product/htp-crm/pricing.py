@@ -25,6 +25,42 @@ import re
 # server validator (app._parse_qty) and the client steppers (views) can't drift.
 MAX_SO_LUONG = 99
 
+# Nhôm kính by its general name (Hughie, 24/11/2026), as hungthanhphat.vn/san-pham
+# names them. The kiểu is what the documents print and what doc_draw draws;
+# "Chọn mẫu" is the bảng giá row it reads (hệ nhôm + độ dày, kính, tay vịn), the
+# same rows the old Phân loại → mẫu picked. Kính and phụ kiện are typed by hand:
+# ghi chú, and the cửa's own phụ kiện lines.
+NK_KIEU = {  # kiểu cửa -> its bảng giá group in _NK_MAU
+    **dict.fromkeys(("Cửa đi mở quay 1 cánh", "Cửa đi mở quay 2 cánh", "Cửa đi mở quay 4 cánh",
+                     "Cửa đi mở trượt 2 cánh", "Cửa đi mở trượt 4 cánh", "Cửa đi xếp trượt"), "di"),
+    **dict.fromkeys(("Cửa sổ mở quay 1 cánh", "Cửa sổ mở quay 2 cánh", "Cửa sổ mở quay 4 cánh",
+                     "Cửa sổ mở trượt 2 cánh", "Cửa sổ mở hất 1 cánh", "Cửa sổ mở hất 2 cánh"), "so"),
+    "Vách kính cố định": "vach",
+    "Cửa kính bản lề sàn 1 cánh": "san", "Cửa kính bản lề sàn 2 cánh": "san",
+    "Lan can kính cầu thang": "lan_can", "Lan can kính ban công": "lan_can",
+}
+_MAXPRO = {f"Nhôm Maxpro hệ {he}": f"Nhôm Maxpro|Hệ {he}" for he in (55, 65, 83)}
+_NK_MAU = {  # group -> {"Chọn mẫu" option: the bảng giá row it reads}
+    "di": {"Nhôm Việt 1.2ly": "Nhôm Việt|Cửa đi 1.2ly", "Nhôm Việt 1.4ly": "Nhôm Việt|Cửa đi 1.4ly",
+           "Nhôm Việt 2.0ly": "Nhôm Việt|Cửa đi 2.0ly", "Nhôm Nhập 1.4ly": "Nhôm Nhập|Cửa đi 1.4ly",
+           "Nhôm Nhập 2.0ly": "Nhôm Nhập|Cửa đi 2.0ly", **_MAXPRO},
+    "so": {"Nhôm Việt 1.2ly": "Nhôm Việt|Cửa sổ 1.2ly", "Nhôm Việt 1.4ly": "Nhôm Việt|Cửa sổ 1.4ly",
+           "Nhôm Nhập 1.4ly": "Nhôm Nhập|Cửa sổ 1.4ly", **_MAXPRO},
+    "vach": {"Nhôm Việt 1.2ly": "Nhôm Việt|Vách kính 1.2ly",
+             "Nhôm Việt 1.4ly": "Nhôm Việt|Vách kính 1.4ly",
+             "Nhôm Nhập 1.4ly": "Nhôm Nhập|Vách kính 1.4ly"},
+    "san": {"Kính 10 ly": "Cửa kính bản lề sàn|10 ly", "Kính 12 ly": "Cửa kính bản lề sàn|12 ly"},
+    "lan_can": {m: f"Lan can cầu thang|{m}" for m in (
+        "Tay gỗ", "Tay nhôm 3D 2*2", "Tay nhôm 3D 3*3", "Tay nhôm 3D 4*4", "Máng cover")},
+}
+# The old Phân loại -> mẫu lists, read off the same rows: an old line's edit form
+# still lists its mẫu, and htp/catalog prints its nhôm kính price rows by them.
+_NK_CU: dict[str, list[str]] = {}
+for _row in (row for g in _NK_MAU.values() for row in g.values()):
+    _cn, _mau = _row.split("|")
+    if _mau not in _NK_CU.setdefault(_cn, [""]):
+        _NK_CU[_cn].append(_mau)
+
 DOOR_CONFIG = {
     "cua_cuon": {
         "label": "Cửa Cuốn",
@@ -51,24 +87,24 @@ DOOR_CONFIG = {
             {"key": "cong_nghe", "label": "Loại", "type": "select", "options": ["", "Có lá", "Không lá"]},
             {"key": "mau", "label": "Chọn mẫu", "type": "select",
              "options": ["", "6zem", "8zem", "1ly", "1.2ly", "1.4ly", "1.6ly"]},
+            # Not priced: picks số cánh for the sổ xưởng (so_xuong_keo) — có khóa = 1 cánh.
+            {"key": "khoa", "label": "Trong khóa (trống = 2 cánh)", "type": "select",
+             "options": ["", "phải", "trái"]},
         ],
     },
+    # Lines saved before 24/11/2026 keep their old Phân loại / mẫu ("Nhôm Việt" /
+    # "Cửa đi 1.4ly"): their bảng giá rows below are unchanged, and option_map
+    # keeps their mẫu lists (_NK_CU), which Kiểu cửa never offers a new line.
     "nhom_kinh": {
         "label": "Cửa Nhôm Kính",
         "fields": [
-            {"key": "cong_nghe", "label": "Phân loại", "type": "select",
-             "options": ["", "Nhôm Việt", "Nhôm Nhập", "Nhôm Maxpro",
-                         "Cửa kính bản lề sàn", "Lan can cầu thang"]},
-            {"key": "mau", "label": "Chọn mẫu", "type": "select-dynamic", "depends_on": "cong_nghe",
-             "option_map": {
-                 "Nhôm Việt": ["", "Cửa đi 1.2ly", "Cửa đi 1.4ly", "Cửa đi 2.0ly",
-                               "Cửa sổ 1.2ly", "Cửa sổ 1.4ly", "Vách kính 1.2ly", "Vách kính 1.4ly"],
-                 "Nhôm Nhập": ["", "Cửa đi 1.4ly", "Cửa đi 2.0ly", "Cửa sổ 1.4ly", "Vách kính 1.4ly"],
-                 "Nhôm Maxpro": ["", "Hệ 55", "Hệ 65", "Hệ 83"],
-                 "Cửa kính bản lề sàn": ["", "10 ly", "12 ly"],
-                 "Lan can cầu thang": ["", "Tay gỗ", "Tay nhôm 3D 2*2", "Tay nhôm 3D 3*3",
-                                       "Tay nhôm 3D 4*4", "Máng cover"],
-             }},
+            {"key": "cong_nghe", "label": "Kiểu cửa", "type": "select", "options": ["", *NK_KIEU]},
+            # "blank": the empty mẫu is a real choice, priced by hand (Hughie,
+            # 24/11/2026: nhôm kính is nhập giá tay for now); the line prints the kiểu alone.
+            {"key": "mau", "label": "Chọn mẫu (bảng giá)", "type": "select-dynamic",
+             "depends_on": "cong_nghe", "blank": "— Nhập giá tay —",
+             "option_map": {**{kieu: ["", *_NK_MAU[g]] for kieu, g in NK_KIEU.items()},
+                            **_NK_CU}},
         ],
     },
 }
@@ -135,6 +171,11 @@ _PRICES_DL = {
     "Lan can cầu thang|Tay nhôm 3D 3*3": 2100, "Lan can cầu thang|Tay nhôm 3D 4*4": 2400,
     "Lan can cầu thang|Máng cover": 5600,
 }
+# Each kiểu cửa × its "Chọn mẫu" reads the row above it names, so a kiểu adds no
+# price of its own: "Cửa sổ mở hất 2 cánh|Nhôm Việt 1.4ly" = "Nhôm Việt|Cửa sổ 1.4ly".
+for _table in (_PRICES_KH, _PRICES_DL):
+    _table.update({f"{kieu}|{mau}": _table[row] for kieu, g in NK_KIEU.items()
+                   for mau, row in _NK_MAU[g].items() if row in _table})
 
 
 def _price_key(product: str, cong_nghe: str, mau: str) -> str:
@@ -200,6 +241,40 @@ VAT_RATE = 0.1
 def vat_amount(subtotal: int, apply_vat: bool = True) -> int:
     """Thuế VAT for a pre-VAT subtotal — 0đ when the quote/order opted out."""
     return round(subtotal * VAT_RATE) if apply_vat else 0
+
+
+# Làm tròn tổng tiền (Hughie, 24/11/2026): a báo giá / đơn hàng may round its
+# tổng (after VAT) down or up, kept as quotes.lam_tron / orders.lam_tron =
+# '<xuong|len>:<bước>'. The rule is stored, not an amount, so the tổng stays
+# round when a cửa is added or edited afterwards.
+LAM_TRON_BUOC = {1_000: "nghìn", 10_000: "chục nghìn", 100_000: "trăm nghìn",
+                 1_000_000: "triệu"}
+
+
+def lam_tron_hop_le(mode) -> str:
+    """``mode`` if it is a rule we offer, else '' (không làm tròn)."""
+    huong, _, buoc = (mode or "").partition(":")
+    return mode if huong in ("xuong", "len") and buoc.isdigit() and int(buoc) in LAM_TRON_BUOC else ""
+
+
+def tong_tien(cong: int, apply_vat: bool, lam_tron: str = "") -> tuple[int, int, int]:
+    """(VAT, làm tròn, tổng tiền) for a Cộng tiền hàng. Every page and document
+    that prints a tổng goes through here, so they can never disagree."""
+    vat = vat_amount(cong, apply_vat)
+    total = cong + vat
+    mode = lam_tron_hop_le(lam_tron)
+    if not mode:
+        return vat, 0, total
+    huong, buoc = mode.split(":")
+    step = int(buoc)
+    rounded = (-(-total // step) if huong == "len" else total // step) * step
+    return vat, rounded - total, rounded
+
+
+# is_manual_price on a cửa line: 0 = bảng giá, 1 = đơn giá tay (đ/m²), and
+# MANUAL_TOTAL = thành tiền tay — the family typed what one bộ costs (a tiny
+# nhôm kính charged as 1 m²), so no m² maths may reprice it.
+MANUAL_TOTAL = 2
 
 
 # ── Phụ kiện của báo giá (quotes.accessories) — the pre-18/11/2026 model ──
@@ -425,3 +500,26 @@ def with_phu_kien(items: list) -> list:
                  "don_gia": x["gia"], "thanh_tien": x["thanh_tien"], "parent_id": it.get("id")}
                 for x in phu_kien_of(it)]
     return out
+
+
+def so_xuong_keo(ngang_mm: int, cao_mm: int, khoa: str = "") -> dict:
+    """One bộ cửa kéo split into the four xưởng books (Hughie, 24/11/2026).
+    Trong khóa phải/trái = 1 cánh; no khóa = 2 cánh.
+      Sổ lá:  ngang(tấc)×2 − 4×cánh lá, cut cao − 100mm.
+      Sổ U:   ngang(tấc)×2 − 2×cánh cây, cut cao − 50mm.
+      Sổ ray máng, two numbers per cánh:
+        ray_1 = (ngang×2.5 + 600 for 1 cánh / 1400 for 2 cánh) ÷ cánh
+        ray_2 = ngang ÷ cánh − 0.1×(ray_1 − 500)
+    Checked against the xưởng's own books: Hiệu Côn Đảo 1500 → 26 lá, 28 U,
+    4350 + 1115; Vũ Cái Răng 1600 → 4600 + 1190; Pháo 1100 → 3350 + 815;
+    A. Khánh 6000 (2 cánh) → 112 lá, 116 U; Anh Phúc 4400 (2 cánh) → 6200."""
+    canh = 1 if khoa else 2
+    # shortcut: a ngang off the 5cm step gives half a lá/U — rounded UP so the xưởng never runs short; confirm with the thợ.
+    tac2 = -(-ngang_mm // 50)  # ngang in tấc × 2
+    ray_1 = round((ngang_mm * 2.5 + (600 if canh == 1 else 1400)) / canh)
+    return {
+        "canh": canh,
+        "la": max(0, tac2 - 4 * canh), "la_cao": cao_mm - 100,
+        "u": max(0, tac2 - 2 * canh), "u_cao": cao_mm - 50,
+        "ray_1": ray_1, "ray_2": round(ngang_mm / canh - 0.1 * (ray_1 - 500)),
+    }

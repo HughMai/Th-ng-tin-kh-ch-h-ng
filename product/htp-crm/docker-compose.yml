@@ -31,11 +31,32 @@ services:
   # Zalo group bot sidecar (zca-js, unofficial personal-account API) — optional.
   # Runs unattended once logged in; app.py no-ops every bot feature when
   # BOT_URL/BOT_TOKEN are unset, so the app works fine without this service.
+  # Logged in as Hughie's own Zalo (30/11/2026): posts to and reads the two groups,
+  # never messages a stranger. data-bot-group holds that session — keep it in .dockerignore.
   bot:
     build: ./zalo-bot
     container_name: htp-crm-bot
     restart: unless-stopped
     env_file: .env
+    environment:
+      BOT_ROLE: group
+    volumes:
+      - ./data-bot-group:/app/data
+    expose:
+      - "8100"
+    networks:
+      - caddy_shared
+
+  # Same image on the burner SIM: the only account that messages strangers (website
+  # catalog, Gửi Zalo). Keeps data-bot — its session and the catalog PDFs. The CRM
+  # reaches it at BOT_DM_URL.
+  bot-dm:
+    build: ./zalo-bot
+    container_name: htp-crm-bot-dm
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BOT_ROLE: dm
     volumes:
       - ./data-bot:/app/data
     expose:

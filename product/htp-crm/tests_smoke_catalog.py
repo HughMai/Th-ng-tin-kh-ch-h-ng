@@ -2,7 +2,8 @@
 catalog=true → the bot DMs the catalog in a background task (_deliver_catalog).
 
 Covers: success renames the placeholder lead to the Zalo name and logs it; a
-failure retries once then tells the family to CALL; a repeat within 24h and the
+failure retries once then tells the family to CALL; a number with no Zalo gets
+no card (unless it's a khách on file); a repeat within 24h and the
 daily cap never message the stranger again; a lead without the flag is
 untouched; no group ping ever carries a VND amount.
 
@@ -25,7 +26,7 @@ os.environ["WEB_LEAD_TOKEN"] = "test-web-token"
 os.environ["BOT_URL"] = "http://bot.test"
 os.environ["BOT_TOKEN"] = "test-bot-token"
 os.environ["CATALOG_RETRY_S"] = "0"     # no real 90s wait in a test
-os.environ["CATALOG_DAILY_MAX"] = "2"
+os.environ["CATALOG_DAILY_MAX"] = "4"   # tests 1, 2, 2b, 2c message; 4 hits the cap
 
 from fastapi.testclient import TestClient
 
@@ -36,13 +37,16 @@ client = TestClient(app.app)
 HEADERS = {"X-Web-Token": "test-web-token"}
 
 sends: list = []      # phones the bot was asked to message
+lines: list = []      # which product-line catalog each send asked for
 pings: list = []      # family-group texts
 bot_results: list = []  # queued (ok, err, name) answers for the stub
 
-def fake_send_catalog(phone):
+def fake_send_catalog(phone, line=""):
     sends.append(phone)
+    lines.append(line)
     return bot_results.pop(0) if bot_results else (True, "", "")
 
+real_send_catalog = app._bot_send_catalog  # test 9 checks how it reads the bot's answers
 app._bot_send_catalog = fake_send_catalog
 ping_groups: list = []
 
@@ -70,6 +74,8 @@ def last_touch(cid):
 bot_results.append((True, "", "Nguyễn Văn Zalo"))
 c = post("0901111111")
 assert sends == ["0901111111"], sends
+assert lines == ["cua-cuon"], f"lp_cua-cuon-can-tho should get the cửa cuốn catalog, got {lines}"
+assert "catalog cửa cuốn" in last_touch(c["id"]), last_touch(c["id"])
 assert store.get_customer(c["id"])["name"] == "Nguyễn Văn Zalo", "placeholder not replaced by Zalo name"
 assert "đã gửi catalog" in last_touch(c["id"]).lower(), last_touch(c["id"])
 assert "0901111111" in pings[-1] and "✅" in pings[-1] and "5 phút" in pings[-1], pings[-1]
@@ -87,6 +93,22 @@ assert store.get_customer(c2["id"])["name"] == app.CATALOG_LEAD_NAME
 assert "chưa gửi được" in last_touch(c2["id"]).lower()
 assert "GỌI NGAY" in pings[-1] and "0902222222" in pings[-1], pings[-1]
 print("2. blocked → retried once, touch logged, family told to CALL NOW OK")
+
+# ---- 2b. no Zalo for the number: no card, the family still gets it to call -----
+sends.clear()
+bot_results.extend([(False, app.CATALOG_NO_ZALO, "")] * 2)
+assert post("0905555555") is None, "a number with no Zalo must not get a card"
+assert sends == ["0905555555"] * 2, f"expected one retry, got {sends}"
+assert "GỌI NGAY" in pings[-1] and "0905555555" in pings[-1] and "chưa lưu" in pings[-1], pings[-1]
+print("2b. no Zalo → no card, family told to call OK")
+
+# ---- 2c. ...unless it's a khách on file: their card gets the reminder as before --
+tu = store.create_customer("Chú Tư", "0906666666")
+bot_results.extend([(False, app.CATALOG_NO_ZALO, "")] * 2)
+assert post("0906666666")["id"] == tu
+assert store.get_customer(tu)["name"] == "Chú Tư"
+assert any(r["customer_id"] == tu for r in store.reminders_due()), "known khách lost the reminder"
+print("2c. no Zalo but a khách on file → reminder on their card OK")
 
 # ---- 3. same number again within 24h: no second message to the customer -------
 sends.clear()
@@ -118,5 +140,40 @@ print("6. rename only replaces the placeholder OK")
 offenders = [p for p in pings if VND.search(p)]
 assert not offenders, offenders
 print(f"7. {len(pings)} group pings, none with a VND amount OK")
+
+# ---- 8. sourcePage → product-line catalog ---------------------------------------
+# Every Google Ads LP / sitelink slug (Website-HTP lib/lp-data.ts LpSlug), the
+# sticky-bar variant, and organic page labels. None / several lines → full ("").
+ROUTES = {
+    "lp_cua-cuon-can-tho": "cua-cuon", "lp_sua-cua-cuon-can-tho": "cua-cuon",
+    "lp_bang-gia-cua-cuon-can-tho": "cua-cuon", "lp_cua-cuon-nhom-khe-thoang-can-tho": "cua-cuon",
+    "lp_cua-cuon-nha-xuong-can-tho": "cua-cuon", "lp_remote-binh-luu-dien-cua-cuon-can-tho": "cua-cuon",
+    "lp_sua-motor-cua-cuon-can-tho": "cua-cuon",
+    "lp_cua-keo-can-tho": "cua-keo", "lp_bang-gia-cua-keo-can-tho": "cua-keo",
+    "lp_cua-keo-thep-can-tho": "cua-keo", "lp_sua-cua-keo-can-tho": "cua-keo",
+    "lp_cua-nhom-kinh-can-tho": "nhom-kinh", "lp_bang-gia-nhom-kinh-can-tho": "nhom-kinh",
+    "lp_lan-can-cau-thang-kinh-can-tho": "nhom-kinh",
+    "lp_bang-gia-cua-keo-can-tho · thanh dưới": "cua-keo",
+    "Báo giá cửa cuốn · đầu trang": "cua-cuon", "Cửa cuốn nhôm Đức · đầu trang": "cua-cuon",
+    "Bảng giá motor & phụ kiện": "cua-cuon", "Bảng giá cửa kéo": "cua-keo",
+    "Bảng giá cửa nhôm kính · thanh dưới": "nhom-kinh",
+    "": "", "Trang chủ": "", "Công trình: Cửa cuốn và cửa kéo nhà phố": "",
+}
+wrong = {src: (app.catalog_line(src), want) for src, want in ROUTES.items() if app.catalog_line(src) != want}
+assert not wrong, f"(got, want): {wrong}"
+print(f"8. {len(ROUTES)} source pages → right catalog (cửa cuốn / cửa kéo / nhôm kính / full) OK")
+
+# ---- 9. bot.js's 404 "không tìm thấy Zalo" is the no-card signal; a bare 404 isn't
+class FakeResp:
+    def __init__(self, status_code, body):
+        self.status_code, self.body = status_code, body
+    def json(self):
+        return self.body
+
+app.requests.post = lambda *a, **k: FakeResp(404, {"error": "không tìm thấy Zalo của số này"})
+assert real_send_catalog("0907777777") == (False, app.CATALOG_NO_ZALO, "")
+app.requests.post = lambda *a, **k: FakeResp(404, {})  # a bot image without /send-catalog
+assert real_send_catalog("0907777777")[1] != app.CATALOG_NO_ZALO
+print("9. bot 404 → no Zalo; a bare 404 stays a bot error OK")
 
 print("\nALL CATALOG SMOKE TESTS PASSED")

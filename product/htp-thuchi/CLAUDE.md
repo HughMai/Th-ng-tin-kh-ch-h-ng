@@ -80,6 +80,11 @@ row read back through `/api/thu`.
   on it turns a double tap, Back + tap, or a retry after a timeout into a no-op.
 - `/api/no*` refuse anything that came through Caddy (X-Forwarded-For), so they only work over
   the Docker network: `CRM_URL` must stay `http://htp-crm-app:8000`.
+- **Bớt lẻ.** A khách who sends 1.530.000đ for a 1.532.500đ đơn has paid in full. `GET /api/no`
+  gives each KH đơn `du_vnd`: the payments that settle it once its tổng is rounded xuống to the
+  nghìn / chục nghìn, under 10.000đ short (CRM `store.lam_tron_du`). The card then says "trả đủ
+  (bớt lẻ 2.500đ)"; on "Trừ nợ" the CRM records the real 1.530.000đ and sets that đơn's Làm tròn.
+  Any other short amount still shows "còn …".
 - Chi never goes near the CRM. With `CRM_URL` blank (local dev, tests) Thu saves directly.
 
 ## Nói để nhập (voice)

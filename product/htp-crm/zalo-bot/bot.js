@@ -23,6 +23,10 @@ const DIGEST_PATH = path.join(DATA_DIR, "last-digest.txt");
 // only — never the đại lý list). Lives on the data volume so a new catalog is a
 // file copy, not an image rebuild.
 const CATALOG_PATH = process.env.CATALOG_PATH || path.join(DATA_DIR, "catalog-htp.pdf");
+// One catalog per product line next to it (catalog-htp-<line>.pdf); the CRM picks
+// the line from the website page the customer asked on. Whitelist: `line` arrives
+// in a request body and becomes a file path.
+const CATALOG_LINES = new Set(["cua-cuon", "cua-keo", "nhom-kinh"]);
 const PORT = Number(process.env.PORT || 8100);
 const CRM_URL = process.env.CRM_URL || "http://htp-crm-app:8000";
 const BOT_TOKEN = process.env.BOT_TOKEN || "";
@@ -34,6 +38,17 @@ const GROUP_THREAD_ID = process.env.GROUP_THREAD_ID || "";
 // main group so nothing is ever dropped.
 const WEB_GROUP_THREAD_ID = process.env.WEB_GROUP_THREAD_ID || "";
 const groupId = (group) => (group === "web" && WEB_GROUP_THREAD_ID ? WEB_GROUP_THREAD_ID : GROUP_THREAD_ID);
+// Two Zalo accounts, one image (Hughie, 30/11/2026). BOT_ROLE=group is Hughie's own
+// Zalo: it alone posts to and reads the two groups, and never messages a stranger.
+// BOT_ROLE=dm is the burner SIM: it alone messages strangers (catalog, Gửi Zalo), so a
+// ban for that can't take Hughie's Zalo or the groups with it. Unset = one account
+// doing both, the old setup. A typo must not quietly mean "both" on Hughie's Zalo.
+const ROLE = process.env.BOT_ROLE || "";
+if (!["", "group", "dm"].includes(ROLE)) throw new Error(`BOT_ROLE must be group, dm or unset, not "${ROLE}"`);
+const DOES_GROUP = ROLE !== "dm";
+const DOES_DM = ROLE !== "group";
+// The group bot (same .env as the CRM): a dm bot hands it customer replies for the web group.
+const BOT_URL = process.env.BOT_URL || "";
 const DIGEST_HOUR = Number(process.env.DIGEST_HOUR || 7);
 const DIGEST_MINUTE = Number(process.env.DIGEST_MINUTE || 30);
 const RECONNECT_MS = 60_000;
@@ -138,9 +153,21 @@ async function crmGet(pathName) {
     return res.json();
 }
 
+// The group role runs on Hughie's own Zalo, so what he types on his phone arrives as
+// isSelf, and so does every post this process makes. selfListen lets his own viec /
+// xong / nhac through; ownPosts keeps the bot from reading its own posts back.
+const ownPosts = new Set();
+
+function sendGroup(text, threadId) {
+    ownPosts.add(text);
+    setTimeout(() => ownPosts.delete(text), 60_000);
+    return api.sendMessage({ msg: text }, threadId, ThreadType.Group);
+}
+
 // A customer who got the catalog replies to this account, which no one reads.
 // Forward the gist to the Khách hàng qua web group so a person answers from the
-// shop's own Zalo. Forward the actual photos instead of placeholder strings.
+// shop's own Zalo. A photo goes as its link: zca-js attachments are local file
+// paths, so a URL there would sink the whole forward.
 // No VND in group messages (locked decision): amounts are masked.
 async function onDirectMessage(message) {
     if (message.isSelf || !GROUP_THREAD_ID || !api) return;
@@ -163,26 +190,28 @@ async function onDirectMessage(message) {
     const who = message.data.dName || "Khách";
     state.lastEventAt = new Date().toISOString();
     try {
-        const msgPayload = {
-            msg: `💬 Khách nhắn vào Zalo của bot: ${who}\n"${masked}"\n→ Trả lời khách bằng Zalo của cửa hàng hoặc gọi lại.`
-        };
-        if (photoUrl) {
-            msgPayload.attachments = [photoUrl];
+        const photo = photoUrl ? `\n📷 ${photoUrl}` : "";
+        const forward = `💬 Khách nhắn vào Zalo của bot: ${who}\n"${masked}"${photo}\n→ Trả lời khách bằng Zalo của cửa hàng hoặc gọi lại.`;
+        if (DOES_GROUP) {
+            await sendGroup(forward, groupId("web"));
+        } else {
+            const res = await fetch(`${BOT_URL}/send`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-Bot-Token": BOT_TOKEN },
+                body: JSON.stringify({ text: forward, group: "web" }),
+            });
+            if (!res.ok) throw new Error(`group bot /send -> ${res.status}`);
         }
-        await api.sendMessage(
-            msgPayload,
-            groupId("web"),
-            ThreadType.Group
-        );
     } catch (e) {
         log("forward DM failed:", e.message);
     }
 }
 
 async function onMessage(message) {
-    if (message.type === ThreadType.User) return onDirectMessage(message);
-    if (message.type !== ThreadType.Group) return;
-    if (message.isSelf) return;
+    // On the group role these are Hughie's own DMs: never forwarded anywhere.
+    if (message.type === ThreadType.User) return DOES_DM ? onDirectMessage(message) : undefined;
+    if (message.type !== ThreadType.Group || !DOES_GROUP) return;
+    if (message.isSelf && ownPosts.has(message.data.content)) return;
     if (typeof message.data.content !== "string") return;
 
     state.lastEventAt = new Date().toISOString();
@@ -211,7 +240,7 @@ async function onMessage(message) {
         const replies = result ? result.replies || (result.reply ? [result.reply] : []) : [];
         for (let i = 0; i < replies.length; i++) {
             if (i > 0) await new Promise((resolve) => setTimeout(resolve, 400));
-            await api.sendMessage({ msg: replies[i] }, message.threadId, ThreadType.Group);
+            await sendGroup(replies[i], message.threadId);
         }
     } catch (e) {
         log("inbound forward failed:", e.message);
@@ -240,7 +269,7 @@ async function digestTick() {
         for (const [msgs, thread] of batches) {
             for (let i = 0; i < msgs.length; i++) {
                 if (i > 0) await new Promise((resolve) => setTimeout(resolve, 400));
-                await api.sendMessage({ msg: msgs[i] }, thread, ThreadType.Group);
+                await sendGroup(msgs[i], thread);
             }
         }
         lastDigestDate = todayStr;
@@ -276,7 +305,7 @@ function qrCallback(event) {
 }
 
 async function connect() {
-    const zalo = new Zalo();
+    const zalo = new Zalo({ selfListen: ROLE === "group" });
     const credentials = loadCredentials();
 
     try {
@@ -316,10 +345,28 @@ async function connect() {
     });
     listener.start();
 
-    log("bot ready — loggedIn=true, groupConfigured=", Boolean(GROUP_THREAD_ID));
+    log("bot ready — loggedIn=true, role=", ROLE || "both", "groupConfigured=", Boolean(GROUP_THREAD_ID));
 }
 
-setInterval(digestTick, 60_000);
+if (DOES_GROUP) setInterval(digestTick, 60_000);
+
+// Every minute: the CRM's lead callback check. Polled even while Zalo is logged
+// out, because the CRM sends its 15-minute Telegram escalation itself; only the
+// group alerts need this account.
+async function slaTick() {
+    try {
+        const data = await crmGet("/bot/sla");
+        if (!state.loggedIn || !GROUP_THREAD_ID) return;
+        for (const msg of data.web_texts || []) {
+            await sendGroup(msg, groupId("web"));
+        }
+    } catch (e) {
+        log("sla tick failed:", e.message);
+    }
+}
+
+// Group role only: each poll hands the alerts out, so a second poller would swallow them.
+if (DOES_GROUP) setInterval(slaTick, 60_000);
 
 const server = http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
@@ -345,7 +392,7 @@ const server = http.createServer((req, res) => {
     // people are in it. Needed when pointing the bot at a new group: onMessage
     // drops every thread except GROUP_THREAD_ID, so a group the bot was just
     // added to stays invisible until someone already knows its id.
-    if (url.pathname === "/groups" && req.method === "GET") {
+    if (url.pathname === "/groups" && req.method === "GET" && DOES_GROUP) {
         const token = req.headers["x-bot-token"] || "";
         if (!BOT_TOKEN || token !== BOT_TOKEN) {
             res.writeHead(403);
@@ -379,7 +426,7 @@ const server = http.createServer((req, res) => {
         return;
     }
 
-    if (url.pathname === "/send" && req.method === "POST") {
+    if (url.pathname === "/send" && req.method === "POST" && DOES_GROUP) {
         const token = req.headers["x-bot-token"] || "";
         if (!BOT_TOKEN || token !== BOT_TOKEN) {
             res.writeHead(403);
@@ -401,7 +448,7 @@ const server = http.createServer((req, res) => {
                     res.end();
                     return;
                 }
-                await api.sendMessage({ msg: text }, groupId(group), ThreadType.Group);
+                await sendGroup(text, groupId(group));
                 res.writeHead(200, { "Content-Type": "application/json" });
                 res.end(JSON.stringify({ status: "ok" }));
             } catch (e) {
@@ -416,7 +463,7 @@ const server = http.createServer((req, res) => {
     // quote-followup / review-ask card. Resolves a phone number to a Zalo uid
     // (works when the bot account is already FRIENDS with that number) and DMs
     // the draft. No GROUP_THREAD_ID needed — this is a person, not the group.
-    if (url.pathname === "/send-dm" && req.method === "POST") {
+    if (url.pathname === "/send-dm" && req.method === "POST" && DOES_DM) {
         const token = req.headers["x-bot-token"] || "";
         if (!BOT_TOKEN || token !== BOT_TOKEN) {
             res.writeHead(403);
@@ -462,7 +509,7 @@ const server = http.createServer((req, res) => {
     // messages from strangers — which is what the website's notice tells them.
     // 404 = not findable, 502 = Zalo refused the message; the CRM retries once,
     // then tells the family to call.
-    if (url.pathname === "/send-catalog" && req.method === "POST") {
+    if (url.pathname === "/send-catalog" && req.method === "POST" && DOES_DM) {
         const token = req.headers["x-bot-token"] || "";
         if (!BOT_TOKEN || token !== BOT_TOKEN) {
             res.writeHead(403);
@@ -474,19 +521,22 @@ const server = http.createServer((req, res) => {
             res.end(JSON.stringify({ error: "bot chưa đăng nhập" }));
             return;
         }
-        if (!fs.existsSync(CATALOG_PATH)) {
-            res.writeHead(500);
-            res.end(JSON.stringify({ error: "chưa có file catalog trên máy chủ bot" }));
-            return;
-        }
         let body = "";
         req.on("data", (chunk) => (body += chunk));
         req.on("end", async () => {
             try {
-                const { phone, text } = JSON.parse(body || "{}");
+                const { phone, text, line } = JSON.parse(body || "{}");
                 if (!phone || !text) {
                     res.writeHead(400);
                     res.end(JSON.stringify({ error: "thiếu phone hoặc text" }));
+                    return;
+                }
+                // that line's catalog; unknown line or its file not uploaded yet → the full catalog
+                const lineFile = CATALOG_LINES.has(line) && path.join(path.dirname(CATALOG_PATH), `catalog-htp-${line}.pdf`);
+                const catalogFile = lineFile && fs.existsSync(lineFile) ? lineFile : CATALOG_PATH;
+                if (!fs.existsSync(catalogFile)) {
+                    res.writeHead(500);
+                    res.end(JSON.stringify({ error: "chưa có file catalog trên máy chủ bot" }));
                     return;
                 }
                 const found = await api.findUser(String(phone)).catch(() => null);
@@ -497,7 +547,7 @@ const server = http.createServer((req, res) => {
                     return;
                 }
                 try {
-                    await api.sendMessage({ msg: text, attachments: [CATALOG_PATH] }, uid, ThreadType.User);
+                    await api.sendMessage({ msg: text, attachments: [catalogFile] }, uid, ThreadType.User);
                 } catch (e) {
                     res.writeHead(502);
                     res.end(JSON.stringify({ error: `Zalo không nhận tin (khách chặn tin nhắn người lạ?): ${e.message}` }));

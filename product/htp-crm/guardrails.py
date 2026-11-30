@@ -22,6 +22,20 @@ VND_GROUP_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# A money amount inside a customer's own words: a bare 16.580.000, or a number
+# with a unit that isn't the start of another word ("16tr", "500k", but not
+# "3 trục" or "7 khung").
+_VND_AMOUNT = re.compile(
+    r"\d[\d.,]*\s*(?:triệu|trieu|tr|nghìn|nghin|ngàn|ngan|củ|k|vnđ|vnd|đồng|đ|₫)(?![^\W\d_])"
+    r"|(?<!\d)\d{1,3}(?:[.,]\d{3}){2,}(?!\d)",
+    re.IGNORECASE,
+)
+
+
+def mask_vnd(text: str) -> str:
+    """Customer text quoted into a Zalo group loses its amounts (no VND in groups)."""
+    return _VND_AMOUNT.sub("[số tiền]", text or "")
+
 
 def validate_draft_text(text: str) -> list[str]:
     """Returns a list of rule violations. An empty list means the text is fully compliant."""

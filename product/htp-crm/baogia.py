@@ -208,6 +208,8 @@ def _describe(item: dict) -> str:
     """'Cửa Cuốn Đức KV 380' — door label + technology (short) + model."""
     if item["product"] == "khac":  # free-form item — its name rides in cong_nghe
         return item.get("cong_nghe") or "Sản phẩm khác"
+    if item.get("cong_nghe") in pricing.NK_KIEU:  # nhôm kính by its kiểu cửa
+        return " · ".join(p for p in (item["cong_nghe"], item.get("mau")) if p)
     label = pricing.DOOR_CONFIG.get(item["product"], {}).get("label", item["product"])
     parts = [label]
     cong_nghe = item.get("cong_nghe") or ""
@@ -387,10 +389,20 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
     height(row, 6)
     row += 1
 
-    # ── Table header (Kích thước splits into Rộng / Cao) + the (1)…(10) row
+    # ── Table header (Kích thước splits into Rộng / Cao) + the (1)…(10) row.
+    # No line with a hình minh họa (khác lines, chi phí khác only): the column
+    # is left out and Nội dung sản phẩm takes A:B (Hughie, 24/11/2026).
+    with_pic = any(doc_draw.spec_for(i) for i in items)
+    name_w = span("B" if with_pic else "AB")
+
+    def name_ref(r):
+        return f"B{r}" if with_pic else f"A{r}:B{r}"
+
     th = dict(size=11, bold=True, color=_WHITE, wrap=True, fill=_NAVY)
-    for col, text in (("A", "Hình minh họa"), ("B", "Nội dung sản phẩm"), ("C", "Màu sắc"),
-                      ("D", "ĐVT"), ("G", "SL"), ("H", "Tổng\ndiện tích\n(m²)"),
+    if with_pic:
+        put(f"A{row}:A{row + 1}", "Hình minh họa", **th)
+    put(f"{'B' if with_pic else 'A'}{row}:B{row + 1}", "Nội dung sản phẩm", **th)
+    for col, text in (("C", "Màu sắc"), ("D", "ĐVT"), ("G", "SL"), ("H", "Tổng\ndiện tích\n(m²)"),
                       ("I", "Đơn giá\n(đ)"), ("J", "Thành tiền\n(đ)")):
         put(f"{col}{row}:{col}{row + 1}", text, **th)
     put(f"E{row}:F{row}", "Kích thước (mm)", **th)
@@ -399,8 +411,9 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
     height(row, 28)  # "Kích thước (mm)" wraps to two lines over E:F
     height(row + 1, 20)
     row += 2
-    for n, col in enumerate("ABCDEFGHIJ", start=1):
-        put(f"{col}{row}", f"({n})", size=9.5, bold=True, color=_NAVY, fill=_TINT)
+    idx = ([f"A{row}"] if with_pic else []) + [name_ref(row)] + [f"{c}{row}" for c in "CDEFGHIJ"]
+    for n, ref in enumerate(idx, start=1):
+        put(ref, f"({n})", size=9.5, bold=True, color=_NAVY, fill=_TINT)
     height(row, 15)
     row += 1
 
@@ -424,19 +437,20 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
             area = d["area"] * d["so_luong"]  # tổng diện tích: every cửa on the line
             door_total += d["thanh_tien"] + sum(x["thanh_tien"] for x in pk)
             note, mau_sac = item.get("ghi_chu") or "", item.get("mau_sac") or ""
-            lines = max(_lines(d["desc"], _COL_WIDTHS["B"], _SZ)
-                        + (_lines(note, _COL_WIDTHS["B"], _SZ) if note else 0),
+            lines = max(_lines(d["desc"], name_w, _SZ)
+                        + (_lines(note, name_w, _SZ) if note else 0),
                         _lines(mau_sac, _COL_WIDTHS["C"], _SZ))
-            pk_h = [_row_h(_lines(pk_label(x["ten"]), _COL_WIDTHS["B"], _SZ), floor=21)
-                    for x in pk]
-            # The whole block is at least _DOOR_MIN_H tall, to give the drawing room.
-            h_pt = max(_DOOR_MIN_H - sum(pk_h), _row_h(lines))
+            pk_h = [_row_h(_lines(pk_label(x["ten"]), name_w, _SZ), floor=21) for x in pk]
+            h_pt = _row_h(lines)
+            if with_pic:
+                # The whole block is at least _DOOR_MIN_H tall, to give the drawing room.
+                h_pt = max(_DOOR_MIN_H - sum(pk_h), h_pt)
+                put(f"A{row}:A{row + len(pk)}" if pk else f"A{row}")
+                pic_h = round((h_pt + sum(pk_h)) * 4 / 3) - 8
+                if pic := doc_draw.png(item, _PIC_W, pic_h):
+                    image(pic, _PIC_W, pic_h, 0, 5, row - 1, 4)
             height(row, h_pt)
-            put(f"A{row}:A{row + len(pk)}" if pk else f"A{row}")
-            pic_h = round((h_pt + sum(pk_h)) * 4 / 3) - 8
-            if pic := doc_draw.png(item, _PIC_W, pic_h):
-                image(pic, _PIC_W, pic_h, 0, 5, row - 1, 4)
-            put(f"B{row}", rich((d["desc"], True), (f"\n{note}" if note else "", False)),
+            put(name_ref(row), rich((d["desc"], True), (f"\n{note}" if note else "", False)),
                 h="left", wrap=True)
             put(f"C{row}", mau_sac, h="left", wrap=True)
             put(f"D{row}", "m²")
@@ -451,7 +465,7 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
                 height(row, pk_pt)
                 for col in "CEFH":
                     put(f"{col}{row}")
-                put(f"B{row}", pk_label(x["ten"]), h="left", wrap=True)
+                put(name_ref(row), pk_label(x["ten"]), h="left", wrap=True)
                 put(f"D{row}", dvt(x["ten"]))
                 put(f"G{row}", x["sl"])
                 put(f"I{row}", x["gia"] or None, h="right", fmt=_VND)
@@ -468,22 +482,21 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
         # cửa shouldn't open at "II." with no "I." above it.
         group("II. PHỤ KIỆN & KHÁC" if items else "I. PHỤ KIỆN & KHÁC")
         for pk in pk_items:
-            for col in "ACEFH":
+            for col in "ACEFH" if with_pic else "CEFH":
                 put(f"{col}{row}")
-            put(f"B{row}", pk["name"], h="left", wrap=True)
+            put(name_ref(row), pk["name"], h="left", wrap=True)
             put(f"D{row}", dvt(pk["name"]))
             put(f"G{row}", pk["qty"])
             put(f"I{row}", pk["unit_cost"], h="right", fmt=_VND)
             put(f"J{row}", pk["total"], h="right", fmt=_VND)
-            height(row, _row_h(_lines(pk["name"], _COL_WIDTHS["B"], _SZ), floor=21))
+            height(row, _row_h(_lines(pk["name"], name_w, _SZ), floor=21))
             row += 1
 
     # ── Totals, inside the table. Báo giá không xuất VAT: no tax row at all
     # rather than 0đ — this file goes straight to the customer.
     tong_cong = door_total + pk_total
     apply_vat = bool(quote.get("apply_vat", 1))
-    vat = pricing.vat_amount(tong_cong, apply_vat)
-    tong_tien = tong_cong + vat
+    vat, lam, tong_tien = pricing.tong_tien(tong_cong, apply_vat, quote.get("lam_tron"))
     put(f"A{row}:I{row}", "CỘNG TIỀN HÀNG", bold=True, h="left")
     put(f"J{row}", tong_cong, bold=True, h="right", fmt=_VND)
     height(row, 21)
@@ -492,6 +505,11 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict) -
         put(f"A{row}:H{row}", "THUẾ VAT", bold=True, h="left")
         put(f"I{row}", pricing.VAT_RATE, fmt="0%")
         put(f"J{row}", vat, h="right", fmt=_VND)
+        height(row, 21)
+        row += 1
+    if lam:
+        put(f"A{row}:I{row}", "LÀM TRÒN", bold=True, h="left")
+        put(f"J{row}", lam, h="right", fmt=_VND)
         height(row, 21)
         row += 1
     put(f"A{row}:I{row}", "TỔNG CỘNG", size=13, bold=True, color=_NAVY, h="left", fill=_TINT)

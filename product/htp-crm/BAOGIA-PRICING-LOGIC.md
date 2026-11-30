@@ -28,6 +28,15 @@ Mọi bảng giá đều có **2 cột giá riêng**:
 Khi lập báo giá, chọn `customer_type` là `"KH"` hoặc `"DL"` — hệ thống tự lấy
 đúng bảng giá tương ứng.
 
+**Đổi loại khách (Sửa thông tin, từ 30/11/2026):** đổi KH ↔ ĐL thì mọi báo giá
+**chưa chốt** của khách tự tính lại theo bảng giá mới (`store.reprice_open_quotes`):
+cửa theo bảng giá lấy giá mới; phụ kiện thêm nhanh (motor, bình tích điện) còn
+đúng giá bảng cũ thì sang giá bảng mới (`pricing.gia_nhanh`); phụ kiện kiểu cũ của
+báo giá cũng theo. Giữ nguyên: giá đặc biệt / thành tiền sửa tay, phụ kiện đã gõ
+giá khác, cửa không có giá ở bảng mới, đơn đã chốt (tiền đã nằm trên đơn hoặc sổ
+nợ) và báo giá nhanh chỉ có tổng tiền. Sửa thông tin mà không đổi loại thì không
+tính lại gì.
+
 ---
 
 ## 2. Các loại cửa (DOOR_CONFIG)
@@ -55,11 +64,31 @@ Chọn **Loại**: Có lá / Không lá, rồi chọn **Mẫu**: 6zem, 8zem, 1ly
 
 *(Không đổi — khớp bản gốc.)*
 
-### 2.3 Cửa Nhôm Kính (`nhom_kinh`)
-Chọn **Phân loại** trước, rồi chọn **Mẫu** tương ứng — viết lại hoàn toàn theo
-bản gốc (trước đây chỉ có Nhôm Việt/Nhôm Nhập với mẫu bịa và KHÔNG có giá):
+### 2.3 Cửa Nhôm Kính (`nhom_kinh`) — theo kiểu cửa (từ 24/11/2026)
+Chọn **Kiểu cửa** (tên chung, như trang hungthanhphat.vn/san-pham), rồi **Chọn
+mẫu (bảng giá)**. Kiểu cửa là tên in trên báo giá / biên nhận / hóa đơn và là
+hình minh họa; mẫu chỉ chọn dòng giá ở mục 3.3 — kiểu cửa **không có giá riêng**:
 
-| Phân loại | Các mẫu |
+| Kiểu cửa | Chọn mẫu → dòng giá |
+|---|---|
+| Cửa đi mở quay 1 / 2 / 4 cánh, mở trượt 2 / 4 cánh, xếp trượt | Nhôm Việt 1.2 / 1.4 / 2.0ly, Nhôm Nhập 1.4 / 2.0ly → "Cửa đi …"; Nhôm Maxpro hệ 55 / 65 / 83 |
+| Cửa sổ mở quay 1 / 2 / 4 cánh, mở trượt 2 cánh, mở hất 1 / 2 cánh | Nhôm Việt 1.2 / 1.4ly, Nhôm Nhập 1.4ly → "Cửa sổ …"; Nhôm Maxpro hệ 55 / 65 / 83 |
+| Vách kính cố định | Nhôm Việt 1.2 / 1.4ly, Nhôm Nhập 1.4ly → "Vách kính …" |
+| Cửa kính bản lề sàn 1 / 2 cánh | Kính 10 ly / 12 ly |
+| Lan can kính cầu thang / ban công | Tay gỗ, Tay nhôm 3D 2×2 / 3×3 / 4×4, Máng cover |
+
+VD: "Cửa sổ mở hất 2 cánh" + "Nhôm Việt 1.4ly" tính theo giá "Nhôm Việt|Cửa sổ
+1.4ly". Mẫu đầu tiên là **"— Nhập giá tay —"** (mẫu trống, chọn sẵn): ô đơn giá tay
+hiện ngay, dòng in chỉ tên kiểu cửa — nhôm kính tạm thời báo giá tay (Hughie,
+24/11/2026); chọn 1 mẫu ở trên nếu muốn theo bảng giá. **Kính và phụ kiện nhập tay**: kính ghi ở Ghi chú (in ngay dưới tên trên
+chứng từ), phụ kiện là các dòng phụ kiện của cửa (mục 6). Bảng kiểu → mẫu → dòng
+giá ở `pricing.NK_KIEU` / `_NK_MAU`.
+
+Dòng lưu **trước 24/11/2026** giữ Phân loại / mẫu cũ dưới đây: vẫn tính giá, mở
+sửa vẫn hiện đúng giá trị cũ, và `htp/catalog` vẫn in giá nhôm kính theo bảng này.
+Kiểu cửa không cho chọn các phân loại cũ cho dòng mới.
+
+| Phân loại (cũ) | Các mẫu |
 |---|---|
 | Nhôm Việt | Cửa đi 1.2ly, Cửa đi 1.4ly, Cửa đi 2.0ly, Cửa sổ 1.2ly, Cửa sổ 1.4ly, Vách kính 1.2ly, Vách kính 1.4ly |
 | Nhôm Nhập | Cửa đi 1.4ly, Cửa đi 2.0ly, Cửa sổ 1.4ly, Vách kính 1.4ly |
@@ -161,7 +190,9 @@ Sửa trực tiếp 2 dict `_PRICES_KH` và `_PRICES_DL` trong `pricing.py`. Key
 Nếu thêm mẫu mới, phải thêm **cả 2 chỗ**: option trong `DOOR_CONFIG` (để hiện
 lên dropdown) VÀ giá trong `_PRICES_KH`/`_PRICES_DL` (để tính được tiền) —
 nếu chỉ thêm 1 chỗ thì mẫu đó sẽ chọn được nhưng không tính ra giá (rơi vào
-mục 4, phải nhập tay).
+mục 4, phải nhập tay). Nhôm kính: thêm giá vào 2 bảng, rồi thêm 1 dòng
+`"<mẫu>": "<dòng giá>"` vào nhóm của nó trong `_NK_MAU` — mọi kiểu cửa của nhóm
+tự có mẫu đó.
 
 ---
 
@@ -364,6 +395,15 @@ Luồng dữ liệu:
 tự động chạy theo). Với **đại lý**, sổ nợ đã bị ghi nợ số tiền gồm VAT lúc chốt —
 `debt_entries` là sổ ghi-thêm-only (như sổ giấy), nên hệ thống **ghi thêm 1 dòng
 điều chỉnh** ("Điều chỉnh VAT đơn hàng #N") chứ không sửa dòng ghi nợ cũ.
+Làm tròn ("Làm tròn đơn hàng #N") và thêm / sửa / xóa hạng mục sau chốt ("Sửa
+hạng mục đơn hàng #N", từ 26/11/2026) cũng vậy. Chỉ áp dụng cho đơn đại lý **có
+trong sổ nợ** (có dòng sổ nợ ghi số đơn); đơn chốt lúc khách còn là KH thì tiền
+nằm trên đơn, như khách lẻ.
+
+Biên nhận / hoá đơn của đơn đại lý lấy "Đặt trước / Đã thanh toán" từ sổ nợ
+(`store.doc_paid`): số còn nợ trong sổ được tính cho đơn **mới nhất trước** (trả
+tiền thì trừ đơn cũ trước, như sổ giấy). Ví dụ anh Cường: đơn 10.263.500, sổ nợ
+còn 1.000.000 → Đặt trước 9.263.500.
 
 Các báo giá / đơn hàng có từ trước khi thêm tính năng này đều mặc định `apply_vat = 1`
 — không có gì thay đổi so với trước.

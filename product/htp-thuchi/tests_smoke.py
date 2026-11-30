@@ -394,6 +394,15 @@ r = client.post("/them", data={"kind": "chi", "so_tien": "100000", "ngay": DAY, 
                 follow_redirects=False)
 assert r.headers["location"] == f"/ngay?ngay={DAY}"
 
+# bớt lẻ: an amount the CRM takes as trả đủ (du_vnd) says so on the card
+app.crm_no = lambda: ([{**OPEN[2], "balance_vnd": 1_532_500, "du_vnd": [1_530_000, 1_532_000]}], "")
+card = client.get("/tru-no", params={"ngay": DAY, "so_tien": "1530000", "ref": "ref-test-0003",
+                                     "q": ""}).text
+assert "trả đủ (bớt lẻ 2.500đ)" in card, "1.530.000đ on a 1.532.500đ đơn reads as paid in full"
+card = client.get("/tru-no", params={"ngay": DAY, "so_tien": "1531000", "ref": "ref-test-0003",
+                                     "q": ""}).text
+assert "còn 1.500đ" in card and "bớt lẻ" not in card, "any other amount still shows what is left"
+
 # a CRM that can't list debts still lets the money be written down
 app.crm_no = lambda: ([], "Chưa lấy được danh sách còn nợ bên CRM.")
 r = client.get(pick_url)
