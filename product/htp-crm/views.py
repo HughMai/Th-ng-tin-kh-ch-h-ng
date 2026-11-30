@@ -294,9 +294,13 @@ def _sidebar_html(active: str) -> str:
 
 
 def page(title: str, body: str, active: str = "", show_nav: bool = True,
-         wrap_class: str = "") -> str:
+         wrap_class: str = "", back: str = "") -> str:
     nav = ""
     sidebar = ""
+    # Installed on the phone there is no browser Back, and Android's Back replays
+    # every save on a page: inner pages always offer the way up, at the top.
+    back_link = (f'<a class="top-back" href="{esc(back)}">← {dict(_SIDEBAR_TABS).get(back, "Quay lại")}</a>'
+                 if back else "")
     if show_nav:
         links = "".join(
             f'<a href="{href}" class="{"on" if href == active else ""}">{label}</a>'
@@ -313,7 +317,7 @@ def page(title: str, body: str, active: str = "", show_nav: bool = True,
 <link rel="stylesheet" href="{CSS_URL}">{FAVICON}{PWA_HEAD}</head>
 <body>
 {sidebar}
-<div class="top">{esc(title)}<a href="/logout" onclick="event.preventDefault();document.getElementById('lo').submit()">Thoát</a></div>
+<div class="top">{back_link}<span class="top-t">{esc(title)}</span><a href="/logout" onclick="event.preventDefault();document.getElementById('lo').submit()">Thoát</a></div>
 <form id="lo" method="post" action="/logout" hidden></form>
 <div class="wrap{(' ' + wrap_class) if wrap_class else ''}">{body}</div>
 {nav}

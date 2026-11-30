@@ -72,3 +72,17 @@ document.addEventListener("submit", function (e) {
     if (btn && btn.isConnected) btn.disabled = false;
   });
 });
+
+// Every other save posts the page and the server sends it back from the top, so a
+// "Lưu" halfway down a đơn meant scrolling down again. Remember the spot and land
+// back on it when the save comes back to this same page.
+document.addEventListener("submit", function (e) {
+  var form = e.target;
+  if (e.defaultPrevented || form.method !== "post" || form.getAttribute("data-ajax")) return;
+  sessionStorage.setItem("keepY", JSON.stringify({ p: location.pathname, y: scrollY, t: Date.now() }));
+});
+try {
+  var keep = JSON.parse(sessionStorage.getItem("keepY") || "null");
+  sessionStorage.removeItem("keepY");
+  if (keep && keep.p === location.pathname && Date.now() - keep.t < 15000) scrollTo(0, keep.y);
+} catch (e) {}

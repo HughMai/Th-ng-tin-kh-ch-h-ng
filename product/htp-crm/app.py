@@ -843,7 +843,7 @@ def _customer_for_intake(name: str, phone: str, type_: str, source: str, address
 def customer_new_form(request: Request, next: str = ""):
     if r := _guard(request):
         return r
-    return views.page("Thêm khách", views.customer_form_page(next_to=next), active="/khach")
+    return views.page("Thêm khách", views.customer_form_page(next_to=next), active="/khach", back="/khach")
 
 
 @app.post("/khach/moi")
@@ -971,7 +971,7 @@ def customer_detail(request: Request, customer_id: int):
         phone_dups=store.customers_sharing_phone(customer_id),
         copilot_draft=store.get_latest_quote_draft(customer_id),
     )
-    return views.page(c["name"], body, active="/khach")
+    return views.page(c["name"], body, active="/khach", back="/khach")
 
 
 @app.get("/khach/{customer_id}/sua", response_class=HTMLResponse)
@@ -981,7 +981,8 @@ def customer_edit_form(request: Request, customer_id: int, next: str = ""):
     c = store.get_customer(customer_id)
     if not c:
         raise HTTPException(status_code=404)
-    return views.page("Sửa thông tin", views.customer_form_page(c, next_to=next), active="/khach")
+    return views.page("Sửa thông tin", views.customer_form_page(c, next_to=next), active="/khach",
+                      back=f"/khach/{customer_id}")
 
 
 @app.post("/khach/{customer_id}/sua")
@@ -1088,7 +1089,8 @@ def viec_detail(request: Request, viec_id: int):
         raise HTTPException(status_code=404)
     o = store.get_order(v["order_id"]) if v["order_id"] else None
     items = store.order_items_for(o["id"]) if o else []
-    return views.page("Sửa việc", views.viec_detail_page(v, o, items), active="/", wrap_class="form")
+    return views.page("Sửa việc", views.viec_detail_page(v, o, items), active="/", wrap_class="form",
+                      back="/")
 
 
 @app.post("/viec/{viec_id}")
@@ -1158,7 +1160,7 @@ def _parse_import(raw: str) -> list:
 def import_form(request: Request):
     if r := _guard(request):
         return r
-    return views.page("Nhập danh bạ", views.import_page(), active="/khach")
+    return views.page("Nhập danh bạ", views.import_page(), active="/khach", back="/khach")
 
 
 @app.post("/nhap", response_class=HTMLResponse)
@@ -1167,7 +1169,7 @@ def import_submit(request: Request, action: str = Form("preview"), raw: str = Fo
         return r
     preview = _parse_import(raw)
     if action != "confirm":
-        return views.page("Nhập danh bạ", views.import_page(preview, raw), active="/khach")
+        return views.page("Nhập danh bạ", views.import_page(preview, raw), active="/khach", back="/khach")
     n = 0
     for p in preview:
         if p["status"] == "ok":
@@ -1189,7 +1191,7 @@ def past_customer_form(request: Request, ngay: str = "", luu: str = "", id: int 
         return r
     body = views.past_customer_page(store.today_vn(), ngay=ngay, saved=luu,
                                     saved_id=id, total=store.count_past_orders())
-    return views.page("Nhập khách cũ", body, active="/khach", wrap_class="form")
+    return views.page("Nhập khách cũ", body, active="/khach", wrap_class="form", back="/khach")
 
 
 @app.post("/khach-cu")
@@ -1238,11 +1240,12 @@ def quote_new_form(request: Request, khach: int = 0, q: str = ""):
         rows = store.list_customers(q=q)
         return views.page("Thêm báo giá",
                           views.pick_customer_page(rows, q, "/bao-gia/moi", "Báo giá cho khách nào?"),
-                          active="/bao-gia")
+                          active="/bao-gia", back="/bao-gia")
     c = store.get_customer(khach)
     if not c:
         raise HTTPException(status_code=404)
-    return views.page("Thêm báo giá", views.quote_form_page(c, store.today_vn()), active="/bao-gia")
+    return views.page("Thêm báo giá", views.quote_form_page(c, store.today_vn()), active="/bao-gia",
+                      back="/bao-gia")
 
 
 @app.post("/bao-gia/moi")
@@ -1374,11 +1377,12 @@ def quote_multi_new_form(request: Request, khach: int = 0, q: str = ""):
         return views.page("Báo giá nhiều hạng mục",
                           views.pick_customer_page(rows, q, "/bao-gia/nhieu-hang-muc",
                                                    "Báo giá cho khách nào?", mode="multi"),
-                          active="/bao-gia")
+                          active="/bao-gia", back="/bao-gia")
     c = store.get_customer(khach)
     if not c:
         raise HTTPException(status_code=404)
-    return views.page("Thông tin chung", views.quote_header_form_page(c, store.today_vn()), active="/bao-gia")
+    return views.page("Thông tin chung", views.quote_header_form_page(c, store.today_vn()), active="/bao-gia",
+                      back="/bao-gia")
 
 
 @app.post("/bao-gia/nhieu-hang-muc")
@@ -1403,7 +1407,8 @@ def quote_item_new_form(request: Request, quote_id: int):
         raise HTTPException(status_code=404)
     if q.get("order_id"):  # locked (đã chốt) — bounce back to the read-only build page
         return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
-    return views.page("Thêm hạng mục", views.quote_item_form_page(q), active="/bao-gia")
+    return views.page("Thêm hạng mục", views.quote_item_form_page(q), active="/bao-gia",
+                      back=f"/bao-gia/{quote_id}")
 
 
 def _price_quote_item(loai_cua: str, cong_nghe: str, mau: str, ngang_mm: int, cao_mm: int,
@@ -1472,7 +1477,8 @@ def quote_item_edit_form(request: Request, quote_id: int, item_id: int):
         raise HTTPException(status_code=404)
     if q.get("order_id"):  # locked (đã chốt) — bounce back to the read-only build page
         return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
-    return views.page("Sửa hạng mục", views.quote_item_form_page(q, item), active="/bao-gia")
+    return views.page("Sửa hạng mục", views.quote_item_form_page(q, item), active="/bao-gia",
+                      back=f"/bao-gia/{quote_id}")
 
 
 @app.post("/bao-gia/{quote_id}/hang-muc/{item_id}/sua")
@@ -1616,7 +1622,9 @@ def quote_build(request: Request, quote_id: int):
     if not q:
         raise HTTPException(status_code=404)
     body = views.quote_build_page(q, store.quote_items_for(quote_id))
-    return views.page(f"Báo giá {store.bao_gia_so(quote_id, q.get('sent_date'))}", body, active="/bao-gia")
+    # Just the số: "← Báo giá" already sits beside it, and the full title cut the số off on a phone.
+    return views.page(store.bao_gia_so(quote_id, q.get('sent_date')), body, active="/bao-gia",
+                      back="/bao-gia")
 
 
 # ---- đơn hàng ---------------------------------------------------------------------
@@ -1660,7 +1668,7 @@ def order_detail(request: Request, order_id: int):
         items = store.quote_items_for(o["quote_id"])
     body = views.order_detail_page(o, store.service_calls_for_order(order_id), store.today_vn(),
                                    items=items, payments=store.order_payments_for(order_id))
-    return views.page(f"Đơn hàng #{order_id}", body, active="/don-hang")
+    return views.page(f"Đơn hàng #{order_id}", body, active="/don-hang", back="/don-hang")
 
 
 @app.post("/don-hang/{order_id}/gap")
@@ -1863,7 +1871,8 @@ def order_item_door_new_form(request: Request, order_id: int):
     o = store.get_order(order_id)
     if not o:
         raise HTTPException(status_code=404)
-    return views.page("Thêm cửa", views.order_item_form_page(o), active="/don-hang")
+    return views.page("Thêm cửa", views.order_item_form_page(o), active="/don-hang",
+                      back=f"/don-hang/{order_id}")
 
 
 @app.post("/don-hang/{order_id}/hang-muc/cua-moi")
@@ -1903,7 +1912,8 @@ def order_item_door_edit_form(request: Request, order_id: int, item_id: int):
     if not o or not item or item["order_id"] != order_id:
         raise HTTPException(status_code=404)
     return views.page("Sửa cửa", views.order_item_form_page(
-        o, item, pk_lines=store.order_item_phu_kien(item_id)), active="/don-hang")
+        o, item, pk_lines=store.order_item_phu_kien(item_id)), active="/don-hang",
+        back=f"/don-hang/{order_id}")
 
 
 @app.post("/don-hang/{order_id}/hang-muc/{item_id}/sua-cua")
@@ -2305,7 +2315,7 @@ def ledger(request: Request, customer_id: int):
         raise HTTPException(status_code=404)
     body = views.ledger_page(c, store.ledger_for_dealer(customer_id),
                              store.dealer_balance(customer_id))
-    return views.page(f"Sổ nợ — {c['name']}", body, active="/cong-no")
+    return views.page(f"Sổ nợ — {c['name']}", body, active="/cong-no", back="/cong-no")
 
 
 @app.get("/cong-no/{customer_id}/them", response_class=HTMLResponse)
@@ -2317,7 +2327,8 @@ def debt_entry_form(request: Request, customer_id: int, loai: str = "charge",
     if not c or c["type"] != "DL":
         raise HTTPException(status_code=404)
     body = views.debt_entry_form_page(c, loai, store.today_vn(), don, tien)
-    return views.page("Ghi sổ nợ", body, active="/cong-no")
+    return views.page("Ghi sổ nợ", body, active="/cong-no",
+                      back=f"/cong-no/{customer_id}")
 
 
 @app.post("/cong-no/{customer_id}/them")
@@ -2394,7 +2405,7 @@ def zalo_admin(request: Request):
         split=BOT_DM_URL != BOT_URL,
         dm_health=_bot_health(BOT_DM_URL) if BOT_DM_URL != BOT_URL else None,
     )
-    return views.page("Zalo OA", body, active="/khach")
+    return views.page("Zalo OA", body, active="/khach", back="/khach")
 
 
 @app.get("/zalo/oauth/start")

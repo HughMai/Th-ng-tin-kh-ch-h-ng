@@ -51,8 +51,13 @@ a{color:inherit;text-decoration:none}
 /* ---- chrome ---- */
 .top{background:var(--brand);color:#fff;padding:0 var(--sp-4);min-height:var(--top-h);
  font-size:var(--fs-lg);font-weight:600;letter-spacing:.01em;
- position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center}
+ position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;
+ gap:var(--sp-3)}
 .top a{color:rgba(255,255,255,.72);font-size:var(--fs-sm);font-weight:400}
+.top-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* "← Đơn hàng" on inner pages: the way up, full white so it reads as an action */
+.top .top-back{flex:0 0 auto;display:flex;align-items:center;min-height:44px;
+ color:inherit;font-weight:600;white-space:nowrap}
 .wrap{padding:var(--sp-3);max-width:560px;margin:0 auto}
 h2{font-size:var(--fs-label);color:var(--ink-faint);margin:20px 2px 8px;
  text-transform:uppercase;letter-spacing:.09em;font-weight:600}
@@ -204,7 +209,11 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
  font-family:var(--font);font-size:var(--fs-lg);font-weight:600;cursor:pointer;
  line-height:1;padding:0}
 .qty-step button:active{background:var(--paper)}
-.qty-step input{flex:1;min-width:0;text-align:center;font-variant-numeric:tabular-nums}
+.qty-step input{flex:1;min-width:0;text-align:center;font-variant-numeric:tabular-nums;
+ padding-left:4px;padding-right:4px}
+/* A third of a phone row is narrower than the two 48px buttons: the + hung off the
+   screen and the whole cửa form slid sideways. Số lượng keeps their width instead. */
+.unit-field:has(>.qty-step){min-width:144px}
 .unit-price{font-size:var(--fs-sm);font-weight:600;color:var(--brand);margin-top:6px;
  font-variant-numeric:tabular-nums}
 .unit-price.manual{color:var(--warn-text)}
