@@ -578,10 +578,13 @@ assert r.status_code == 200 and "bang-luong-2026-10.xlsx" in r.headers["content-
 import io
 import openpyxl
 xs = openpyxl.load_workbook(io.BytesIO(r.content)).active
-assert xs["A1"].value == "BẢNG LƯƠNG THÁNG 10/2026" and xs["J3"].value == "Ký nhận"
-assert (xs["B4"].value, xs["C4"].value, xs["F4"].value, xs["G4"].value) == ("Hồ Văn Nính", 31, 3_000_000, 910_000)
-assert xs["E4"].value == "=C4*D4" and xs["H4"].value == "=E4-F4+G4", "Excel must recompute còn lại"
-assert xs["H6"].value == "=SUM(H4:H5)" and xs.page_setup.orientation == "landscape"
+assert xs["A2"].value == "BẢNG LƯƠNG THÁNG 10/2026"
+assert [c.value for c in xs[4]] == list(views._XL_HEADS) and xs["H4"].value == "Tổng Cộng"
+assert (xs["B5"].value, xs["C5"].value, xs["F5"].value, xs["G5"].value) == ("Hồ Văn Nính", 31, 3_000_000, 910_000)
+assert xs["E5"].value == "=C5*D5" and xs["H5"].value == "=E5-F5+G5", "Excel must recompute tổng cộng"
+assert xs["H7"].value == "=SUM(H5:H6)" and xs.print_area == "'Lương 10-2026'!$A$1:$J$7"
+assert (xs.page_setup.orientation, xs.page_setup.fitToWidth, xs.page_setup.fitToHeight) == ("landscape", 1, 1)
+assert '"."' in xs["H5"].number_format, "money prints 10.810.000 whatever the PC's locale"
 
 r = client.get("/luong/in?thang=2026-10")
 assert "BẢNG LƯƠNG THÁNG 10/2026" in r.text

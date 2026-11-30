@@ -14,8 +14,9 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Border, Font, Side
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.page import PageMargins
 
 from store import METHOD_LABELS, METHODS
 
@@ -581,7 +582,7 @@ def luong_page(month: str, rows: list, user: str) -> str:
     {_money_input(f"u{i}", r["advance_vnd"], "Đã ứng")}
     {_money_input(f"m{i}", r["meals_override"], "Tiền ăn cả tháng", f"tự tính {_num(r['meals_auto']) or 0}")}
   </div>
-  <label>Ghi chú<input name="g{i}" autocomplete="off" value="{esc(r["note"])}"></label>
+  <label>Giữ<input name="g{i}" autocomplete="off" value="{esc(r["note"])}"></label>
 </div>""")
     body = f"""
 {nav}
@@ -635,7 +636,7 @@ def luong_print_page(month: str, rows: list) -> str:
 <div class="in-scroll">
 <table class="bang">
   <thead><tr><th class="tt">TT</th><th>Họ và tên</th><th>Ngày công</th><th>Lương/ngày</th>
-  <th>Thành tiền</th><th>Ứng</th><th>Tiền ăn</th><th>Còn lại</th><th class="ghi">Ghi chú</th>
+  <th>Thành tiền</th><th>Ứng</th><th>Tiền ăn</th><th>Tổng Cộng</th><th class="ghi">Giữ</th>
   <th class="ky">Ký nhận</th></tr></thead>
   <tbody>{trs}</tbody>
   <tfoot><tr><td colspan="4">Tổng cộng</td><td>{tot("earned")}</td><td>{tot("advance_vnd")}</td>
@@ -645,31 +646,65 @@ def luong_print_page(month: str, rows: list) -> str:
 </body></html>"""
 
 
+# Bảng lương colours are the app's teal (static/app.css :root) so paper and screen
+# read as one thing. Sizes fill one A4 ngang at 100% for about 10 thợ; more rows
+# shrink to fit the page rather than spill onto a second one.
+_XL_BRAND, _XL_DEEP, _XL_TINT = "0E6866", "0B5250", "E8F2F1"
+_XL_ZEBRA, _XL_LINE, _XL_MUTED, _XL_WHITE = "F7F6F4", "C9C5BF", "6F6A64", "FFFFFF"
+# Hughie's own headers (30/11): "Tổng Cộng" for what each thợ takes home, "Giữ".
+_XL_HEADS = ("TT", "Họ và tên", "Ngày công", "Lương/ngày", "Thành tiền", "Ứng", "Tiền ăn",
+             "Tổng Cộng", "Giữ", "Ký nhận")
+_XL_WIDTHS = (5, 21, 8, 14, 15, 14, 14, 16, 10, 18)
+# 10.810.000 with dots whatever language Excel runs in (#,##0 follows the PC's
+# locale, which printed commas on Hughie's English Excel).
+_XL_VND = '[>=1000000]#"."###"."###_);[>=1000]#"."###_);0_)'  # _) = a hair of right padding
+
+
 def luong_xlsx(month: str, rows: list) -> bytes:
-    """The print sheet as an Excel file: same columns, A4 ngang. Thành tiền, Còn
-    lại and Tổng cộng are formulas, so a công or ứng changed in Excel adds up
-    again. Tiền ăn stays a number: it comes from the 26-ngày rule or was typed."""
+    """The bảng lương as an Excel file to print and ký: A4 ngang, one page. Thành
+    tiền, Tổng Cộng and the bottom row are formulas, so a công or ứng changed in
+    Excel adds up again. Tiền ăn stays a number: it comes from the 26-ngày rule
+    or was typed."""
     m, y = int(month[5:7]), month[:4]
     rows = [r for r in rows if r["cong"] or r["advance_vnd"] or r["note"]]
     wb = Workbook()
     ws = wb.active
     ws.title = f"Lương {m}-{y}"
-    thin = Side(style="thin")
-    box = Border(left=thin, right=thin, top=thin, bottom=thin)
-    mid = Alignment(horizontal="center", vertical="center", wrap_text=True)
-    ws.merge_cells("A1:J1")
-    ws["A1"] = f"BẢNG LƯƠNG THÁNG {m}/{y}"
-    ws["A1"].font = Font(bold=True, size=16)
-    ws["A1"].alignment = mid
-    ws.row_dimensions[1].height = 30
-    heads = ("TT", "Họ và tên", "Ngày công", "Lương/ngày", "Thành tiền", "Ứng", "Tiền ăn",
-             "Còn lại", "Ghi chú", "Ký nhận")
-    for col, (head, width) in enumerate(zip(heads, (5, 22, 9, 12, 13, 12, 12, 14, 16, 16)), 1):
-        c = ws.cell(row=3, column=col, value=head)
-        c.font, c.alignment, c.border = Font(bold=True, size=12), mid, box
+    ws.sheet_view.showGridLines = False
+
+    def font(size=14, bold=False, color=None):
+        return Font(name="Calibri", size=size, bold=bold, color=color)
+
+    def fill(rgb):
+        return PatternFill("solid", fgColor=rgb)
+
+    line, white = Side(style="thin", color=_XL_LINE), Side(style="thin", color=_XL_WHITE)
+    grid = Border(left=line, right=line, top=line, bottom=line)
+    on_brand = Border(left=white, right=white, top=Side(style="medium", color=_XL_BRAND),
+                      bottom=Side(style="medium", color=_XL_BRAND))
+    center = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    left = Alignment(horizontal="left", vertical="center", indent=1)
+    right = Alignment(horizontal="right", vertical="center")
+
+    ws.merge_cells("A1:E1")
+    ws["A1"], ws["A1"].font = "HƯNG THÀNH PHÁT", font(12, True, _XL_BRAND)
+    ws.merge_cells("F1:J1")
+    ws["F1"], ws["F1"].font = "230 Võ Văn Kiệt, Bình Thủy, Cần Thơ", font(11, color=_XL_MUTED)
+    ws["F1"].alignment = Alignment(horizontal="right")
+    ws.merge_cells("A2:J2")
+    ws["A2"], ws["A2"].font = f"BẢNG LƯƠNG THÁNG {m}/{y}", font(26, True, _XL_DEEP)
+    ws["A2"].alignment = center
+    for row, height in ((1, 20), (2, 50), (3, 8)):
+        ws.row_dimensions[row].height = height
+
+    head = 4
+    for col, (text, width) in enumerate(zip(_XL_HEADS, _XL_WIDTHS), 1):
+        c = ws.cell(row=head, column=col, value=text)
+        c.font, c.fill, c.alignment, c.border = font(13, True, _XL_WHITE), fill(_XL_BRAND), center, on_brand
         ws.column_dimensions[get_column_letter(col)].width = width
-    first = 4
-    last = first + len(rows) - 1
+    ws.row_dimensions[head].height = 38
+
+    first = head + 1
     for n, r in enumerate(rows):
         i = first + n
         values = (n + 1, r["name"], r["cong"], r["day_wage_vnd"], f"=C{i}*D{i}",
@@ -677,26 +712,37 @@ def luong_xlsx(month: str, rows: list) -> bytes:
                   r["note"] or None, None)
         for col, v in enumerate(values, 1):
             c = ws.cell(row=i, column=col, value=v)
-            c.border, c.font = box, Font(size=12, bold=col == 8)
-            c.alignment = mid if col in (1, 3) else Alignment(vertical="center")
+            c.border = grid
+            c.font = font(15, bold=col in (2, 8),
+                          color=_XL_MUTED if col == 1 else _XL_DEEP if col == 8 else None)
+            c.alignment = center if col in (1, 3) else left if col in (2, 9, 10) else right
+            if col == 8:
+                c.fill = fill(_XL_TINT)  # what each thợ takes home: the column the eye looks for
+            elif n % 2:
+                c.fill = fill(_XL_ZEBRA)
             if 4 <= col <= 8:
-                c.number_format = "#,##0"
-        ws.row_dimensions[i].height = 34  # room to ký
-    t = last + 1
+                c.number_format = _XL_VND
+        ws.row_dimensions[i].height = 42  # room to ký
+
+    t = first + len(rows)
     ws.merge_cells(f"A{t}:D{t}")
     ws.cell(row=t, column=1, value="Tổng cộng")
     for col in "EFGH":
-        ws[f"{col}{t}"] = f"=SUM({col}{first}:{col}{last})" if rows else 0
+        ws[f"{col}{t}"] = f"=SUM({col}{first}:{col}{t - 1})" if rows else 0
     for col in range(1, 11):
         c = ws.cell(row=t, column=col)
-        c.border, c.font, c.number_format = box, Font(bold=True, size=12), "#,##0"
-    ws.cell(row=t, column=1).alignment = mid
-    ws.row_dimensions[t].height = 26
+        c.font, c.fill, c.border = font(16 if col == 8 else 15, True, _XL_WHITE), fill(_XL_BRAND), on_brand
+        c.alignment, c.number_format = right, _XL_VND
+    ws.cell(row=t, column=1).alignment = center
+    ws.row_dimensions[t].height = 38
+
+    ws.print_area = f"A1:J{t}"
     ws.page_setup.orientation = "landscape"
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
-    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 1
     ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.print_options.horizontalCentered = True
+    ws.print_options.horizontalCentered = ws.print_options.verticalCentered = True
+    ws.page_margins = PageMargins(left=0.35, right=0.35, top=0.4, bottom=0.4, header=0.2, footer=0.2)
     buf = BytesIO()
     wb.save(buf)
     return buf.getvalue()
