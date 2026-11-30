@@ -2247,3 +2247,404 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Trade-offs:** the image is about 40 MB bigger (pango), and the PDF renders on the VPS on every phone view of a document (about 1–2 s of CPU). WeasyPrint doesn't apply app.css to inline SVG, so `doc_draw._Svg` also writes the colours as attributes, mirroring `_RGB`. The pango-dependent test step skips on Windows. Desktop lost its direct Print button.
 
 **Owner:** Hughie
+
+## 2026-11-24 — "cửa cuốn mitadoor" gets its own landing page instead of a brand negative
+
+**Decision:** Werich › Cua cuon now bids on `"cửa cuốn mitadoor"` (phrase, ad group's ₫10,000) with a keyword-level Final URL to `/lp/cua-cuon-mitadoor-can-tho` (`utm_campaign=cua-cuon-moi`, as the Cua cuon ad). The page's H1 is "Cửa Cuốn Mitadoor Cần Thơ — Đại Lý Ủy Quyền, Sai Nan Đền 100%". Its model list and "từ" prices are computed from the catalog's Mitadoor + Kovidoor nan, 13 mẫu, from 1.050.000đ/m².
+
+**Why:** Hughie's call, against Session 58's "phrase-negative mitadoor if HTP doesn't install it": HTP is the authorised Mitadoor distributor in Cần Thơ (the shop sign; live in ShopStory since 14/11), so a Mitadoor search is a buyer, not a competitor's customer. A keyword Final URL makes search, keyword and page say the same thing without a new ad group.
+
+**Trade-offs:** the keyword still shows the general Cua cuon RSA, so the ad text doesn't say Mitadoor (a dedicated ad group + RSA would lift CTR and Quality Score). Job photos on the page are captioned without a brand, because no job record names the nan's brand. Volume for the term wasn't checked in Keyword Planner.
+
+**Owner:** Hughie
+
+## 2026-11-24 — The cửa nhôm kính gallery is rebuilt from the old site's pages, with every photo labelled mẫu or công trình
+
+**Decision:** `/cua-nhom-kinh-can-tho`'s gallery (was 4 jobs near the bottom) is now directly under the hero: 39 photos with filter pills by where the door goes, a code per photo (X01–X12 = the old hungthanhphatdoor.com/cua-nhom-xingfa product photos, LC01–LC12 = its /lan-can-cau-thang-kinh staircases, NKxx/Pxx = công trình library), and a lightbox whose one-field Zalo form sends "Hỏi giá mẫu <code>: <caption> · ảnh <path>" as the CRM's `need`. Data: `lib/nhom-kinh-gallery.ts`; component: `ProductGallery` with opt-in `filters`/`ask`/`square`.
+
+**Why:** Hughie asked to rebuild the gallery from the blueprint he pasted and his two old pages, on the day the old domain expires. The code in the lead saves the back-and-forth over which door the customer meant.
+
+**Trade-offs:** the 12 Xingfa photos are catalog shots, not HTP jobs, so they carry a "Mẫu" badge and the intro says so; the site's "ảnh thực tế, không phải ảnh mẫu" line no longer heads this gallery. The old lan can titles' district names (Phong Điền, Vĩnh Thạnh, …) were dropped: nobody confirmed the jobs were there. The 24 old photos keep the old logo watermark. LC photos are not in the công trình library, so they don't appear on /cong-trinh.
+
+**Owner:** Hughie
+
+## 2026-11-24 — A việc (sửa cửa / remote / motor) is a reminders row with a giờ hẹn; what it sells goes on its own đơn hàng
+
+**Decision:** "+ Thêm việc" on Hôm nay stores the job as a `reminders` row with `due_time` ('HH:MM') and its own `dia_chi`; the khách is matched or created by the Thêm khách rule (`_customer_for_intake`: same tên + SĐT reuses the card). A reminder with a giờ is a việc: those list in "Việc đã hẹn" (every open one, by ngày then giờ), the rest stay in "Nhắc hôm nay". A booked việc is edited on `/viec/{id}` (ngày, giờ, địa chỉ, nội dung; tên / SĐT on the khách form, which comes back to the việc). What the visit sells or charges (remote bán lẻ, motor, phụ kiện, công sửa) goes on the việc's own đơn hàng: Tính tiền creates it once (`reminders.order_id`), product khác, stage đã giao (`dang_lap`), ngày lắp = the việc's ngày, and lines and thanh toán are added on the normal đơn page. `service_calls` was not used: it needs an existing đơn hàng, and these calls often come from people with no đơn in the CRM.
+
+**Why:** reminders already have Xong (with its care-log touch), the list on the khách page, gộp khách and xóa khách; a new table would need all four wired again. The việc keeps its own address because `backfill_customer_contact` never overwrites the khách's (a repeat khách's motor at another house), the same reason `orders.dia_chi` exists. Money sits on a đơn rather than on the việc because the đơn already has hạng mục, thanh toán, hóa đơn / biên nhận PDF and Khách lẻ còn nợ, and it is what Sổ Thu Chi reads (`/api/thu`, `/api/no`); a price field on the việc would be money the cash book never sees. Đã giao from the start keeps it off Tiến độ, Lắp hôm nay and the Zalo group (no VND in the group, nothing for the xưởng to make).
+
+**Trade-offs:**
+- What makes a reminder a việc is implicit (it has a giờ); code that later creates timed nhắc would put them in Việc đã hẹn.
+- A việc's đơn is a normal đã-giao KH đơn, so it also gets Xin đánh giá (within 14 days), Bảo trì 6 tháng and a Bảo hành sắp hết nudge at 24 tháng.
+- The care log says "Nhắc xong" for a finished việc; a việc can't be deleted, only Xong'd. After Xong its page is reachable only by link; its đơn stays on the khách page.
+- Việc booked for a later day show on Hôm nay (so one booked for tomorrow doesn't vanish after saving) but don't count as today's work.
+
+**What would change it:** việc needing their own fields (thợ, kết quả) or a status flow; then a `viec` table.
+
+**Owner:** Hughie
+
+## 2026-11-24 — Cửa kéo trong khóa is its own column; số cánh is derived from it
+
+**Decision:** `quote_items.khoa` / `order_items.khoa` ('phải' | 'trái' | NULL), set from a "Trong khóa" select added to the cửa kéo DOOR_CONFIG fields. Khóa = 1 cánh, none = 2 cánh; the sổ xưởng numbers (`pricing.so_xuong_keo`) read only this. Existing "Trong khóa phải" / "tk;phải" in ghi chú are copied into the column once, when the migration adds it. 2 cánh ray uses +1400 (Hughie's A Phúc example), not 0.6×số cánh.
+
+**Why:** the sheet's numbers change with số cánh (lá 26 vs 28 for the same door), so it can't depend on parsing free text. Putting the field in DOOR_CONFIG gets it onto the wizard and both door forms without new UI; a part inside `mau_sac` ("Khóa: phải") would have printed under Màu on the hóa đơn and couldn't be ticked on the đơn form.
+
+**Trade-offs:** DOOR_CONFIG now holds a field that doesn't price; pricing ignores it (`_price_key` reads cong_nghe + mau only). Ghi chú keeps its old "Trong khóa phải" text next to the new field. No separate số cánh override: a 2-cánh door with a khóa can't be expressed.
+
+**What would change it:** the xưởng needing số cánh independent of khóa, or a 3+ cánh door.
+
+**Owner:** Hughie
+
+## 2026-11-24 — The cửa nhôm kính gallery is a grid of designs like the old category page, not a photo gallery (supersedes the entry above)
+
+**Decision:** The gallery under the hero of `/cua-nhom-kinh-can-tho` is now the 13 designs on the old hungthanhphatdoor.com/cua-nhom-kinh page (Slim + 12 Xingfa, that page's order and names), one card each: a square photo, the name in capitals under it, "Hỏi giá qua Zalo". Four to a row, two on a phone. A tap opens the lightbox, whose Zalo form sends "Hỏi giá mẫu: <tên> · ảnh <path>" as the CRM's need. No filters, codes, badges, job photos or lan can photos. `ProductGallery` loses `filters`, `square` and the badge/place/chips/code fields and gains `cards`; the 12 `lc*.jpg` leave `public/` (they stay in `htp/old-site/`). Data: `lib/nhom-kinh-gallery.ts`.
+
+**Why:** Hughie opened the 39-photo version on localhost and sent the old category page as the layout he wants: "get design into a grid like this, not photo dumps of công trình thực tế". A design card says what the door is; a job photo says where it was fitted, which is what `/cong-trinh` is for, and it is still linked under the grid.
+
+**Trade-offs:** the page no longer shows job photos with place and date, or the "Công trình thật" proof, except Slim, the one old-page card that is a real job photo (its Timemark stamp shows a technician's number, 0973 695 058, which Hughie accepted on job photos on 9/8). Thirteen cards leave one alone in the last row at every width. The old page's sort box and paging are not rebuilt. The code is gone from the lead; the design's name tells the family which door.
+
+**What would change it:** names not being enough to tell two designs apart, a page per design (SEO), or Hughie wanting job proof back beside the grid.
+
+**Owner:** Hughie
+
+## 2026-11-24 — /san-pham carries the old site's six glass lines as product grids, names cleaned
+
+**Decision:** /san-pham shows cửa cuốn, cửa kéo and motor as before, then the six glass category pages of hungthanhphatdoor.com as product grids (`SAN_PHAM_KINH` in `lib/nhom-kinh-gallery.ts`): Cửa nhôm kính (13), Tủ nhôm cánh kính (17), Lan can – cầu thang kính (12), Vách kính cường lực (6), Cửa kính cường lực (6), Phòng tắm kính (7). Each block is the line's name, plus its "từ" price and page link where it has them (nhôm kính, lan can), then the cards. No tagline, intro or chips. The cards are the nhôm kính page's (`ProductGallery` `cards` + `ask`), so a tap asks that product's price by Zalo with `sourcePage` "Trang sản phẩm · <line>". Names are the old names without the SEO add-ons ("Thi công … tại <quận>", "Cần Thơ", district names) and without "hiện đại" / "cao cấp". The hero's "Mỗi dòng bên dưới ghi giá khởi điểm" became "Mỗi dòng chính …", because the four new lines have no price.
+
+**Why:** Hughie: "update /san-pham with [the six old pages], keep mục sản phẩm clean, no need added words", on the day the old domain expires. The district names were SEO: five of the six vách kính photos are stock office pictures the old site captioned as Bình Thủy, Cái Răng and so on.
+
+**Trade-offs:**
+- Several cards share a name (12 × "Cầu thang kính cường lực", 5 × "Vách kính văn phòng", 4 × "Tủ bếp nhôm cánh kính"); the photo path in the lead tells them apart.
+- Many tủ, vách kính and phòng tắm photos are catalog or stock pictures, not HTP's work; nothing on the page claims otherwise.
+- A few originals are small (tủ 194×259, vách 245×206) and look soft on a card.
+- The 8 "Ảnh thực tế" job cards the nhôm kính and lan can rows showed on /san-pham are gone from this page (still on the homepage), and nhôm kính moved from second to fourth.
+- The four new lines have no page, price or catalog of their own; their leads get the full catalog.
+
+**What would change it:** real HTP photos for those lines, a page per line (SEO), or prices from the xưởng.
+
+**Owner:** Hughie
+
+## 2026-11-24 — Làm tròn tổng tiền is a stored rule applied after VAT; a hand-typed thành tiền is per bộ
+
+**Decision:** A báo giá / đơn hàng rounds its tổng with `lam_tron` = '<xuong|len>:<bước>' (nghìn, chục nghìn, trăm nghìn, triệu), applied to Cộng tiền hàng + VAT by one function, `pricing.tong_tien`, that every page, document and `recompute_order_value` call. Chốt copies it; changing it on a đơn of a đại lý posts the difference to the sổ nợ, as the VAT toggle does. A cửa line's thành tiền can be typed by hand per bộ ("Hoặc thành tiền 1 bộ (sửa tay)", line = × số lượng), marked `is_manual_price = 2` (`pricing.MANUAL_TOTAL`). No automatic 1 m² minimum for nhôm kính (Hughie's call).
+
+**Why:** a stored rule keeps the tổng round when cửa are added or edited later; a stored amount would leave 7.316.000 after a change. Rounding after VAT is what the khách pays, and it can't be a hạng mục line because VAT would then apply to it. One function means the báo giá, xlsx, hóa đơn, biên nhận, hợp đồng and value_vnd can't disagree. Per-bộ thành tiền reuses the ×số lượng multiply every door path already does and keeps đơn giá × SL = thành tiền on the hóa đơn; a third `is_manual_price` value avoids a new column on two tables and the quote_items rebuild, and the edit form can tell "đơn giá/m² tay" from "thành tiền tay".
+
+**Trade-offs:**
+- The adjustment's size moves with the đơn: after an edit, "Xuống (trăm nghìn)" may take off a different amount than when it was chosen.
+- Documents print Đơn giá = thành tiền ÷ m², so a hand thành tiền on a tiny window shows a high đ/m² (0,48 m² × 4.375.000đ).
+- `is_manual_price` now has three values; code must compare with `== pricing.MANUAL_TOTAL`, not truthiness, when the difference matters.
+- Any làm tròn the select offers is accepted, so "Xuống (triệu)" can act as a discount of up to ~1 triệu.
+
+**What would change it:** a real discount feature (giảm giá with a reason), or an automatic minimum area per sản phẩm.
+
+**Owner:** Hughie
+
+## 2026-11-24 — /cua-cuon-can-tho and /cua-keo-can-tho become hero + product grid; the Sản Phẩm menu lists nine lines
+
+**Decision:** The two product pages are now the hero (H1, Zalo card, call and bảng giá buttons), one product grid laid out like the old hungthanhphatdoor.com category page, then the footer. Cửa cuốn = the old site's 36 products (/cua-cuon pages 1–3, in order) + the catalog's 19 nan Đức (`NAN_DUC`, real sample photos shown whole on white); cửa kéo = the old /cua-keo page's 11. Cards are `ProductGallery cards` + `ask` (square photo, name in capitals, "Hỏi giá qua Zalo"; a tap opens the one-field Zalo form, lead need "Hỏi giá mẫu: <tên> · ảnh <path>", sourcePage "Cửa cuốn/Cửa kéo Cần Thơ · thư viện mẫu"). Gone from both: types, why-HTP / advantages, price, process, districts, real-install photos, CTA band, FAQ (and its FAQPage schema), cross-links, closing CTA. The Sản Phẩm menu is a 3×3 grid: Cửa Cuốn, Cửa Kéo, Nhôm Kính, Tủ Nhôm Kính, Lan Can Cầu Thang Kính, Vách Kính, Cửa Kính Cường Lực, Phòng Tắm Kính, Phụ Kiện; the five glass lines open their block on /san-pham. Data: `Website-HTP/lib/cua-cuon-keo-gallery.ts`.
+
+**Why:** Hughie: "keep the sản phẩm page for each clean, don't include [the six sections] … copy the image format, header, images of product, then end", with a screenshot of his old /cua-cuon page. The pages show what HTP sells before anything else, as the nhôm kính grid already does, and every card is a way to ask a price. The catalog's other cửa cuốn lines (tấm liền Đài Loan/Inox, tole, song ngang) only have AI pictures, which never go on a product page, so they stay on the bảng giá page.
+
+**Trade-offs:**
+- The site's two main pages for "cửa cuốn cần thơ" and "cửa kéo cần thơ" lose their own prose (prices, FAQ, process, districts) and their FAQ markup: the text in `<main>` goes from 1,499 to 676 words (cửa cuốn) and from 1,230 to 299 (cửa kéo), measured live vs. the new build on 24/11, and what is left is the hero, the product names and "Hỏi giá qua Zalo" on each card. The footer still links every variant and district page, so none is orphaned.
+- Neither page body now says HTP installs across miền Tây, or gives the cửa cuốn warranty (nan cửa 5 năm); the meta description still says "lắp khắp miền Tây", and the warranty terms remain on the ad pages. `e2e/san-pham.spec.ts` now checks these two pages carry no warranty text at all, so any warranty line added back must come with the 14/11 terms.
+- 33 of the 36 old cửa cuốn cards are Titadoor's own renders, not HTP photos; the real-install photos left these pages (they stay on /cong-trinh).
+- 55 cards on one page, no pagination: about 28 rows on a phone.
+- The five glass menu entries go to /san-pham anchors, not to pages of their own; /lan-can-nhom-kinh-can-tho is not in the menu.
+
+**What would change it:** Search Console impressions or position for those two queries falling over 4–6 weeks (then put a short text block or FAQ back under the grid); real HTP photos of the Titadoor lines; a page per glass line.
+
+**Owner:** Hughie
+
+## 2026-11-24 — /san-pham: one swipe row per product line on a phone, one row of four on a computer; homepage lan can links go to /san-pham
+
+**Decision:** On `/san-pham` the six glass lines (61 products) are no longer full grids. On a phone each line is one swipe row, the same pattern as the cửa cuốn / cửa kéo rows and the homepage. From 1024px each line shows its first four products, and a "Xem thêm N mẫu" button opens the rest in place. The hero ends with a jump list of the nine lines. The cửa cuốn / cửa kéo type chips are one swipe line on a phone. The homepage's two lan can links (the hero's "Lan can kính" chip and the Products button, now "Xem Lan Can – Cầu Thang Kính") go to `/san-pham#lan-can-cau-thang`, as the Sản Phẩm menu does.
+
+**Why:** Hughie: "/san-pham is too large and mobile unfriendly. fix it", and clicking lan can nhôm kính on the homepage "still" went to `/lan-can-nhom-kinh-can-tho`. On a 390px phone the page was 15,124px (18 screens), 8,863px of it the glass grids at two across. It is now 7,860px; at 1280px it went from 11,331 to 7,289px.
+
+**Trade-offs:**
+- On a computer, 41 of the 61 glass products sit behind six "Xem thêm" buttons. The lightbox still steps through every photo of a line.
+- On a phone a line shows two cards and a peek of the third; the rest are seen only by swiping.
+- `/lan-can-nhom-kinh-can-tho` loses its two homepage links, and the `/san-pham` lan can block no longer links to it. It keeps the footer link (every page), the `/san-pham` services card, the `/cua-nhom-kinh-can-tho` link and the sitemap.
+- The cửa cuốn / cửa kéo type chips (kept for their keywords) are mostly off-screen on a phone.
+
+**What would change it:** a page of its own per glass line; Search Console showing `/lan-can-nhom-kinh-can-tho` losing "lan can nhôm kính cần thơ".
+
+**Owner:** Hughie
+
+## 2026-11-24 — Facebook Messenger sales bot: official Page webhook, fixed replies, a person behind every lead
+
+**Context:** Facebook ads are coming (nhôm kính, Hunonic lock). The 21/11 roast verdict said RESHAPE: no AI salesperson yet. First make sure a person calls every lead back, add Meta only once a Messages campaign is funded, and allow auto-send only after 30 unedited drafts. Session 44's callback loop was never deployed and didn't work end to end. The worker listened for an action type the CRM never sent, web leads never started the clock, and two routes had no login.
+
+**Decision:**
+- New public route `/fb/webhook` on the CRM. It's server-to-server: Meta's verify token on GET, an `X-Hub-Signature-256` HMAC with the app secret on every POST, 503 when unconfigured.
+- The bot is deterministic (`messenger.py`). Per week it sends a greeting with the line's catalog page, one nudge for a phone number, and a thank-you, nothing else. It stops for that chat once a Page-inbox echo shows a person replied.
+- No LLM writes to customers. Prices go out only as the catalog image.
+- Callback loop finished: the Zalo sidecar polls `GET /bot/sla` each minute. The group gets up to 3 alerts, and Hughie gets a Telegram at 15 minutes uncontacted (07:30–21:00 VN). `worker_lead_sla.py` and `/api/internal/sla/tick` are removed.
+
+**Why:** the roast verdict applied to the channel being funded: speed to a reply with a person guaranteed behind it. Meta says App Review isn't needed when the app only messages for its own Page.
+
+**What would change it:** 30+ Messenger price questions with drafts a person sent unedited (then an AI draft step), or Meta automations being mistaken for people (then tighten the echo rule).
+
+**Owner:** Hughie (approve the public route and deploy; name the lead owner)
+
+## 2026-11-24 — Nhôm kính lines are picked by kiểu cửa (the website's general names); prices stay on the hệ nhôm rows
+
+**Context:** The CRM's nhôm kính form picked a hệ nhôm first ("Nhôm Việt" → "Cửa đi 1.4ly"). The documents then printed "Cửa Nhôm Kính Nhôm Việt Cửa đi 1.4ly", and the drawing was guessed from the mẫu and ghi chú. Hughie wants the 17 general names hungthanhphat.vn/san-pham uses, with kính and phụ kiện typed by hand.
+
+**Decision:**
+- Kiểu cửa is the line's name and its drawing. "Chọn mẫu (bảng giá)" only picks an existing bảng giá row: hệ nhôm + độ dày, kính 10/12 ly, or tay vịn. A kiểu has no price of its own (`pricing.NK_KIEU`, `_NK_MAU`).
+- Kính goes in Ghi chú and phụ kiện in the cửa's own phụ kiện lines. No new fields.
+- Old lines keep their stored Phân loại / mẫu, with no migration: they are still priced, drawn and editable. The old lists stay in `option_map` for them and for `htp/catalog` (`_NK_CU`).
+- A document where no line has a drawing leaves the Hình minh họa column out (9 columns). A hóa đơn covering several đơn keeps it on every table if any đơn has one.
+
+**Why:** the family and the khách read the names the website uses. Reusing the price rows means no new prices to agree on, and no drift between the CRM, the catalog and the public bảng giá.
+
+**What would change it:** a kiểu that should cost differently from its hệ nhôm row (e.g. xếp trượt hardware): give it its own rows. Or kính choices that change the price: add a kính field.
+
+**Owner:** Hughie
+
+## 2026-11-24 — Staff uniforms: Vàng HTP with the logo's brown, and the back of the shirt carries the name and hotline
+
+**Context:** Hughie wants new đồng phục with yellow as the main colour, to draw attention. HTP already uses two yellows: the logo's gold (with dark brown) and the báo giá/catalog yellow #FACC15 (with red).
+
+**Decision:**
+- The body is Vàng HTP (#FACC15, the catalog yellow). The dark partner is the logo's brown (#4A220E), on the shoulders, sides, collar, cuffs and trousers.
+- The chest logo is embroidered in one brown thread, with the slogan dropped.
+- The back print is name + "Cửa cuốn · Cửa kéo · Nhôm kính" + hotline 0963 021 639, laid out as a roller shutter: 36 cm wide, one ink.
+- One cut per job: cá sấu TC for installers, kaki cotton 100% for the workshop (sparks melt PE), cá sấu cotton for the showroom.
+
+**Why:**
+- Brown hides grease and rust where they land, and it matches the logo.
+- Yellow + red reads as DHL, fast food or the flag. Yellow + black on a motorbike reads as "be" drivers.
+- Installers work with their backs to the street, so the back is where the advertising works.
+
+**What would change it:**
+- Fabric suppliers can't match the brand yellow in kaki: pick the nearest warm yellow, never lemon.
+- Staff find TC too hot: move installers to cotton.
+
+**Owner:** Hughie
+
+## 2026-11-24 — Nhôm kính is priced by hand for now: the empty mẫu is "— Nhập giá tay —"
+
+**Context:** The kiểu cửa form (earlier today) priced nhôm kính from the hệ nhôm bảng giá rows. Hughie wants nhôm kính typed by hand for now.
+
+**Decision:** The first "Chọn mẫu (bảng giá)" option for every kiểu is "— Nhập giá tay —". It is the empty mẫu, selected by default, and shows the đơn giá tay box at once. The line prints the kiểu alone. The bảng giá mẫu stay in the list for anyone who wants them. Config: `"blank"` on the nhôm kính mẫu field in `pricing.DOOR_CONFIG`.
+
+**Why:** prices for the new kiểu aren't settled. A hand price is honest; a hệ nhôm row would be a guess.
+
+**What would change it:** agreed prices per kiểu. Then drop `"blank"` (or make a bảng giá mẫu the default).
+
+**Owner:** Hughie
+
+## 2026-11-25 — Web leads are not khách until they buy: they wait in Hàng đợi Leads, and a number with no Zalo isn't saved
+
+**Context:** Every website lead became a card on Khách hàng at once. Most numbers from the one-field "Ghi số Zalo" form have no Zalo, so their cards stayed "Khách Zalo (web)" with only a phone. Some visitors type someone else's number as a prank. When a lead was real, the family typed the khách in again by hand (#124 → #128).
+
+**Decision:**
+- Khách hàng (`/khach`) lists khách chính only (`stage='customer'`). Web leads (and Messenger leads) wait in Hàng đợi Leads (`/leads`) until a won báo giá or an đơn promotes them, which was already the rule. Hand adds are saved as `customer`, so they still show.
+- "Ghi số Zalo" form: the lead is saved after the bot's Zalo lookup. If the bot finds no Zalo for the number and it isn't a khách on file, nothing is saved; the group ping with the number is the only trace.
+- Each lead in Hàng đợi Leads has a Xóa button for số ảo, chọc phá and lừa đảo.
+
+**Why:** junk cards made Khách hàng hard to trust. Keeping a lead as a `lead` row instead of not saving it keeps the 5/10/15-minute callback alerts, the Hôm nay reminder and the Google Ads source for the leads that turn out real.
+
+**Trade-offs:** a number with no Zalo gets no callback alerts and no CRM record; a real person who hides their number from Zalo search is only in the group ping. This reverses "one list, everyone on it" on `/khach`; that was safe to undo because hand adds are now saved as `customer`.
+
+**What would change it:** a real khách missed because their lead wasn't on Khách hàng, or the family wanting no-Zalo numbers kept: drop the no-Zalo skip in `_deliver_catalog`.
+
+**Owner:** Hughie
+
+## 2026-11-25 — HTP ads are made in Canva by copying a template, never generated
+
+**Context:** Hughie asked to connect Canva or Figma to speed up making Facebook ads. Ad #1 (14/11) came from Gemini image generation: every Vietnamese diacritic had to be checked by hand, and `agy` allows about 3 images every 5 hours.
+
+**Decision:**
+- Canva, not Figma, through Canva's official connector (local to Enki).
+- Each new ad is a copy of a finished template (4:5 `DAHb6O7pKqs`, 9:16 `DAHb6DN3u4o`) with the photo and text swapped, then exported. `create-design` is not used for HTP ads.
+- Photos are real job photos from hungthanhphat.vn, uploaded by URL.
+
+**Why:** the family can edit Canva on a phone, and Canva sets real fonts, so diacritics come out right. Canva's generator altered the job photo and redrew the logo in its first draft, which breaks the "never AI jobs" rule. Copying a template avoids generation entirely.
+
+**Trade-offs:**
+- On the Free plan there's no autofill: each ad is a manual copy-and-edit (about 5 tool calls).
+- The resize trial is nearly used up, so the 9:16 version comes from its own template.
+- The template's band, strip and sticker are Canva-made images, not shapes, so recolouring means replacing them.
+
+**What would change it:** a paid Canva plan with autofill (then fill one template from a sheet of photo + headline rows), or an ad that needs a layout the template can't hold.
+
+**Owner:** Hughie
+
+## 2026-11-26 — Concept ads may use AI-drawn scenes, labelled, with every word set in HTML
+
+**Context:** Hughie asked for a set of Facebook ads (the Hunonic Wi-Fi switch plus others) made with Gemini, and said they don't need to be real projects. The 25/11 rule was "copy a Canva template, real job photos only, never generate", because generators altered job photos and redrew the logo.
+
+**Decision:**
+- Product and situation ads (a phone at the door, a pile of remotes, a power cut, Tết) may use a Gemini-drawn scene. Each one carries the label "Ảnh minh họa" and never claims to be an HTP job.
+- Where HTP has a real photo of the thing (a door it installed), the real photo wins, labelled "Công trình bên em lắp".
+- The image model draws scenes only. Every word, the logo and any phone screen are HTML over the scene (`htp/ads/creatives/2026-11-26/src/ads.html`), rendered at 1080×1350, so diacritics and the logo are exact.
+- Canva templates stay the way the family edits job-photo ads.
+
+**Why:** the developed-market leaders sell smart access with moments (Merlin, ADT, The Garage Door Guys), and HTP has no photos of those moments or of the switch yet. Setting text in HTML removes the hand check of every diacritic that ad #1 needed.
+
+**Trade-offs:**
+- AI scenes are less trusted than real job photos (the long-running VN door ads are real photos), so they suit product ads, not proof ads.
+- The HTML layouts need code to edit; the family can't change them on a phone the way they can in Canva.
+- The Gemini output is 928×1152, scaled up slightly to fill 1080 wide.
+
+**What would change it:** real photos of the switch installed (replace H3's scene first), or a Meta policy that requires AI labels on commercial ads.
+
+**Owner:** Hughie
+
+## 2026-11-26 — Ad pages: the form button fits an iPhone's first screen, and evening visitors get "9 giờ sáng mai có giá"
+
+**Context:** Every ad click is on a phone. On 14/11 the ad pages' brand bar got a 116px logo on phones so "Hưng Thành Phát" reads. Measured 26/11: the bar fills the first 225px, so the "Nhận giá trọn gói" button sat at 647–695px while iPhone Safari shows about 664px on arrival. 2 of the first 6 ad form leads came after 17:30, and the form only said "Trong giờ làm việc, 7:30–17:30 mỗi ngày". Review: `htp/ads/lp-cro-2026-11-26.md`.
+
+**Decision:**
+- Ad pages, phones only: logo 88px (the tablet size), trust line 16px on one line. The button now sits at 589–637px. Tablet, desktop and the homepage band are unchanged.
+- The ad pages' form note: "Gửi sau 17:30, 9 giờ sáng mai có giá". A price for an evening lead goes out by 9:00 the next morning. The organic pages and /san-pham keep the working-hours line.
+- Ad-page copy uses the searchers' words where a fact backs them: "cửa kéo sắt" instead of "thép", and a "kéo tay" FAQ on cửa cuốn. "Cửa kéo Đài Loan" waits until Dad confirms it's the same product.
+
+**Why:** the form is the page's main ask, and on a 390px iPhone its button was cut off on arrival. A named hour is a promise the customer can check; "trong giờ làm việc" only says "not now".
+
+**Trade-offs:**
+- The phone logo is about a quarter smaller than the 14/11 size. The name still reads at 88px, less boldly.
+- "9 giờ sáng mai" is a new promise: every morning someone has to price the evening leads by 9:00, Sundays included (the phone hours are "mỗi ngày").
+- The trust line loses its 20px weight on phones.
+
+**What would change it:** session recordings showing visitors still stop above the form; or mornings when the 9:00 price can't be kept, in which case drop the hour rather than miss it.
+
+**Owner:** Hughie
+
+## 2026-11-26 — A đại lý đơn's biên nhận takes đã thu from sổ nợ, and sổ nợ follows the đơn after chốt
+**Context:** Đại lý pay into sổ nợ (`debt_entries`), mostly as lump sums that name no đơn ("Thanh toán đủ"). The biên nhận and the đơn's hóa đơn read only `order_payments` (khách lẻ money), so every đại lý biên nhận printed Đặt trước 0đ, even for đơn sổ nợ shows paid. Hạng mục edits after chốt never reached sổ nợ (VAT and làm tròn did), so sổ nợ drifted from the đơn: anh Cường #143, and Vũ Hưng Phú #133 short 9.690.000.
+**Decision:**
+- A đại lý đơn is "in sổ nợ" when a ledger line names it (chốt charge, cọc, adjustment). Its đã thu on the biên nhận / hóa đơn = value − its share of the dealer's sổ nợ balance, with the balance laid on the newest đơn first (`store.doc_paid`).
+- Every value change after chốt (hạng mục thêm / sửa / xóa, VAT, làm tròn) posts its difference to sổ nợ as an offsetting line, for a đơn in sổ nợ only (`recompute_order_value(ledger_note=…)`).
+- A đại lý đơn chốt while the khách was still KH keeps its money on the đơn, like a khách lẻ's, and gets no partial sổ nợ lines (VAT / làm tròn used to post them).
+**Why:** sổ nợ is the family's record of what a đại lý owes, and a receipt that disagrees with it is wrong in front of the dealer. Hughie's own figure for anh Cường (đã thu 9.263.500 = 10.263.500 − the 1.000.000 left in sổ nợ) is exactly this rule. Lump payments can't be matched to a đơn any other way, and oldest-first is how the paper book is settled.
+**Trade-offs:**
+- Đặt trước is derived, not counted cash. When the family rounds a ghi nợ down (anh Cường: 10.260.000 typed for 10.263.500), the 3.500 prints as paid.
+- The balance is only as right as sổ nợ: a đơn whose growth never reached sổ nợ prints a false Đặt trước. That's why #133 got its catch-up line before the deploy.
+- A ghi nợ for something outside any đơn is laid on the newest đơn, capped at that đơn's tổng.
+- Each hạng mục edit that changes the price adds a line to the sổ nợ page.
+**What would change it:** the family starting to tag payments to a đơn routinely (then count tagged payments per đơn), or đại lý buying off-đơn on sổ nợ often enough to misprint biên nhận.
+**Owner:** Hughie
+
+## 2026-11-26 — Meta ad creatives: illustrated photos allowed; one claim, one proof; the brand's own look
+**Context:** Hughie rejected the round-2 nhôm kính / cửa kéo set (Session 74) as unusable: a flyer template over raw job photos. He asked for research on developed-market leaders first and said real project photos aren't required.
+**Decision:**
+- Ad images may be AI-generated illustrations, each labelled "Ảnh minh họa" and showing only product types HTP sells.
+- Each creative makes one claim with one proof; the photo carries the ad, the caption carries the detail and the NAP block; no phone number on the image.
+- Ad look: espresso + gold from the logo, Barlow Condensed headlines, the one-colour logo.
+- Every ad headline names its product line and nothing that matches another line in `app.py` CATALOG_LINES, so the Messenger bot sends the right catalog.
+**Why:** The longest-running ads among 835 sampled in the UK, AU, NZ, US and SG are clean product-in-context photos with at most one price or badge (Melbourne Aluminium Windows 1,899 days with no text; Grosvenor "from £699"; SteelHome "from $488"). Illustrations reach that quality today where HTP's job photos don't; the label keeps them honest (Merged Media 2025: don't pass stock off as a finished job).
+**Trade-offs:**
+- An illustration can drift from what HTP builds (gate pattern, profile shape), so every image needs a human check.
+- Real-job proof is weaker without real photos.
+- Viewers may discount obvious AI imagery; compare these against the photo ads.
+**What would change it:** real job photos at the same quality (content-machine), or the illustrated ads losing to photo ads at 30 conversations per set.
+**Owner:** Hughie
+
+## 2026-11-26 — Meta door ads go plain: the photo is the ad, the maker line is the message
+**Context:** Hughie found the v2 nhôm kính / cửa kéo set too wordy, with too many claims, and pointed at Melbourne Aluminium Windows (one photo, no text, 1,899 days) and at Window Factory NZ's and F1 Aluglass's "we make it ourselves" line. Research beyond Facebook (`htp/research/ads-plain-factory-renovation-2026-11-26.md`) found the same split in China and Japan: premium brands go quiet, local renovation ads shout, and what Chinese viewers actually watch is the factory and the job.
+**Decision:**
+- Ad images carry only the photo, the logo, one line verbatim from the site ("Làm tại xưởng Bình Thủy từ 2005") and Ảnh minh họa. No headline, price, badge or proof strip on the image.
+- Captions are one or two sentences: who makes it and who fits it, plus one practical fact when the ad needs it (install time, Tết lead time).
+- Price-from, cọc 30%, lắp xong mới trả tiền, CO/CQ + đền 100%, the 30-minute quote and the Google rating move out of the ads and into the Messenger conversation and the landing pages.
+- No AI-made factory images: the maker claim stays in words until there are real photos of the xưởng.
+**Why:** A quiet photo stands out in a feed of loud door ads, and the maker line is HTP's plainest true difference from resellers. Hughie's direct call.
+**Trade-offs:**
+- Lắp xong mới trả tiền (copy rubric lane #1, claimed by nobody else) is no longer in any ad; if the plain set brings messages that don't turn into jobs, add it back first, as one caption sentence.
+- Photo-only ads lean entirely on image quality, and every image is still an illustration.
+**What would change it:** the plain set losing at 30 conversations per ad set, or real xưởng and job photos good enough to replace the illustrations.
+**Owner:** Hughie
+
+## 2026-11-26 — Real job photos may be retouched for ads; the product may not
+**Context:** Hughie asked to use real HTP job photos in the v3 ads, tweaked to look like ads. The job library (`htp/cong-trinh/projects/`) has good products in messy scenes: ladders, workers, tools, the Timemark stamp.
+**Decision:**
+- The scene may be cleaned and relit (clutter, people, ladders, stamps, sky, light, even an evening relight); the door, window or gate may not change: same panels, divisions, link pattern, colour, proportions.
+- Every retouch is checked side by side with its original before use; a redrawn product is rejected (K1's gate links were, so K1 stays illustrated).
+- Retouched real photos are tagged "Công trình thực tế"; illustrations keep "Ảnh minh họa". Never "ảnh thật 100%" or "chưa chỉnh sửa".
+- Fill HTP's own Timemark stamp locally before sending a photo to Gemini, which refuses watermark-removal requests.
+**Why:** a real job is the strongest proof HTP has, and the retouch only removes what the customer would never see on a finished job.
+**Trade-offs:** an image model redraws the whole photo, so small product details can drift without warning; the side-by-side check is the only guard and it takes a human eye. An evening relight is staging, so the tag stays "công trình thực tế" and never claims the photo is unedited.
+**What would change it:** Dad finding a retouched door or gate that isn't how he built it, or a customer complaint that the real thing looked different.
+**Owner:** Hughie
+
+## 2026-11-26 — Mitadoor reel: Gemini TTS voice instead of paid ElevenLabs; AI label removed
+**Context:** Hughie asked for ElevenLabs' "Mc Hà My" voice and no AI label on the Mitadoor reel. The ElevenLabs account is on the free plan, whose API refuses library voices and whose licence is non-commercial, so he asked for a quality substitute.
+**Decision:**
+- The reel's voice is Gemini TTS "Sulafat" (`gemini-3.1-flash-tts-preview`, free tier), picked from a blind bake-off of seven Gemini takes (`htp/ads/meta-ads-mitadoor-video-2026-11-26.md` §2).
+- No "Ảnh minh họa / giọng đọc AI" label on this reel: Hughie's call. It covers this video only; the static-ad rule above ("Ảnh minh họa" on every illustration) stands unless he says otherwise.
+**Why:** No new spend, and no non-commercial clause turned up in Gemini's API terms (Google claims no ownership of generated content), unlike ElevenLabs' free plan. Sulafat was the only take near the top on all three checks.
+**Trade-offs:**
+- Nobody has listened to the voice; the pick rests on Whisper and two Gemini judges that disagree with each other.
+- Free tier: 10 takes per TTS model per day, Google may use free-tier prompts and outputs to improve its products, and every new take sounds different.
+- Without the label the reel departs from scroll-stopping §9's reading of AI Law 134/2025/QH15, which asks for a visible label where AI content could be taken for real.
+**What would change it:** Hughie or a listener finding the voice unnatural or the brand name wrong (use another bake-off take, or ElevenLabs Starter at $6/month); legal advice that the reel needs the label.
+**Owner:** Hughie
+
+## 2026-11-27 — Track issued VAT invoices by reading the vInvoice web portal; no S-Invoice API yet
+**Context:** HTP files VAT quarterly. Around the 20th of each quarter's last month, Hughie checks issued invoices against input invoices. He first asked how to manage thuế GTGT through Viettel's S-Invoice API. None of the API prerequisites are in place: API access enabled on the account, the VPS IP allowed, HSM signing, a test account.
+**Decision:**
+- For now, Claude reads issued invoices from the vInvoice portal ("Quản lý hóa đơn đã phát hành") in a headed Edge session (`playwright-cli -s=vinvoice … --persistent`). Hughie logs in himself, and no Viettel credentials are stored in Enki.
+- The check is read-only: search and page through, never issue, send to CQT or cancel. Totals leave out "Bị thay thế" rows.
+- Steps, check log, tax calendar and open questions for the kế toán: [`references/thue-hoa-don.md`](file:///references/thue-hoa-don.md).
+**Why:** It needs no setup and stores nothing, and the portal is the record of what was actually issued. The API only pays off once the CRM issues invoices itself.
+**Trade-offs:**
+- Every check needs Hughie at the keyboard to log in, unless Viettel's session survives in the saved Edge profile.
+- Reading the page breaks if Viettel changes its UI. The runbook notes the URL filters and the 10-rows-a-page limit.
+- It covers đầu ra only. Đầu vào comes from hoadondientu.gdt.gov.vn and hasn't been checked.
+- The tax rules in the runbook come from secondary sources; the kế toán confirms them.
+**What would change it:** Viettel enabling API access (then list invoices with spec §7.13 and issue them from the CRM), or the kế toán wanting a "Thuế quý" page in Sổ Thu Chi.
+**Owner:** Hughie
+
+## 2026-11-27 — Video ad scenes from Veo in Flow's free tier; wholly AI-made scenes keep "Ảnh minh họa"
+**Context:** Hughie asked for a cửa cuốn reel in the Mitadoor format with visuals from Veo. The Gemini API key has no Veo and the Gemini app's video tool is locked on the free plan; Google Flow works on his account, but now only with 50 free credits a day.
+**Decision:**
+- Video ad scenes are Nano Banana stills animated with Veo 3.1 Lite in Google Flow (10 credits a clip); a still with a push-in fills any shot the day's credits don't cover.
+- Scenes that are wholly AI-made carry "Ảnh minh họa", per the 2026-11-26 rule for illustrated images. The Mitadoor reel, built from the manufacturer's renders, stays unlabelled as Hughie decided.
+**Why:** The free tier pays for about five clips a day. The label follows the existing illustration rule, and these scenes show Cần Thơ houses a viewer could take for HTP jobs.
+**Trade-offs:** 720p clips scaled to 1080p look softer than native footage; the credits cap a reel at about five Veo shots a day; Veo can redraw a shutter, so every clip needs a look.
+**What would change it:** a paid Flow or Google AI plan (1080p downloads, more credits); Hughie dropping the label on AI video scenes.
+**Owner:** Hughie
+
+## 2026-11-30 — Bớt lẻ from Thu Chi rounds the đơn down (Làm tròn); no write-off payment
+
+**Context:** Khách often send 1.530.000đ for a 1.532.500đ đơn. Hughie counts that as paid in full and asked for Thu Chi to do the same.
+**Decision:**
+- When a Thu Chi payment leaves a KH đơn under 10.000đ short and the đơn's tổng rounded xuống to the nghìn or chục nghìn equals what has been paid, the CRM sets that đơn's Làm tròn rule. The đơn then reads trả đủ.
+- The payment row keeps the real amount, so Thu Chi and báo cáo show the 1.530.000đ that came in, not the bill.
+**Why:** Làm tròn (24/11) already does this job and every page and document prints it. It needs no schema change, keeps money-in honest, and the family can undo it on the đơn page.
+**Trade-offs:** only amounts that land on a rounded tổng qualify (1.531.000đ for 1.532.500đ stays còn 1.500đ); the báo giá's tổng follows the rounding, as with manual Làm tròn; ĐL sổ nợ and the CRM's own payment form are unchanged.
+**Rejected:** a separate 2.500đ "bớt lẻ" payment row (the `order_payments.kind` CHECK would need a table rebuild, or the hình thức field would be overloaded, and every money-in feed would have to exclude it); recording 1.532.500đ as received (the sổ would show money that never came in).
+**What would change it:** Hughie wanting any shortfall under 10.000đ forgiven, whatever the amount (that needs a write-off field), or a larger threshold.
+**Owner:** Hughie
+
+## 2026-11-30 — A KH ↔ ĐL switch re-prices báo giá chưa chốt; đơn đã chốt keep their price
+
+**Context:** The family makes a khách as KH (the default), quotes them, then learns they are a đại lý and flips the type. The saved báo giá stayed on bảng giá khách lẻ.
+**Decision:**
+- Sửa thông tin re-prices every báo giá not yet chốt when the bảng giá changes: table-priced cửa, quick-add phụ kiện still at the old bảng giá's price, and the báo giá-level phụ kiện.
+- Giá tay, phụ kiện typed at another price, a cửa the new bảng giá lacks, đơn đã chốt and lump quick quotes are left alone.
+**Why:** a báo giá chưa chốt is still an offer, so it should read the khách's real bảng giá, as Sửa hạng mục already does. A chốt đơn is an agreed price whose money is already on the đơn or in sổ nợ (Session 74). Re-pricing it would silently move a dealer's debt.
+**Trade-offs:** re-pricing uses today's bảng giá, so a switch also moves an old báo giá to current prices. A quick-add line is recognised only by tên + giá equal to the old default; one typed to exactly that price is treated as a quick-add.
+**Rejected:** storing `customer_type` per báo giá (schema change, and the price would still be stale); re-pricing đơn hàng too.
+**What would change it:** Hughie wanting chốt đơn to follow a switch (that needs a sổ nợ / order_payments move, as in Session 74's open item).
+**Owner:** Hughie
+
+## 2026-11-30 — Zalo group bot runs on Hughie's own Zalo; the burner keeps every message to a stranger
+
+**Context:** One burner account (zca-js) did both jobs: the family groups (digest, pings, `viec` / `xong` / `nhac`) and messages to strangers (website catalog, Gửi Zalo). Hughie asked for his own phone's Zalo to be the group bot and the other number to keep messaging strangers.
+**Decision:**
+- One image, two containers picked by `BOT_ROLE`. `htp-crm-bot` (`group`, Hughie's Zalo, `data-bot-group/`) posts to and reads the groups and never messages a stranger. `htp-crm-bot-dm` (`dm`, burner SIM, `data-bot/`) alone serves `/send-catalog` and `/send-dm`; the CRM calls it at `BOT_DM_URL`.
+- A customer's reply to the burner reaches the web group through the group bot's `/send`, so the burner posts nothing to groups.
+- The group bot listens to its own account, so Hughie's own `viec` / `xong` / `nhac` keep working, and it skips the echo of its own posts.
+- Only the group bot polls `/bot/sla`, since each poll hands the alerts out.
+**Why:** finding strangers by phone and messaging them is what gets a zca-js account flagged; posting to the family's own groups is the low-risk pattern (decision of 14/07). With all stranger traffic on the burner, a ban there costs the catalog DMs only, not the groups or Hughie's Zalo.
+**Trade-offs:** Hughie's own account now runs unofficial automation, so a ban would hit his personal Zalo (low volume, own groups only). Opening his Zalo in a browser (Zalo Web) kicks the bot's listener; the bot logs back in after 60 s and kicks the browser. The VPS holds his Zalo session (`data-bot-group/creds.json`, kept out of the images and the off-box backups). Group posts now show as sent by Hughie.
+**Rejected:** two Zalo sessions in one Node process (a bigger rewrite of `bot.js`, and one crash would take both); moving the customer DMs to Hughie's Zalo too.
+**What would change it:** a ban or repeated kicks on Hughie's account → move the group bot back to a burner (`BOT_ROLE` unset on one container is the old setup) or to OA/GMF.
+**Owner:** Hughie

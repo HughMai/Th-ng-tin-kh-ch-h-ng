@@ -1,5 +1,5 @@
 {
- "stamped_at": "2026-11-23T09:46:18",
+ "stamped_at": "2026-11-30T08:51:26",
  "parts": {
   "htp/": [
    "3x-plan-2026-11-13.md",
@@ -42,6 +42,7 @@
    "ho-so-thanh-toan/",
    "map-listings-pack.md",
    "market-visibility-2026-11-05.md",
+   "old-site/",
    "onpage-vs-competitors.md",
    "operations-discovery-vi.md",
    "operations-discovery.md",
@@ -54,6 +55,7 @@
    "research/",
    "review-qr/",
    "search-domination-plan.md",
+   "seo-audit-hungthanhphatdoor-2026-11-24.md",
    "seomator-audit-2026-08-09.md",
    "serp-measurement-2026-08-09.md",
    "social-pack.md",
@@ -68,6 +70,7 @@
    "100-leads-plan-2026-11-13.md",
    "README.md",
    "SETUP-RUNBOOK.md",
+   "ads-review-2026-11-25.md",
    "agent/",
    "conversion-plan-2026-11-11.md",
    "creatives/",
@@ -76,6 +79,7 @@
    "google-ads-rsa.csv",
    "landing-pages.md",
    "launch/",
+   "lp-cro-2026-11-26.md",
    "lp-hormozi-rebuild-2026-11-13.md",
    "lp-offer-2026-11-14.md",
    "lp-photo-places-2026-11-13.md",
@@ -84,8 +88,16 @@
    "lp-swipe-file-2026-11-13.md",
    "lp-why-us-2026-11-14.md",
    "market-research-2026-11-10.md",
+   "meta-ads-cua-cuon-video-2026-11-27.md",
+   "meta-ads-cua-keo-video-2026-11-27.md",
+   "meta-ads-hunonic-2026-11-26.md",
+   "meta-ads-mitadoor-video-2026-11-26.md",
+   "meta-ads-nhom-kinh-cua-keo-2026-11-26.md",
+   "meta-ads-nhom-kinh-cua-keo-v2-2026-11-26.md",
+   "meta-ads-nhom-kinh-cua-keo-v3-2026-11-26.md",
    "meta-static-ads-2026-11-14.md",
    "price-gate-2026-11-13.md",
+   "scroll-stopping-ads-2026-11-26.md",
    "sitelink-landing-plan-2026-11-12.md",
    "video-review-2026-11-13.md"
   ],
@@ -107,6 +119,7 @@
    "hinh/"
   ],
   "htp/brand/": [
+   "dong-phuc/",
    "hero-concepts/",
    "logo-htp-door.png"
   ],
@@ -115,6 +128,12 @@
    "anh-ai/",
    "anh-mau/",
    "anh/",
+   "catalog-htp-cua-cuon.html",
+   "catalog-htp-cua-cuon.pdf",
+   "catalog-htp-cua-keo.html",
+   "catalog-htp-cua-keo.pdf",
+   "catalog-htp-nhom-kinh.html",
+   "catalog-htp-nhom-kinh.pdf",
    "catalog-htp.html",
    "catalog-htp.pdf",
    "export_web.py",
@@ -162,6 +181,9 @@
    "make_ho_so.py",
    "mau/"
   ],
+  "htp/old-site/": [
+   "hungthanhphatdoor-2026-11-24/"
+  ],
   "htp/page-qr/": [
    "fb-page-print.png",
    "fb-page-web.png",
@@ -207,6 +229,7 @@
    "hopdong.py",
    "import_so_cu.py",
    "mau-nhap-so-cu.csv",
+   "messenger.py",
    "pricing.py",
    "requirements.txt",
    "scripts/",
@@ -215,7 +238,6 @@
    "store.py",
    "templates_vi.py",
    "views.py",
-   "worker_lead_sla.py",
    "zalo-bot/",
    "zalo_client.py"
   ],
@@ -226,13 +248,14 @@
    "package.json"
   ],
   "crm env vars": [
+   "BOT_DM_URL",
+   "BOT_ROLE",
    "BOT_TOKEN",
    "BOT_URL",
    "CATALOG_DAILY_MAX",
    "CATALOG_HOTLINE",
    "CATALOG_PATH",
    "CATALOG_RETRY_S",
-   "CATALOG_ZALO",
    "COMPANY_ADDRESS",
    "COMPANY_BANK_ACCOUNT",
    "COMPANY_BANK_BIN",
@@ -260,11 +283,16 @@
    "DIGEST_HOUR",
    "DIGEST_MINUTE",
    "FAMILY_PASSWORD",
+   "FB_APP_SECRET",
+   "FB_PAGE_TOKEN",
+   "FB_VERIFY_TOKEN",
    "GROUP_THREAD_ID",
-   "INTERNAL_SLA_TOKEN",
+   "LEAD_OWNER_NAME",
    "PORT",
    "PUBLIC_HOSTNAME",
    "SESSION_SECRET",
+   "TELEGRAM_BOT_TOKEN",
+   "TELEGRAM_CHAT_ID",
    "THUCHI_TOKEN",
    "WEB_GROUP_THREAD_ID",
    "WEB_LEAD_TOKEN",
@@ -273,7 +301,6 @@
    "ZALO_WEBHOOK_TOKEN"
   ],
   "crm /api endpoints": [
-   "/api/internal/sla/tick",
    "/api/khach/tim",
    "/api/leads/media/{event_id}",
    "/api/leads/{customer_id}/ack",
@@ -294,7 +321,8 @@
   ],
   "crm containers": [
    "htp-crm-app",
-   "htp-crm-bot"
+   "htp-crm-bot",
+   "htp-crm-bot-dm"
   ],
   "thuchi files": [
    ".dockerignore",
@@ -371,10 +399,12 @@
    "lib/bang-gia-data.ts",
    "lib/bang-gia-specs.ts",
    "lib/cong-trinh-data.ts",
+   "lib/cua-cuon-keo-gallery.ts",
    "lib/env.ts",
    "lib/gbp-content.ts",
    "lib/lp-data.ts",
    "lib/news-sources.ts",
+   "lib/nhom-kinh-gallery.ts",
    "lib/product-gallery.ts",
    "lib/reviews.ts",
    "lib/site-data.ts",

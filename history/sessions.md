@@ -1030,3 +1030,605 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 - **Deployed 2026-11-23:** `app.py`, `views.py` (PDF change patched onto the live copies only. Local has undeployed Session 44 lead-copilot code, including unguarded `/api/leads/*` routes, which was not shipped), `doc_draw.py`, `Dockerfile`, `requirements.txt`. Rollback: `/opt/htp-crm/*.bak-202611230331`.
 - **Left / open:** code committed in `6ca889a` (its title says "not deployed", but it is live). Hughie tested the share-sheet follow-up on iPhone and said "good". Hóa đơn and biên nhận of the same đơn get the same file name (as asked), so iOS adds "-1" to the second one. Desktop no longer has a direct Print button (print from the PDF). The image got bigger by about 40 MB (pango).
 - **Follow-up (same day, live):** Hughie: no Share button on iPhone after tapping Tải. `static/app.js`: links with `data-share-pdf` (the three Tải PDF buttons in `views.py`) are handled on touch devices that can share files. The page fetches the PDF on load (button shows "Đang tạo PDF…"), then the tap calls `navigator.share({files:[File]})` with the filename from Content-Disposition, which opens the iOS share sheet (Lưu vào Tệp, Zalo…). If the fetch fails, the tap falls back to the plain download; on desktop the link downloads as before. Deployed `views.py` (patched onto live) and `static/app.js`; health 200, the live page carries `data-share-pdf` and the new app.js hash. Not tested on a physical iPhone. Each phone view of a hóa đơn / biên nhận now renders a PDF on the server, ~1–2 s of CPU.
+
+## Session 57: 2026-11-23 | Zalo bot sends a catalog per product line (cửa cuốn / cửa kéo / nhôm kính) by the page asked from (live)
+
+- **Tags:** `#htp-crm` `#catalog` `#zalo-bot` `feature` `bugfix` `deploy`
+- **Trigger:** Hughie: three separate catalogs (cửa cuốn, cửa kéo, nhôm kính), each sent according to the sitelink the request came from; keep the main one with everything for design changes.
+- **Change:** `htp/catalog/generate.py`: one generator, 4 outputs (`CATALOGS`). `catalog-htp.pdf` (master, 4 pages, unchanged layout), `catalog-htp-cua-cuon.pdf` (cover + pages 1–3), `catalog-htp-cua-keo.pdf` and `catalog-htp-nhom-kinh.pdf` (cover + that section, 1 page; cửa kéo solo stacks big photos over the table via `.solo`). `cover(sub)`, `keo_section()`, `nhom_section()`, `foot(n, total)` shared, so a design edit reaches all 4. JPGs `trang/catalog-htp-<line>-trang-N.jpg`. CRM `app.py`: `CATALOG_LINES` + `catalog_line(sourcePage)` (website sends `lp_<slug>` on ad/sitelink pages, page labels elsewhere; exactly one line matched → that line, none/several → full); `_deliver_catalog` / `_bot_send_catalog` carry `line`; touch + family ping say which catalog went out. `zalo-bot/bot.js` `/send-catalog`: whitelisted `line` → `catalog-htp-<line>.pdf` beside `CATALOG_PATH`, falls back to the full catalog if the file is missing. **Bugfix (local only):** Session 44's lead-copilot WIP had moved the `catalog` trigger after `api_internal_sla_tick`'s `return` (dead code), so the next scp of local `app.py` would have silently stopped all catalog sends; restored into `lead_api_submit`. `tests_smoke_catalog.py`: records the line, §8 routes 23 source pages (all 14 LP slugs, sticky-bar variant, organic labels, mixed → full). `htp/catalog/README.md`.
+- **Verification:** `tests_smoke_catalog.py` passes (failed before the fix). `tests_smoke_attribution.py` passes; `tests_smoke_webleads.py` fails identically with this change stashed (Session 44 added `customer_id` to the `/api/yeu-cau` response). All 4 PDFs render without overflow; master pages 2–4 JPGs byte-identical to before. Live: DB backed up, patched files' catalog code identical to local, both containers rebuilt and up, bot `loggedIn=true`, health 200, bot sees the 4 PDFs. No real Zalo send was triggered (would message a stranger and use the daily cap).
+- **Deployed 2026-11-23:** 4 PDFs → `/opt/htp-crm/data-bot/`; `app.py` and `zalo-bot/bot.js` = live copies + this change only (local Session 44 WIP not shipped). Rollback: `/opt/htp-crm/app.py.pre-catalog-lines`, `/opt/htp-crm/zalo-bot/bot.js.pre-catalog-lines`.
+- **Left / open:** not committed. Price/model changes: rerun `generate.py`, then `scp catalog-htp*.pdf hermes:/opt/htp-crm/data-bot/`. The 24h per-phone dedupe still applies across lines (asking on cửa cuốn then cửa kéo the same day gets only the first). The greeting text is the same for all lines. Local `app.py` still holds the Session 44 WIP.
+
+## Session 58: 2026-11-23 | Hunonic smart-switch dealer offer + Keyword Planner (Cần Thơ, 5 miền Tây provinces) + ads keyword advice (read-only)
+
+- **Tags:** `#htp` `#google-ads` `#research` `read-only`
+- **Trigger:** Hughie: research Cần Thơ / miền Tây demand for Hunonic's "Công Tắc Cửa Cuốn Wifi Datic Smart Door" (Hunonic asked HTP to be a đại lý at 20–30% chiết khấu); then "check keyword planner volume" and "read telegram google ads advise for updating keywords on current ads".
+- **Found (Hunonic):** hunonic.com sells direct: Datic Smart Door ₫625k (crossed-out ₫718,750 = ×1.15), HNDoor-C ₫495k, free ship, COD; Hacom ₫450k; Tuya generic ₫313k. Datic warranty 6 months (Hunonic FAQ). Every miền Tây pin on hunonic.com/npp-hunonic is a placeholder (the "Cần Thơ" pin sits in Đắk Lắk); the only real southern dealer is Halinco, Tân Phú. CRM (12/11 snapshot): 0 smart switches in 109 orders; 18 motorized cửa cuốn in 116 days (~4/month), 3 with a bình. Advice given: no đại lý contract; 2–3 units on HTP's terms, showroom test with Tin Bình An, decide 18/12.
+- **Keyword Planner (`playwright-cli -s=ads`, Nov 2025–Oct 2026, all languages; avg monthly searches, Cần Thơ / Werich's 5 provinces / Vietnam):** công tắc cửa cuốn wifi 10/30/260 · công tắc cửa cuốn thông minh 10/20/390 · điều khiển cửa cuốn bằng điện thoại 10/20/390 · cửa cuốn thông minh 10/10/320 · hunonic 50/210/4,400 · cửa cuốn cần thơ 110/140/260 · remote cửa cuốn 20/70/1,300 · motor cửa cuốn 10/50/1,000 · bình lưu điện cửa cuốn 10/20/480 · **cửa kéo đài loan 70/390/2,400 (top bid ₫1.0–4.6k in the 5 provinces; not a keyword)** · giá cửa kéo đài loan 20/90/390 · cửa xếp lá nhôm 10/90/1,600 · cửa kéo nhôm 10/50/480 · cửa cuốn giá rẻ 10/30/720 · cửa cuốn austdoor 70/320/6,600 · cửa nhôm xingfa 210/1,300/14,800 · giá cửa nhôm xingfa 40/210/2,900. Google shows exact numbers for this account; "10" is its floor. KP saved the 34 terms as a draft plan (doesn't serve).
+- **Ads state (read 23/11, last 7 days):** Werich Cua cuon eligible (69 clicks, ₫647k, 6 conv), Cua keo eligible (50, ₫247k, 2), **Nhom kinh paused** (39, ₫186k, 0), Sua chua paused; SUA-CT Sua chua 8 impr. Werich "Limited: Missing enough relevant keywords; Limited by budget". Best keyword [cửa cuốn cần thơ]: 3 clicks, 2 conv. QS: "cửa cuốn khe thoáng" 1, "lắp đặt cửa cuốn" 2, [cửa cuốn công nghệ đức] 3.
+- **Telegram advice read:** rules report from the script log (22/11 run; today's run was hidden by the history page's date filter) and Claude's read for 22/11 rebuilt offline from `/opt/ads-review/done/2026-11-22-…3f7dfc.json` + `cache.json` with the repo `review.py` (MD5 = VPS). Open: 32 promote, 13 unsure, 10 block. ⭐ words "xingfa" (11 terms) and "2 cánh" point at the paused Nhom kinh. `review.log`: Claude's read failed 19–20/11 ("org's monthly spend limit"), back 21/11.
+- **Incident:** a text-selector click on "Apply" opened Google's "raise Werich budget to ₫430k" recommendation. Left without applying; budgets verified unchanged (Werich ₫150k/day, SUA-CT ₫50k/day). Use snapshot refs, not `text=Apply`, on Ads pages.
+- **Left / open:** nothing changed in the account. Recommended (waiting on Hughie): add [cửa kéo đài loan], "giá cửa kéo đài loan", [cửa kéo nhôm], "cửa kéo không lá" to Cua keo; [cửa cuốn giá rẻ], [cua cuon] to Cua cuon; keyword Final URL for "cửa cuốn khe thoáng" → `/lp/cua-cuon-nhom-khe-thoang-can-tho`; the bot's 10 exact negatives; brand phrase negatives only if HTP doesn't install them (not bare "austdoor"/"titadoor": HTP sells their bình lưu điện); keyword-level bid on [cửa cuốn cần thơ]. Xingfa waits for the page/ad fix and its own campaign. No smart-switch keywords until the showroom test passes.
+
+## Session 59: 2026-11-24 | CRM: việc on Hôm nay — book (tên, SĐT, địa chỉ, ngày giờ), sửa, Tính tiền on its own đơn (live)
+
+- **Tags:** `#htp-crm` `feature` `deploy` `schema`
+- **Trigger:** Hughie: add a việc on Hôm nay (tên, SĐT, địa chỉ; sửa cửa, kiểm tra remote, motor; giờ hẹn). Then: a booked việc must stay editable (thông tin khách, địa chỉ…) and take a giá for what the visit sells (remote bán lẻ, motor, phụ kiện, maybe later); push to live and log.
+- **Change:** `store.py`: `reminders` gets `due_time` ('HH:MM'; set = a việc), `dia_chi` (NULL = the khách's address) and `order_id` via `_migrate_reminders_columns`; `create_reminder(..., due_time=, dia_chi=)`; `reminders_due` skips timed rows; `_VIEC_SELECT` with `viec_open()` (every open việc by ngày, giờ, with its đơn total) and `get_viec()`; `update_viec()` (a linked đơn's ngày lắp and dia_chi move with it); `viec_order()` makes the việc's đơn once (khác, `dang_lap`, the việc's ngày and dia_chi) and keeps one đơn on a double tap; `delete_order` unlinks it. `app.py` (all family-session): `POST /viec` (add), `GET`/`POST /viec/{id}` (sửa), `POST /viec/{id}/tinh-tien` (→ `/don-hang/{id}`); `_viec_when()` accepts only canonical YYYY-MM-DD and HH:MM (else 400); khách via `_customer_for_intake`. `views.py`: collapsed "+ Thêm việc" card under the stat row (tên, SĐT, địa chỉ, việc with datalist Sửa cửa / Kiểm tra remote / Sửa motor, ngày, giờ); column "Việc đã hẹn" right after Lắp hôm nay (chips Quá hẹn / Hôm nay / Ngày mai / thứ dd/mm · giờ; "Đơn #N · tổng" once priced; Zalo, Gọi, Sửa · Tính tiền, Chỉ đường, Xong); `viec_detail_page` (khách card with Sửa thông tin khách → `/khach/{id}/sua?next=/viec/{id}`; Tiền card with Tính tiền, or the đơn's tổng / đã thu / còn, its lines and Mở đơn; edit form with no min date so an overdue việc stays editable; Xong việc); the đơn page opens "Sửa hạng mục / thêm dòng" while the đơn has no lines; the khách page's nhắc line shows the giờ. Today's and overdue việc count in "Việc cần làm hôm nay". `tests_smoke_viec.py`, 17 sections (add, matching, sort, chips, refusals, Xong, sửa, sửa khách round trip, Tính tiền once and off the xưởng lists, lines + thanh toán reaching `thu_between`, đơn follows edits, Xóa đơn unlinks, forced double-tap race, old-schema upgrade). README Hôm nay table; decision logged.
+- **Verification:** local suite 43/44 (`tests_smoke_webleads.py` fails identically on a clean HEAD worktree: Session 44). Edge 390×844 and 1280 on a throwaway DB: add, sort, an empty giờ blocked, a save at 10:15 lands in order, Xong via AJAX, the việc page, Tính tiền opens the đơn with the editor open, a "Remote bán lẻ" line shows as "Đơn #2 · 350.000đ" on the card. Deploy set (live `app.py` / `store.py` / `views.py` + only this diff via `patch`: offsets only, no fuzz, no Session 44 code, LF): 43/44, only `tests_smoke_leads_copilot.py` (not live); `tests_smoke_webleads.py` passes there. Live: health 200; `GET /viec/1`, `POST /viec`, `POST /viec/1/tinh-tien` without a session → 303 /login; app log clean; bot `loggedIn=true`. Read-only check in the container: `reminders` has the 3 columns, 14 reminders and 125 đơn intact, Hôm nay renders on real data with the form, a real đơn page renders with the editor closed. No test việc created on live.
+- **Deployed 2026-11-24:** `app.py`, `store.py`, `views.py` (live copies + this diff, LF; sha256 matched on the server). `/opt/backup-local.sh` ran first (both DBs sent to Telegram). Rollback: `/root/htp-crm-predeploy/20261124-viec/` (old files + `htp-crm-before-viec.db.gz`; the 3 columns can stay, old code ignores them).
+- **Left / open:** not committed. Việc aren't sent to the Zalo group or the morning digest. A việc can't be deleted, only Xong'd ("Nhắc xong" in the care log); after Xong its page is reachable only by link, and its đơn stays on the khách page. A việc's đơn is a normal đã-giao KH đơn, so Xin đánh giá, Bảo trì 6 tháng and the 24-tháng bảo hành nudge apply to it. Not tried on a physical iPhone.
+
+## Session 60: 2026-11-24 | CRM: cửa kéo trong khóa → số cánh, sổ xưởng A4 (sổ cửa / lá / ray máng / U) (live)
+
+- **Tags:** `#htp-crm` `feature` `schema` `deploy`
+- **Trigger:** Hughie: a bộ cửa kéo is 1 or 2 cánh and is copied into four xưởng books (sổ cửa, sổ lá, sổ ray máng, sổ U). Trong khóa phải/trái ticked = 1 cánh, none = 2 cánh. Formulas given with the books' photos; everything printed on one A4 to cut out and paste.
+- **Change:** `pricing.py`: cửa kéo gets a third DOOR_CONFIG field `khoa` ("Trong khóa (trống = 2 cánh)": phải / trái), not priced, so the wizard and the Thêm/Sửa cửa forms (báo giá and đơn hàng) render it with no new UI code; `so_xuong_keo(ngang, cao, khoa)`: lá = ngang(tấc)×2 − 4×cánh at cao−100, U = ngang(tấc)×2 − 2×cánh at cao−50, ray = (ngang×2.5 + 600 | 1400 for 2 cánh) ÷ cánh, second ray number = ngang ÷ cánh − 0.1×(ray − 500). `store.py`: `khoa` column on `quote_items` and `order_items` (and in the quote_items CHECK rebuild); `_khoa()` keeps only phải/trái on a cửa kéo; add/update/snapshot carry it; on migration `_backfill_khoa` lifts "Trong khóa phải" / "tk;phải" / "trong khoá trái" out of ghi chú (ghi chú left as typed). `app.py`: wizard JSON + the 4 door routes take `khoa`; `GET /don-hang/{id}/so-xuong` via `_doc_response` (so `?pdf=1` works). `views.py`: `_door_desc` appends "trong khóa phải" (shows on đơn, báo giá, hóa đơn, Zalo); `so_xuong_page` (2×2 dashed boxes, customer name + đơn # + ngày on each strip, 1.4ly U prefixed "Sơn", không lá → "0 lá" and off sổ lá, ×N bộ with totals); "In sổ xưởng cửa kéo" button on a đơn with cửa kéo. `static/app.css` `.sx-*`. `tests_smoke_so_xuong.py` (7 sections).
+- **Verification:** formulas reproduce the books: Hiệu Côn Đảo 1500×2290 TK phải → 26 lá @2190, 28 U @2240, 4350 + 1115; Vũ Cái Răng 1600 → 30 U @2100, 4600 + 1190; Pháo 1100 → 20 U @1860, 3350 + 815; A. Khánh #145 6000×2400 (2 cánh) → 112 lá @2300, 116 U; Anh Phúc 4400 (2 cánh) → 6200. Suite 44/45 (`tests_smoke_webleads.py` pre-existing, Session 44). Edge: A4 PDF one page 2×2, 390px stacks; wizard renders the select and posts `khoa`.
+- **Deployed 2026-11-24 (07:24 UTC):** `app.py`, `store.py`, `views.py` = live copies + only this diff (hunks picked by marker from a live-vs-local diff; reviewed line by line; no Session 44 lead-copilot code; LF); `pricing.py`, `static/app.css` whole (their only difference was this change). Deploy set ran 44/45 locally (only `tests_smoke_leads_copilot.py`, not live). sha256 matched on the server. `/opt/backup-local.sh` ran first; DB snapshot `/opt/htp-crm/data/htp-before-soxuong.db`; rollback files `/root/htp-crm-predeploy/20261124-soxuong/`. Live: health 200, `/don-hang/141/so-xuong` without a session → 303 /login; migration added `khoa` to both tables and the backfill set it on 24 real cửa kéo lines (all from "tk;phải" / "tk .trái" / "Trong khóa phải" notes); read-only render of #141 (Hiệu Côn Đảo) and #145 (A. Khánh) on live data gives the book numbers; WeasyPrint `?pdf=1` path rendered in the container: 1 page, 210×297 mm.
+- **Left / open:** not committed. Hughie's 1185 for Hiệu Côn Đảo's second ray number: the formula (and Vũ / Pháo's book entries) give 1115. A ngang off a 5 cm step rounds lá/U up (3920 → 71 lá), unconfirmed with the thợ. "Sơn" only for exactly 1.4ly (1.6ly not covered). Pháo (#144) has no khóa in the CRM but the sổ says TK trái: tick it before printing. Old sổ entries for 2 cánh (A Sáu 4450, Ô Môn 5200) match neither +1.2 nor +1.4; Hughie chose +1.4.
+
+## Session 61: 2026-11-24 | Website: Mitadoor keyword page + cửa nhôm kính design grid + /san-pham glass lines from the old site (live)
+
+- **Tags:** `#website` `#google-ads` `#landing-page` `feature` `deploy`
+- **Trigger:** Hughie, after the Werich analysis report: "make a landing page for cửa cuốn mitadoor and add it to cửa cuốn" and "use Gemini subscription to help me brainstorm and make high-conversion pages for nhôm kính" (with a pasted gallery blueprint). Then: rebuild the cửa nhôm kính gallery on the main page from his old hungthanhphatdoor.com pages (the domain expires today). Then, after he opened it on localhost: "get design into a grid like this [the old Cửa nhôm kính category page], not photo dumps of công trình thực tế".
+- **Change:** all in worktree `Website-HTP-mitadoor` (branch `feat/lp-mitadoor-nhom-kinh`, off origin/main, so the main worktree's uncommitted WIP stayed out). `0c0b924`: `/lp/cua-cuon-mitadoor-can-tho` (`lib/lp-data.ts`: `MITA` = Mitadoor + Kovidoor nan from `NAN_DUC`, "từ" price computed from them, shared `FAQ_NAN_DAY`; row in `e2e/ads-landing.spec.ts`). Google Ads: keyword `"cửa cuốn mitadoor"` (phrase, the ad group's ₫10,000) in Werich › Cua cuon, Final URL `/lp/cua-cuon-mitadoor-can-tho?utm_campaign=cua-cuon-moi`; the Final URL persisted after a reload and no negative blocks "mitadoor". `02440c0`: a first gallery under the hero of `/cua-nhom-kinh-can-tho` (39 photos, filters, codes, badges); `LeadForm` gets an optional `message` (the CRM's need); `ProductGallery` gets a scrollable lightbox with the one-field Zalo form. `190d038`: the design grid. `lib/nhom-kinh-gallery.ts` is now the 13 designs of the old Cửa nhôm kính page (Slim `x13.jpg` + 12 Xingfa `x01`–`x12`, that page's order and names); `ProductGallery` `cards` (square photo, name in capitals, "Hỏi giá qua Zalo"; 4 across, 2 on a phone) + `ask`; filters, codes, badges, places, chips and `lc01`–`lc12` removed; `e2e/nhom-kinh-gallery.spec.ts` rewritten. The old site is archived in `htp/old-site/hungthanhphatdoor-2026-11-24/` (61 originals, the lists, screenshots, Hughie's reference). `2886cb0` (Hughie: "update /san-pham with [the six old glass pages], keep mục sản phẩm clean, no need added words"): `SAN_PHAM_KINH` in `lib/nhom-kinh-gallery.ts` = Cửa nhôm kính (13), Tủ nhôm cánh kính (17), Lan can – cầu thang kính (12), Vách kính cường lực (6), Cửa kính cường lực (6), Phòng tắm kính (7); `/san-pham` shows cửa cuốn, cửa kéo, motor as before, then these six as name + cards (price and page link only where the line has them), each block anchored by its id (`/san-pham#phong-tam-kinh`); names lose the old SEO add-ons and "hiện đại" / "cao cấp"; lead `sourcePage` "Trang sản phẩm · <line>"; 36 new photos (`tu`, `vk`, `ck`, `pt`) and `lc01`–`lc12` back in `public/thu-vien-nhom-kinh/`; two tests added to `e2e/san-pham.spec.ts`.
+- **Verification:** typecheck clean; e2e 180 passed (full suite, 4.3 min) for `190d038`, 182 for `2886cb0`. Gallery tests: two to a row on a 360 phone, four to a row at 1280, the lightbox's field and button fit 360×740, arrow keys skip the phone field, the lead's `need` = "Hỏi giá mẫu: <name> · ảnh <path>", `sourcePage` "Cửa nhôm kính · thư viện mẫu", `catalog` true. Screenshots at 1280 and 360 compared with his reference. Gemini web (Neon, high thinking) was tried three times for the brainstorm and the critique and returned only its thinking header, so the structure comes from his blueprint and the old pages.
+- **Left / open:** Google Ads showed "Balance exhausted": nothing serves until it is topped up. hungthanhphatdoor.com expires today (the 7/11 plan was to let it lapse); it still ranks #1 for the brand search, so I recommended renewing it and 301-redirecting `/cua-nhom-xingfa` → `/cua-nhom-kinh-can-tho` and `/lan-can-cau-thang-kinh` → `/lan-can-nhom-kinh-can-tho`. Not done. The Mitadoor keyword shows the general Cua cuon RSA (a dedicated ad group + RSA would lift CTR) and its volume wasn't checked in Keyword Planner. Thirteen cards leave one alone in the last row. Slim, the first card, is a real job photo with a Timemark stamp. `/lan-can-nhom-kinh-can-tho` was not touched. Enki changes not committed.
+
+## Session 61: 2026-11-24 | CRM: làm tròn tổng tiền (lên / xuống) + thành tiền 1 bộ sửa tay (live)
+
+- **Tags:** `#htp-crm` `feature` `schema` `money` `deploy`
+- **Trigger:** Hughie: push Session 60 live; then "round up or down in tổng tiền" and "change tổng tiền cửa mỗi mục" — nhôm kính too small to be worth its m² price is charged as at least 1 m². Asked: automatic 1 m² minimum or a hand-typed box? Hughie: hand-typed box only.
+- **Change:** `pricing.py`: `LAM_TRON_BUOC` (nghìn / chục nghìn / trăm nghìn / triệu), `lam_tron_hop_le()`, `tong_tien(cong, apply_vat, lam_tron) → (VAT, làm tròn, tổng)` — rounds after VAT; `MANUAL_TOTAL = 2` (third value of `is_manual_price`). `store.py`: `quotes.lam_tron` / `orders.lam_tron` ('xuong:100000' style, NULL = none); `create_order(lam_tron=)` on the INSERT, `create_order_from_quote` carries it; `recompute_order_value` goes through `tong_tien`; `set_quote_lam_tron`, `set_order_lam_tron` (mirrors `set_order_vat`: re-derives value_vnd, syncs the báo giá, posts the ĐL sổ nợ difference "Làm tròn đơn hàng #N"); item add/update store `int(is_manual_price)` so 2 survives. `app.py`: `POST /bao-gia/{id}/lam-tron` (rejected once chốt), `POST /don-hang/{id}/lam-tron`; `_price_quote_item(thanh_tien_tay=)`: a typed thành tiền 1 bộ wins wherever the đơn giá tay box shows (Giá đặc biệt ticked, or no bảng giá) → line = it × SL, `MANUAL_TOTAL`; same in the wizard intake; the 4 door routes take `thanh_tien_tay`; biên nhận and hợp đồng get `lam_tron`. `views.py`: `_lam_tron_form` (one select, every option labelled with the tổng it gives, xuống then lên nearest first, equal numbers keep the coarser bước, the saved rule always listed); báo giá card under Thuế + "Làm tròn" summary row; đơn hàng "Làm tròn tổng tiền" panel under Sửa thuế (VAT); hóa đơn, multi-đơn hóa đơn, biên nhận print a "Làm tròn:" row; báo giá "Còn lại" now = the shown tổng (with VAT and làm tròn) − cọc (it was pre-VAT); "Hoặc thành tiền 1 bộ (sửa tay)" box under Đơn giá tay in the door form and each wizard unit, live preview "(thành tiền sửa tay)", edit reloads the per-bộ amount; báo giá card says "(thành tiền tay)". `baogia.py`: "LÀM TRÒN" row before TỔNG CỘNG. `hopdong.py`: "Làm tròn" footer before T/Cộng. `tests_smoke_lam_tron.py` (8 sections). Also fixed a lost space I'd introduced in `lost_note =(f'…` before it shipped.
+- **Verification:** suite 45/46 locally (`tests_smoke_webleads.py` pre-existing); the deploy set 45/46 (only `tests_smoke_leads_copilot.py`, not live). Edge 390×844 on a throwaway DB: báo giá 11.604.000 → Làm tròn −4.000 → 11.600.000đ and Còn lại follows; Sửa form preview "2.100.000đ (thành tiền sửa tay)"; đơn hàng panel (9.952.250 → Lên 10.000.000đ); wizard unit 1.008.000đ (bảng giá) → 2.100.000đ and the JSON carries `thanh_tien_tay`. Deploy merge caught two things: the unshipped lead-copilot block contains "Làm tròn số chẵn" (excluded by a WIP pattern; 0 copilot markers in the ship set) and the `(order_id, order_id, order_id)` param line (included).
+- **Deployed 2026-11-24 (07:45 UTC):** `app.py`, `store.py`, `views.py`, `pricing.py`, `baogia.py`, `hopdong.py` = live copies + only this diff, LF, sha256 matched. `/opt/backup-local.sh` first; DB snapshot `/opt/htp-crm/data/htp-before-lamtron.db`; rollback files `/root/htp-crm-predeploy/20261124-lamtron/` (the new columns can stay; old code ignores them). Live: health 200; both new routes without a session → 303 /login; `lam_tron` on quotes and orders; money unchanged across the deploy (127 đơn / 2.085.320.138đ, 128 báo giá / 1.945.238.567đ, ĐL ledger 52 / 27.630.660đ, payments 97 / 1.429.532.143đ before = after); read-only render of báo giá #152 and đơn #146 shows the control; bot `loggedIn=true`; no app errors. No làm tròn or thành tiền tay was set on live data.
+- **Left / open:** not committed. Thành tiền tay is per bộ (× số lượng). Documents still print Đơn giá as thành tiền ÷ m², so a 0,48 m² window at 2.100.000đ shows 4.375.000đ/m² next to 0,48 m². Editing a ĐL đơn's lines after chốt still doesn't touch the sổ nợ (pre-existing; only VAT and làm tròn post adjustments). Rounding is a rule, so it moves with the đơn: "Xuống (trăm nghìn)" stays round after a cửa is added, by a different amount.
+
+## Session 62: 2026-11-24 | Old-domain SEO audit; website: cửa cuốn + cửa kéo pages = the old site's product grids + catalog nan Đức, nine-line Sản Phẩm menu (live)
+
+- **Tags:** `#website` `#seo` `feature` `deploy`
+- **Trigger:** `/seo audit hungthanhphatdoor.com`. Then Hughie, with a screenshot of the old /cua-cuon page: update `/cua-keo-can-tho` with the old `/cua-keo`, `/cua-cuon-can-tho` with the old `/cua-cuon` pages 1–3 "and include our product for cửa cuốn on the catalog"; add Tủ Nhôm Kính, Lan Can Cầu Thang Kính, Vách Kính, Cửa Kính Cường Lực, Phòng Tắm Kính to the header's Sản Phẩm grid; "keep the sản phẩm page for each clean, don't include Các Loại Cửa Cuốn…, Vì Sao Chọn…, Giá…, Quy Trình…, Lắp Cửa Cuốn Toàn Cần Thơ, Câu Hỏi Thường Gặp, apply accordingly; copy the image format, header, images of product, then end".
+- **Audit:** `htp/seo-audit-hungthanhphatdoor-2026-11-24.md`. The domain expired 03:57 UTC and was still not renewed at 07:27 UTC (RDAP; Nasani NS, 200). 221 sitemap URLs, 155 with an empty `<title>`, 39 district doorway pages (Ô Môn vs Ninh Kiều 99% identical), sitemap namespace invalid. The July 301 map in `Website-HTP/next.config.mjs` matches 1 of 221 URLs (the rest → homepage); the report gives keyword rules placing 206. Corrected later the same day: its address finding was backwards; 235–237 Võ Văn Kiệt is the live NAP (GBP, footer), the old site's conflict is its phones (0973 695 058 · 0888 413 186).
+- **Change:** worktree `Website-HTP-cuon-keo` (branch `feat/cua-cuon-keo-grids`, off origin/main `2886cb0`; the main worktree's WIP untouched; `node_modules` is a junction to `Website-HTP/node_modules`). `7aeba37`: `lib/cua-cuon-keo-gallery.ts` (`CUA_CUON_GALLERY` = the old site's 36 cửa cuốn in order + the catalog's 19 nan Đức from `NAN_DUC` with `contain`; `CUA_KEO_GALLERY` = the old 11 cửa kéo; names cleaned: sentence case, no "bền đẹp" / "của" / "đa dạng về màu sắc", "PolyCacbonate" → "Polycarbonate"); `public/thu-vien-cua-cuon/` (36) and `public/thu-vien-cua-keo/` (11), 1000px JPG named by the old slug, 4 MB. Both pages = hero (unchanged) + grid (`ProductGallery cards ask`, h2 "Cửa cuốn" / "Cửa kéo", sources "Cửa cuốn/Cửa kéo Cần Thơ · thư viện mẫu") + footer; removed: types, why-HTP / advantages, price (incl. cửa kéo's PriceGate table), process, districts, `ProductPhotos`, `CtaBand`, FAQ + FAQPage JSON-LD, cross-links, closing CTA. `ProductGallery`: `GalleryItem.contain` (whole photo on white). Menu (`MAIN_NAV`, `Navbar`): 3×3, 680px dropdown, the five glass lines → `/san-pham#<id>` (icons Refrigerator, Fence, Columns2, DoorOpen, ShowerHead), a click closes the dropdown. Catalog lines with only AI pictures (tấm liền Đài Loan / Inox, tole, song ngang) left out, per `htp/catalog/README.md`. Enki: the old pages' lists `list-cua-cuon.tsv`, `list-cua-keo.tsv`, 47 originals and `reference-grid-cua-cuon.png` in `htp/old-site/hungthanhphatdoor-2026-11-24/`; decision logged.
+- **Verification:** typecheck and lint clean. Full e2e: 185 passed, 2 failed (`san-pham.spec.ts` required the service area and warranty in `<main>`, which lived in the removed sections) → spec changed (these two pages must carry no warranty text) → 15/15. New `e2e/cua-cuon-keo-gallery.spec.ts`: each page is exactly hero + grid, card counts 55 / 11, no FAQPage, all 66 photos served as images, the catalog's nan Đức last and `object-contain`, a cửa kéo card lead reaches the CRM mock with the product name and source. Menu spec: nine lines, three per row, ends inside a 1024px window, every `/san-pham#…` target exists. Screenshots 1280 / 1024 / 390 (grids, the old-to-catalog transition, page end, menu, a menu link landing on Phòng Tắm Kính). `<main>` text: 1,499 → 676 words (cửa cuốn), 1,230 → 299 (cửa kéo). Vercel preview green.
+- **Deployed 2026-11-24 (08:16 UTC):** `git push origin feat/cua-cuon-keo-grids:main` (fast-forward `2886cb0..7aeba37`). Live after ~90 s: both pages serve the grid (55 / 11 cards, no FAQ, no FAQPage), the photos load, and in Edge the live Sản Phẩm menu lists the nine lines with their links.
+- **Left / open:** hungthanhphatdoor.com still unrenewed (renew at P.A. Việt Nam, then DNS to Vercel and the new 301 map, not yet written into `next.config.mjs`). Neither page body now says "lắp toàn miền Tây" or gives the 5-năm nan warranty; the FAQ that targeted "bảo hành cửa cuốn bao lâu" is gone. 33 of 36 old cửa cuốn cards are Titadoor's renders, not HTP photos. One old photo is 300×270 (`cua-cuon-son-tinh-dien-luoi-mac-vong`). The phone menu's last row holds Phụ Kiện alone. Enki changes not committed.
+
+## Session 63: 2026-11-24 | CRM: thêm màu "xanh xám" cho lá cửa kéo (live)
+
+- **Tags:** `#htp-crm` `feature` `deploy`
+- **Trigger:** Hughie: "add color xanh xám to lá cửa kéo. push to live log".
+- **Change:** `views.py` `_WIZARD_COLORS["cua_keo"]` lá options: added `"xanh xám"` after `"xanh"` (one line). The Màu datalist on the đơn editors picks it up automatically.
+- **Deployed 2026-11-24:** `views.py` only = the LIVE copy + this one-line diff (local `views.py` carries undeployed `_SIDEBAR_TABS` work, so it was not copied); sha256 `7819123b…` matched on the server. `/opt/backup-local.sh` ran first; rollback `/root/htp-crm-predeploy/20261124-xanhxam/views.py`. `/health` 200 after rebuild.
+- **Left / open:** not committed. Local smoke suite not re-run (one-line option-list change). Local `views.py` still differs from live (sidebar tabs).
+
+## Session 64: 2026-11-24 | Google Ads Werich: Session 58 keyword fixes applied (no budget change)
+
+- **Tags:** `#google-ads` `change`
+- **Trigger:** Hughie pasted the Session 58 report: "fix what need to be fix, dont increase the budget".
+- **Bot read rebuilt for 23/11** (VPS `done/2026-11-23-…be95da.json` + `cache.json`, `review.format_message`, not posted): 9 exact block terms. `[giá cửa cuốn mitadoor]` left out: Session 61 made `"cửa cuốn mitadoor"` a keyword with its own page.
+- **Changed in Werich (`playwright-cli -s=ads`):** Cua keo + `[cửa kéo đài loan]`, `"giá cửa kéo đài loan"`, `[cửa kéo nhôm]`, `"cửa kéo không lá"` (₫5k ad-group bid). Cua cuon + `[cửa cuốn giá rẻ]`, `[cua cuon]` (₫10k). `"cửa cuốn khe thoáng"` Final URL → `https://hungthanhphat.vn/lp/cua-cuon-nhom-khe-thoang-can-tho?utm_source=google&utm_medium=cpc&utm_campaign=cua-cuon-moi` (page 200). `[cửa cuốn cần thơ]` keyword bid ₫10k → ₫15k. Campaign exact negatives: `[cửa cuốn nhựa]`, `[mẫu tủ bếp nhôm kính hiện đại]`, `[cửa kéo long hùng phát]`, `[cửa kéo tín hùng]`, `[cửa hàng nhôm cao cấp thuận phát]`, `[cty nhôm kính anh tuấn]`, `[cách gắn cửa cuốn]`, `[cửa xếp nhà vệ sinh]`. Checked first: nothing in the campaign negatives or `HTP chung` blocks the new keywords.
+- **Verified by read-back after reload:** the 6 keywords "Under review", the khe thoáng URL, ₫15,000 on `[cửa cuốn cần thơ]`, 8 exact negatives listed. Budgets unchanged: Werich ₫150k/day, SUA-CT ₫50k/day. No Google recommendation applied.
+- **Not done (on purpose):** budget raise (Hughie: no); brand phrase negatives (Austdoor / Titadoor / Stardoor: does HTP install them?; Mitadoor is sold); `"cửa xếp lá nhôm"` (Dad: does HTP make it?); Xingfa / Nhom kinh (paused, page fix first); smart-switch keywords (showroom test first); QS 2–3 keywords left alone.
+- **Left / open:** account still shows "Balance exhausted": nothing serves until topped up. `/lp/cua-keo-can-tho` and the Cua keo RSA don't say "Đài Loan" (a code comment in `lib/lp-data.ts` keeps it off the H1 as unconfirmed; the sitelink says "Cửa kéo thép Đài Loan"); if Dad confirms, add it for Quality Score.
+
+## Session 65: 2026-11-24 | Website: /san-pham made phone-sized (swipe rows, jump list); homepage lan can links → /san-pham (live)
+
+- **Tags:** `#website` `#san-pham` `#mobile` `feature` `deploy`
+- **Trigger:** Hughie (`/impeccable`): "https://hungthanhphat.vn/san-pham is too large and mobile unfriendly. fix it", and "click lan can nhom kinh on the main page still [goes] to /lan-can-nhom-kinh-can-tho".
+- **Found (live, Edge 390×844):** 15,124px = 17.9 screens; the six glass lines from Session 61 were 2-across grids, 8,863px on their own (tủ nhôm 2,340px; 12 lan can cards all named "Cầu thang kính cường lực"). Cửa cuốn's 10 type chips stood 7 rows tall. Every other product row on the site is a swipe row on a phone (`DESIGN.md` mobile rule). The homepage had two lan can links to the old page: the hero chip "Lan can kính" and the Products button "Xem Lan Can Nhôm Kính Cần Thơ". The "Xác minh bạn là con người" box under the sticky bar is Turnstile reacting to the automated browser (`appearance: "interaction-only"`), not something visitors see.
+- **Change (Website-HTP `f73f902`, branch `feat/san-pham-mobile` in worktree `Website-HTP-cuon-keo`, off origin/main `7aeba37`; the main worktree's stale WIP untouched):** `components/ProductGallery.tsx` `strip`: a swipe row on a phone (40vw cards, scroll-snap with `scroll-px-4`), one row of four from lg with "Xem thêm N mẫu" (one way; focus moves to the first card it reveals). `app/san-pham/page.tsx`: glass lines use `strip`; the hero ends with a jump list of the nine lines (one swipe line on a phone, wrapped from md); ids on the cửa cuốn / cửa kéo / motor rows; no page button when a line's page is its own block. `components/ProductCategoryRow.tsx`: type chips one swipe line on a phone (only `/san-pham` shows them), `scroll-px-4` on the photo strip. `lib/site-data.ts`: lan can `pageLink` → `/san-pham#lan-can-cau-thang`, "Xem Lan Can – Cầu Thang Kính". `components/sections/Hero.tsx`: the "Lan can kính" chip → the same anchor. `e2e/san-pham.spec.ts`: the glass test checks four cards, then "Xem thêm" and focus; new phone test (each line one row, the nine jump links resolve); new homepage test (both lan can links, no main link to the old page).
+- **Verification:** typecheck and lint clean; full e2e 189 passed (was 187 + 2 new). Local and live, Edge headed: 390px 15,124 → 7,860px (product section 11,368 → 3,995), 1280px 11,331 → 7,289px; no sideways scroll at 320 / 768px; 1024px expand works with keyboard focus; homepage lan can button → `/san-pham#lan-can-cau-thang`, the block 96px from the top under the navbar. Impeccable detector: one pre-existing finding (gradient text in the homepage hero H1, `Hero.tsx:100`), not touched.
+- **Deployed 2026-11-24:** `git push origin feat/san-pham-mobile:main` (fast-forward `7aeba37..f73f902`); live after ~60s.
+- **Left / open:** the footer's "Lan Can Nhôm Kính" still goes to `/lan-can-nhom-kinh-can-tho` (on purpose, it keeps that page crawlable; move it too if Hughie wants every lan can click on /san-pham). The hero (Zalo card, ~1,030px on a phone), CTA band and services sections are unchanged. Enki changes not committed.
+
+## Session 66: 2026-11-24 | CRM: Facebook Messenger sales bot + Session 44 lead callback loop finished (local, not deployed)
+
+- **Tags:** `#htp-crm` `#messenger` `#sla` `#zalo-bot` `feature` `security`
+- **Trigger:** Hughie pasted the roast verdict on the chatbot plan and said: "build the sale bot, i will start facebook ads soon, for nhôm kính and advertising hunonic smart lock".
+- **Change:**
+  - New `messenger.py`: signature check, Send API (text + image upload), line detection from the ad title or the customer's text, Vietnamese replies, phone parsing.
+  - `app.py`:
+    - `GET/POST /fb/webhook` and `_fb_handle`: one card per sender, dedupe by mid, group pings with masked VND, silence after a Page-inbox echo (app id 263902037430900 / 26390203743090).
+    - `GET /bot/sla` + `_telegram`.
+    - Login guard on `/api/leads/*/ack|called`. `/api/internal/sla/tick` removed. `/api/yeu-cau` back to `{"ok": true}`.
+  - `store.py`: `customers.fb_psid` + index; `start_lead_clock` (called from `add_web_lead` too), `fb_lead`, `create_fb_lead`, `set_lead_phone`, `add_lead_event`, `lead_event_count`. `evaluate_sla_tick`: max 3 owner alerts, overnight leads count from 07:30, naive timestamps tolerated.
+  - `guardrails.mask_vnd`.
+  - `zalo-bot/bot.js`: `slaTick` every minute, and the photo forward fixed (URL in the text, not as a zca-js attachment).
+  - `views.leads_page`: "Đã liên hệ" labels, owner = `LEAD_OWNER_NAME`.
+  - `worker_lead_sla.py` deleted.
+  - Docs: README → Messenger bot (Meta setup), `.env.example`, `CLAUDE.md` rule 4, `htp/SYSTEM-MAP.md` §5/§9.
+- **Verification:**
+  - Suite 47/47, including the new `tests_smoke_messenger.py`: handshake, signature, greeting/nudge/thanks, dedupe, human takeover, lock ad, VND masking, SLA cap and overnight start, `/bot/sla`, guards. `tests_smoke_webleads.py` passes again.
+  - `node --check bot.js`.
+  - `/leads` checked in Edge at 390×844 on a throwaway DB.
+  - No real Meta call was made: needs the app set up.
+- **Left / open:**
+  - Not deployed, not committed.
+  - Needs: Meta setup (README), `FB_VERIFY_TOKEN`, a Page token with `pages_messaging`, Telegram vars, `LEAD_OWNER_NAME`, catalog JPGs copied to `/opt/htp-crm/data/catalog/`.
+  - Business Suite Instant reply must be off, or the bot reads it as a person.
+  - The Hunonic product is assumed to be a smart lock; no price or catalog for it.
+  - `/leads` still uses Session 44's inline hex styles (DESIGN.md).
+  - The copilot quote drafts stay dormant (no LLM wired).
+
+## Session 67: 2026-11-24 | CRM: nhôm kính picked by kiểu cửa, a drawing per kiểu, Hình minh họa column only when something is drawn, biên nhận PDF signature centred (live)
+
+- **Tags:** `#htp-crm` `#nhom-kinh` `#bao-gia` `#doc-draw` `#bien-nhan` `feature` `bugfix`
+- **Trigger:** Hughie asked for five things:
+  - the CRM to use the general names from hungthanhphat.vn/san-pham, with phụ kiện and kính typed by hand;
+  - an accurate hình minh họa for each type (lan can and kính bản lề sàn were wrong);
+  - the Hình minh họa column left out when no product has a drawing;
+  - the signature on the biên nhận PDF download lined up with the name under it.
+  The first session hit the usage limit after the xlsx header edit. This one finished the work from that session's transcript.
+- **Change:**
+  - `pricing.py`:
+    - `NK_KIEU`: 17 kiểu cửa → group.
+    - `_NK_MAU`: group → "Chọn mẫu (bảng giá)" → its existing bảng giá row. Every kiểu|mẫu reads that row: 101 rows per tier, no new prices.
+    - `_NK_CU`: the old Phân loại → mẫu lists, read off the same rows. Kept in `option_map` so old lines' edit form and `htp/catalog` (`options("nhom_kinh", "Nhôm Việt")`, also used by `export_web.py` and `gia_lap_giao.py`) keep working.
+    - The form is now Kiểu cửa → Chọn mẫu.
+  - `doc_draw.py`: drawn by kiểu:
+    - cửa đi / sổ mở quay, mở trượt, xếp trượt, cửa sổ mở hất, vách cố định;
+    - bản lề sàn: frameless leaves, patch fittings, vách bên beyond 2 leaves;
+    - lan can cầu thang / ban công: tay vịn, kẹp or máng.
+    Both pens draw filled polygons now. Old lines are still drawn from mẫu + ghi chú.
+  - `views.py`:
+    - `_door_desc`: a kiểu line reads "kiểu · mẫu".
+    - `_doc_cols` / `_doc_thead` / `_doc_sum` / `_doc_table(pic)` leave the column out when no line is drawn.
+    - The multi-đơn hóa đơn shares one column set.
+    - The edit form's `setPicked` keeps an old value selected.
+  - `baogia.py`: `_describe` handles kiểu. In the xlsx with no drawing, Nội dung takes A:B, the index runs (1)…(9), and no drawing-room row height is reserved.
+  - `static/app.css`: `.inv-sign-img` gets `margin: 0 auto`, because WeasyPrint ignores `align-items` on an image flex item and pinned it left. Also a `.dw polygon` stroke.
+  - `tests_smoke_doc_format.py`:
+    - §6: kiểu lines drawn, named and priced; the old lists pinned.
+    - §7: column left out in the xlsx, biên nhận and hóa đơn; multi-đơn tables line up.
+    - The §4 lan can label follows the new labels.
+  - Docs: `BAOGIA-PRICING-LOGIC.md` §2.3 / §3.4, `DESIGN.md` (the column rule), decision in `decisions/log.md`.
+- **Verification:**
+  - Suite 47/47.
+  - Contact sheet of all 17 kiểu + 4 edge cases at document size, against the website photos (lan can lc01–12, cửa kính ck01–06, vách vk01–06).
+  - `node --check` on every inline script of the hạng mục edit page (old-style and kiểu lines).
+  - `htp/catalog` still builds its 21 nhôm kính price rows.
+  - Signature in WeasyPrint 65.1, live container, image border box: before 587.3 vs name 661.9, now 661.9 = 661.9. The first session's probe measured the margin box, which reads centred either way.
+- **Deploy (Hughie said go):**
+  - `/opt/backup-local.sh` (htp-crm-2026-11-24.db.gz, sent to Telegram).
+  - Re-fetched live to confirm it was unchanged since review. Only this work's 5 files were copied (views, baogia, pricing, doc_draw, static/app.css), as LF copies that differ from live by exactly these hunks. The other sessions' uncommitted work did not ship.
+  - `docker compose up -d --build`.
+  - `/health` 200, bot logged in.
+  - Read-only check in the container: kiểu named, drawn and priced (2100 = old row), khác-only table has no column.
+- **Left / open:**
+  - Not committed.
+  - Kính has no field of its own; it goes in Ghi chú. Add a field only if kính choices need pricing.
+  - No browser click-through of the edit form (syntax-checked only). Worth one real edit of an old nhôm kính line.
+- **Deployed 2026-11-24 12:08 UTC (same session, Hughie: "do those steps for me"):**
+  - Files: `app.py`, `store.py`, `messenger.py`, `guardrails.py` and `zalo-bot/bot.js` whole. `views.py` = the live copy + the 7 lead-loop hunks only (another session's doc/pricing hunks left out).
+  - The deploy set ran 47/47 on top of the live files. sha256 matched on the server.
+  - Server `.env`: `FB_APP_SECRET`, `FB_VERIFY_TOKEN`, `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` (copied server-side from the Hermes agent env), and a blank `LEAD_OWNER_NAME` (Hughie: keep it neutral). Catalog JPGs are in `/opt/htp-crm/data/catalog/`.
+  - Backups first: `/opt/backup-local.sh`, `/opt/htp-crm/data/htp-before-messenger.db`, `/root/htp-crm-predeploy/20261124-1207-messenger/` (code.tgz + env.bak).
+  - Live checks: health 200; webhook handshake 200 with the token, 403 without; unsigned POST 503 (no Page token yet); `/bot/sla` 403 from outside and 200 from the bot every minute; `/leads` and the ack button redirect to login; the old tick endpoint 404; `fb_psid`/`lead_received_at` migrated; 131 orders intact. Seven pages render with a session.
+  - At 12:19 another session redeployed `views.py`/`pricing.py`/`doc_draw.py`/`baogia.py`/`app.css`; the lead functions are still present.
+- **Meta:** the app's webhook is registered via the Graph API with the app token, callback `https://crm.187-77-133-39.sslip.io/fb/webhook` (Meta failed `crm.hungthanhphat.vn`: one DNS timeout, then a 502 during that restart).
+  - The Page token in `.env` was invalidated by Facebook ("session changed for security reasons") even though it carried `pages_messaging`. Hughie couldn't log in through the automated browser.
+  - Still open: a fresh Page token, subscribing the Page, app Live mode, and Business Suite Instant reply off.
+
+## Session 68: 2026-11-24 | Brand: staff uniform redesign, Vàng HTP + logo brown, back print drawn as a roller shutter (design only)
+
+- **Tags:** `#htp-brand` `#dong-phuc` `#impeccable` `design`
+- **Trigger:** Hughie (`/impeccable`): redesign đồng phục with yellow as the main colour, to draw attention.
+- **Answers (AskUserQuestion):**
+  - All three roles: thợ lắp đặt, thợ xưởng, showroom/văn phòng.
+  - Second colour: the logo's brown (over red or black).
+  - Back print: name + products + hotline.
+- **Built:** `htp/brand/dong-phuc/generate.py`, one script.
+  - Every garment is drawn in cm at size L, so the back print in the drawings is the same artwork as the 1:1 print file.
+  - Outputs: `dong-phuc-htp.pdf` (4 pages) + `trang/*.jpg`, `in-lung-ao.pdf` (1:1, one brown ink, hotline text knocked out to the fabric), and `logo-theu-nau.png`.
+  - The logo is one colour because the gold "HTP" letters disappear on yellow fabric. Its slogan is dropped because it is under 1 mm at 10 cm.
+  - Áo công trình: cá sấu TC, brown yoke + side panels.
+  - Áo xưởng: kaki cotton 100%, because welding sparks melt PE. Long sleeves, flap pockets.
+  - Áo showroom: cá sấu cotton, plain body, compact back print.
+  - Also brown cargo trousers with yellow stitching, a yellow/brown cap, ordering steps and a quantity table.
+- **Impeccable:** context loaded, then one question round. Its web-only steps (PRODUCT.md, concept roll, comp gates, DESIGN.md) were skipped because a uniform is not a screen. The detector is clean. Two visual review rounds fixed:
+  - a CSS `svg text` rule overriding the SVG font;
+  - tabular digits pushing the hotline over its label;
+  - the cap brim.
+- **Left / open:**
+  - Nothing ordered. Pantone 116 C / 4625 C are nearest references, so match fabric against the printed báo giá and the logo sign.
+  - Staff counts and sizes are blank in the page-4 table.
+  - Not committed.
+
+## Session 69: 2026-11-24 | CRM: màu on the báo giá's own add/edit form, nhôm kính "— Nhập giá tay —" mẫu (live)
+
+- **Tags:** `#htp-crm` `#nhom-kinh` `#bao-gia` `bugfix` `feature`
+- **Trigger:** Hughie's test báo giá (BG-2026-0157) showed one line with no màu even though he picked one. He also asked for a blank "Chọn mẫu (bảng giá)" for nhôm kính that means manual price, for now. He also mentioned clearing fake leads and "make it smaller", then answered "leave it" and "nothing": no leads deleted, no layout change.
+- **Cause (live access log + read-only DB):** the line came from the báo giá's own "+ Thêm cửa" (`POST /bao-gia/157/hang-muc/moi`), not the wizard. That form had no Màu field: the báo giá add/edit routes never took `mau_sac`, so it had been left off on purpose. Only the đơn hàng routes saved it.
+- **Change:**
+  - `app.py`: `quote_item_new` and `quote_item_edit` take `mau_sac`.
+  - `store.update_quote_item`: saves `mau_sac` (its only caller always posts it, so a blank clears it).
+  - `views._quote_item_form_body`: the Màu field always shows (the `mau_sac` flag is gone), on the báo giá's + Thêm cửa box, the add / Sửa page and the đơn hàng.
+  - `pricing.py`: the nhôm kính mẫu field has `"blank": "— Nhập giá tay —"`.
+  - `views.py`: the wizard (`optionHtml(list, blank)`, `blankMau`) and the add/edit form label the empty mẫu with it. Choosing it shows the đơn giá tay box straight away instead of "Chọn mẫu để xem đơn giá". The server already priced an empty mẫu by hand, and the line prints the kiểu alone.
+  - Tests: `tests_smoke_mau_sac_don.py` §7 now checks the báo giá form shows and saves màu (it used to assert the opposite). `tests_smoke_doc_format.py` §6 checks the blank-mẫu line: manual price, kiểu-only name.
+  - Docs: `BAOGIA-PRICING-LOGIC.md` §2.3.
+- **Verification:**
+  - Suite 47/47.
+  - `node --check` on every inline script of 6 pages.
+  - Headed Edge on a throwaway DB at 390×844: add form, Sửa page and wizard. "— Nhập giá tay —" is selected first with the hand-price box showing; "Nhôm Việt 2.0ly" gives 23.876.766đ from the bảng giá; Sửa reloads the hand price and the màu.
+- **Deploy (Hughie said yes):**
+  - `/opt/backup-local.sh`.
+  - The 4 live files (pricing, views, app, store) were confirmed unchanged since the last look, and LF copies differ from live by exactly these hunks.
+  - `docker compose up -d --build`, `/health` 200, bot logged in.
+  - Read-only container check: blank label, Màu on the báo giá form, `update_quote_item(mau_sac)`.
+- **Left / open:**
+  - Not committed.
+  - Test data stays on live as asked: khách "Mai Hugh" (1231231231) and BG-2026-0157, whose line 5 still has no màu (fix it with Sửa if wanted).
+
+## Session 70: 2026-11-25 | Google Ads review: conversion leaks, tests, new ads (read-only)
+
+- **Tags:** `#seo-ads` `#google-ads` `#htp-crm` `#research` `read-only`
+- **Trigger:** Hughie: "Run over my ads campaign. search for ways to improve conversion. or testing or new ads."
+- **Delivered:** `htp/ads/ads-review-2026-11-25.md` (scoreboard, leaks ranked, this-week table, 3 tests, paste-ready RSA swaps / RSA B / callouts / snippet / Tết lines, all lengths checked).
+- **Found (Google Ads 7–24/11, `playwright-cli -s=ads`, Edge profile `google-ads`):**
+  - ₫2.22M, 328 clicks, 14 conversions = 15 web taps (form 6, Zalo 6, call 3); "Clicks to call" (1) still outside account goals; Maps directions 7.
+  - Cửa cuốn ₫858k / 10 taps (₫86k), cửa kéo ₫476k / 4 (₫119k); nhôm kính ₫661k + Werich sửa chữa ₫227k = 0 (both paused). SUA-CT 11 impr. in 10 days at the ₫4k cap.
+  - Since 15/11: Cần Thơ 3 taps, Vĩnh Long 2, Cà Mau 2, Đồng Tháp 1, An Giang 0 on ₫330k (under the runbook flag; hold).
+  - [cửa cuốn cần thơ] 4 taps from 7 clicks; "báo giá/giá cửa cuốn" below first page at ₫10k (need ₫14.0k / ₫12.5k). New cửa cuốn rivals: cuacuoncuakeo.vn (5% → 24% share in a week), cuacuonmientay24h.com, cuacuonthienan.com.
+  - One RSA per ad group ("Average"); one callout ("Gọi ngay"); no snippet, no images. "Khảo Sát Miễn Phí" runs in 5 provinces while the page says nội thành only.
+  - Funds ₫463,553, auto-reload off: stops ~27–28/11.
+- **Found (CRM, `mode=ro`):** 6 `google_ads` form leads (14–22/11) → 0 quotes, 0 orders; bot found no Zalo for 3 (#126, #129, #133); 4 of 6 reminders cleared in morning batches 1–3 days later. #128 (source "google", by hand, cửa cuốn ₫27.4M won 17/11) may be an ad job.
+- **Found (code + VPS):** the lead callback loop is live since Session 67's deploy (24/11 12:08 UTC) but times only leads with `lead_received_at`: all 12 open leads predate it and no web lead has arrived since, so it has never fired. The after-submit box names the wrong Zalo setting ("tin nhắn từ người lạ"; the bot fails on "tìm kiếm qua số điện thoại"). `CATALOG_TEXT` asks no question.
+- **Changed:** nothing in Google Ads, the CRM, the site or the VPS. `htp/SYSTEM-MAP.md`: doc listed; §9 lead-loop line corrected to live.
+- **Left / open (Hughie):** top up + auto-reload; work the 15 taps and log outcomes; go on §3 #3–#8 (bot text, after-submit button, RSA swaps, assets, "Clicks to call"); yes/no Cửa cuốn ₫15k; SUA-CT ₫10k test or pause; Dad's 4 answers (§7).
+- **Outcome / Learning:**
+  - Ads UI: `aw/keywords/searchterms` (not `aw/searchterms`, 404), `aw/locations?campaignId=…` (targeted-location performance; `aw/locations/userlocations` shows an ad-blocker wall), `aw/conversions/all`, `aw/unifiedassetreport/rsaassetdetails` (via "View assets details"), `aw/billing/summary`.
+  - The ad-group table keeps an hour-of-day segment: skip rows whose name is 0–23. Grids are virtualised: scroll and dedupe.
+  - `playwright-cli eval` on a fresh session can target `about:blank`; `run-code` with `page.goto` inside is reliable. `snapshot --filename` writes to the working directory: give a scratchpad path.
+- **Follow-up (same session, Hughie: "all the leads are contacted, got 2 or 3 conversion into real đơn hàng, apply report §3, items 3–8"):**
+  - **Found:** ad lead #124 (cửa cuốn form, 14/11) = same phone as customer #128 (cửa cuốn ₫27,427,000, 17/11, source "google"), a second card. Orders on new cards are why the report saw "0 quotes"; report corrected (top note + §8).
+  - **#3 CRM, live:** `CATALOG_TEXT` asks for ngang × cao + 1 ảnh mặt tiền, "trong 30 phút" in working hours; `CATALOG_ZALO` removed (only used there; not set on the VPS). Live `app.py` was identical to local, so local was shipped as an LF copy differing by exactly these hunks; `/opt/backup-local.sh` + `app.py.bak-2026-11-25-catalog`; `docker compose up -d --build`; `/health` 200, text in the container, bot logged in. Tests: catalog, webleads, leads-copilot 8/8.
+  - **#4 Website, live:** `4bebc2a` on `main` (branch `fix/zalo-sent-button` in worktree `Website-HTP-cuon-keo`, fast-forward from `f73f902`; Vercel success). `LeadForm.tsx` `ZaloCatalogSent` and `ZaloStickyBar.tsx`: full-width Zalo button first, photo + size ask, the right setting named. Checked at 390×844 (light, dark, sticky) with `/api/contact` intercepted.
+  - **#5–#7 Google Ads (Werich), read back:** cửa cuốn RSA 3 headlines + 1 description swapped, cửa kéo RSA 2 headlines + its "Khảo sát miễn phí, báo giá tận nơi…" description; 6 callouts, snippet "Loại" (Vietnamese) × 6 values, 9 images (pending review); Cua cuon max CPC ₫10k → ₫15k, budget ₫150k unchanged.
+  - **#8 no change:** "Clicks to call" is already Primary in the account-default Contact goal; "not included" is Google's flag for this Google-hosted local action and isn't editable. It counts Maps/location-ad call taps only.
+  - **Learning:** `playwright-cli` turns a file chooser into a modal answered by `upload <one file>`; a `run-code` with `waitForEvent('filechooser')` + `setFiles([...])` still sent all 9 before the CLI flagged it. Image cards for the same asset share one checkbox state. `npx next dev -p` is mangled by the rtk hook: run `node node_modules/next/dist/bin/next dev --port N`. Vietnamese strings are escaped in Next chunks: verify a deploy by an ASCII token (a class name).
+
+## Session 71: 2026-11-25 | CRM: web leads wait in Hàng đợi Leads, not on Khách hàng; no-Zalo numbers not saved; Xóa on leads (live)
+
+- **Tags:** `#htp-crm` `#leads` `#deploy` `live`
+- **Trigger:** Hughie: "how to delete leads on the crm, lừa đảo and ... spammer" → "dont save it on customer yet, as most of them are not found on zalo, hence creating duplicate uname file with phone number that lead no where" → "all from web, dont create customer card yet. some give away someone else number just to make fun. then deploy to live." Delete the 4 "Khách Zalo (web)" cards: "All 4".
+- **Changed (`product/htp-crm`):**
+  - `app.py`: `/api/yeu-cau` with `catalog: true` no longer saves before the bot runs. `_deliver_catalog(save_lead, phone, line)` saves after the Zalo lookup, and not at all when the bot says the number has no Zalo (`CATALOG_NO_ZALO`) and it isn't a khách on file; that group ping adds "📌 Số này chưa lưu vào CRM…". `_bot_send_catalog` maps a 404 carrying the bot's error to `CATALOG_NO_ZALO` (a bare 404 stays a bot error). `/khach` lists `stage='customer'` only. `POST /khach/{id}/xoa` takes `next` (through `_safe_next`).
+  - `views.py`: Xóa button (one confirm) on each lead in `leads_page`, back to `/leads`; `customers_page` docstring.
+  - `store.py`: `delete_customer` also deletes `quote_drafts` and `lead_events` (the FK cascade never fires: `_connect()` leaves `foreign_keys` off).
+  - Tests: `tests_smoke_catalog.py` 2b, 2c, 9 (no Zalo → nothing saved; a khách on file keeps the reminder; the 404 mapping), `CATALOG_DAILY_MAX` 2 → 4. `tests_smoke_customer_visibility.py` 3, 4, 6 (web lead on /leads, not /khach; Xóa returns to /leads and removes lead_events; `next` stays in the app). All 47 `tests_smoke*.py` pass. /leads and /khach checked at 390×844 on a throwaway local DB.
+- **Live:** live `app.py` / `views.py` / `store.py` were identical to local before the edit (diff ignoring CR). `/opt/backup-local.sh`, `*.bak-2026-11-25-webleads`, `docker compose up -d --build` (app and bot recreated; bot logged back in at 03:52:40 UTC), `/health` 200, `CATALOG_NO_ZALO` in the container, no app errors after 3 hours. Shipped with CRLF line endings (Session 70 shipped LF); Python reads either, ship LF next time.
+- **Data:** after a fresh `/opt/backup-local.sh`, deleted #126, #129, #133, #153 (each re-checked first: "Khách Zalo (web)", stage lead, 0 quotes, 0 orders); 0 reminders / touches / lead_events / quote_drafts left. Now 105 khách chính, 9 leads. Also found: #151 "Mãi" and #152 "Mai Hugh" (24/11, test cards) had been deleted in the app by someone else; both are in `htp-crm-2026-11-24.db.gz`.
+- **Left / open:**
+  - A khách typed in by hand with a waiting lead's phone gets a new card and the lead stays in the queue (no Google Ads source carried over). Option: Thêm khách takes over the lead.
+  - A number with no Zalo leaves no CRM record: no 5/10/15-minute callback alerts, not in CRM lead counts (Google Ads still counts the form tap; the website's Telegram notice still arrives).
+  - Lead photos on disk (`media_local_path`) are not deleted with the lead.
+- **Learning:** context-mode's `shell` is not bash: `grep -c $'\r'` reported 0 on CRLF files. Count CRs with `tr -cd '\r' < f | wc -c`. `/opt/backup-local.sh` names snapshots by date, so a second run on the same day replaces the first on the VPS (every run is still pushed to Telegram).
+
+## Session 72: 2026-11-25 | Meta ads setup check; Canva connected; nhôm kính ad (4:5 + 9:16) and ad #1 rebuilt in Canva (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#canva` `design`
+- **Trigger:** Hughie: "check current facebook ads set up. Then connect with canva or figma to help steamline the ads making process." Then "do it" (template, ad, both sizes, steps written down). He picked nhôm kính over the repair ad.
+- **Setup check (read-only):** Graph API with the CRM Page token, the public Ad Library and the live site HTML.
+  - No ad has ever run from the Page.
+  - Page info is correct (0963 021 639).
+  - The Page is subscribed to HTP Automation, and the VPS Page token is valid with `pages_messaging`.
+  - The Meta Pixel is not live: `NEXT_PUBLIC_META_PIXEL_ID` is unset on Vercel (GA4 `G-J9V6E0XGS3` is live).
+  - No Instagram account is linked.
+  - The ad account couldn't be read: `FB_USER_TOKEN` expired on 24/11.
+- **Canva:**
+  - Picked over Figma: the family can edit it on a phone, real fonts get Vietnamese diacritics right, and Figma's canvas writing is beta.
+  - Connector added (`claude mcp add --transport http canva https://mcp.canva.com/mcp`, local scope), and Hughie logged in.
+  - The account is Canva Free; resize has 1 trial use left.
+- **Made:**
+  - Ad #2, nhôm kính "Lắp xong, mở thử mới trả tiền": copy built from claims live in `lp-data.ts`, humanizer pass, photo nk23/01. 4:5 `DAHb6O7pKqs` and 9:16 `DAHb6DN3u4o`.
+  - Ad #1 rebuilt by copy-and-swap: `DAHb6eWPvhA` (4:5) and `DAHb6TFgbHA` (9:16).
+  - Exports are in `htp/ads/creatives/2026-11-25/`, and the designs are in the Canva folder "HTP Facebook Ads".
+- **Found:**
+  - `create-design`'s first draft re-rendered the job photo (wall added on both sides) and redrew the logo from AI pieces. Both were replaced with the real uploads. Rule: copy a template, never generate.
+  - Timemark-stamped job photos (nk01–nk09) print the old hotline 0973 695 058.
+  - None of the site's 357 job photos shows a repair.
+- **Verification:** every export read at full resolution: all diacritics and 0963 021 639 correct; the real photo and logo confirmed by asset ID.
+- **Docs:** `htp/ads/meta-static-ads-2026-11-14.md` §6 (setup check), §7 (ad #2), §8 (Canva workflow and element IDs); `htp/SYSTEM-MAP.md`; decision logged.
+- **Left / open:**
+  - Not launched, not committed.
+  - Ad account unchecked: needs a fresh user token with `ads_read`.
+  - Duplicate Page and Business Suite instant reply unchecked.
+  - Pixel unset (not needed for a Messages campaign).
+  - The launch plan wants 3 creatives; there are 2.
+
+## Session 73: 2026-11-26 | Meta ads: Hunonic Wi-Fi switch set (4) + 3 door ads, developed-market Ad Library study, Gemini scenes (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#hunonic` `#gemini` `#research` `design`
+- **Trigger:** Hughie: "use artifact and gemini subscription to create multiple ads. One of which is about hunonic smart switch - đánh mạnh vào không phải cầm remote đi lại, không phải thay pin hay mua nhiều remote cho mọi người. then create multiple others ads. does not neccessary need to be real projects. Study facebook ads for this industry in developed country where they dominate the market. use this repo if help https://github.com/goabstract/Marketing-for-Engineers"
+- **Research:**
+  - Meta Ad Library, logged out, headed Edge: 9 exact-phrase searches (myQ, smart garage, open your garage, roller door app, Somfy) in US/AU/GB/FR/DE, 461 active ads → `htp/research/ad-library-smart-door-2026-11-26.json`. Mined the 13/11 world CSV for app/remote/Wi-Fi ads too.
+  - Patterns that run longest: the "did I close it?" worry (The Garage Door Guys AU 458 d, Security Garage Doors AU 493 d, ADT US), life moments (Merlin AU), "from anywhere" (Clopay runs 24 LiftMaster ads, oldest 157 d), no building work (Somfy DE, Jokazon NL 904 d), remotes as a counted cost (Roll Right UK 303 d, Eden MY), heat (KoolDoor AU 801 d), power cuts (Elisa BR 125 d).
+  - Hunonic Datic claims checked on the official product page: unlimited users, revoke in one tap, Bluetooth when offline, % and who opened, history per user, alert only on abnormal open/close, no wall chasing or rewiring, "hầu hết" VN motors. Not stated: remote add/remove, timers, voice. Warranty conflicts (12 vs 6 months), so no ad states one.
+  - Marketing-for-Engineers is an archived (2020) link list; AdEspresso and Copyhackers rules used.
+- **Gemini:** the browser account has 4 Hydrogen, 4 Neon and 4 Carbon locked (upgrade prompt 489.000 ₫/tháng); only Tự động runs, and `gemini_web.py ask --model neon` stops on the upgrade dialog. On Tự động it reviewed the 7 concepts (H4 9/10, H2 8.5, H1 6, comment-reply 4.5 → replaced by the no-wall-work ad) and drew 5 scenes. Generated images are `blob:` URLs revoked after load: saved by drawing the `<img>` to a canvas (scratch script, not in the repo).
+- **Made:** 7 creatives at 1080×1350, all text/logo/phone UI in HTML (Be Vietnam Pro), rendered in Edge: H1 "Mở cửa cuốn bằng điện thoại" (the three pains), H2 "Nhà 5 người: 5 cái remote, 5 cục pin", H3 "Không đục tường, không đi lại dây", H4 "Về quê ăn Tết, cửa nhà đóng chưa?" (run 15/1 to 5/2/2027), O1 bình lưu điện "Cúp điện, cửa cuốn vẫn lên", O2 "Lắp trễ 1 ngày, bên em giảm 1%" (calendar), O3 khe thoáng "Đóng cửa cuốn, nhà vẫn có gió" (real job p01). Gemini scenes labelled "Ảnh minh họa". Captions checked by script against the copy rubric, then the humanizer pass.
+- **Files:** `htp/ads/creatives/2026-11-26/` (7 PNGs + `src/`: ads.html, Gemini scenes, prompts, critique), `htp/ads/meta-ads-hunonic-2026-11-26.md`, `htp/research/ad-library-smart-door-2026-11-26.json`. Review page (private artifact): https://claude.ai/artifact/6X6bfMe2howHRrbZwwXMJC
+- **Found:** `messenger.detect_line` sends any ad title with "Hunonic" to the smart-lock greeting ("Khóa lắp cho cửa gì"), and "cửa cuốn" titles to the price list + door size. Neither fits a switch lead.
+- **Left / open:**
+  - Not launched, not committed. Hunonic ads wait on the units, HTP's price and the 18/12 showroom decision (Session 58).
+  - Messenger bot needs a "công tắc" line before any H ad runs (not done; offered).
+  - Swap H3's AI switch for the real Datic photo once units arrive; get Hunonic's warranty in writing.
+  - O2 amplifies the live 1%/day promise: Dad to confirm crew dates through the Tết rush.
+  - No 9:16 versions; Canva templates not used for this set (layouts needed the phone, calendar and label lines).
+  - Gemini subscription looks lapsed on the browser account; CLAUDE.md routing assumes Neon/Hydrogen.
+
+## Session 74: 2026-11-26 | Meta ads round 2: cửa nhôm kính (3) + cửa kéo sắt (4) on real job photos (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#nhom-kinh` `#cua-keo` `#research` `design`
+- **Trigger:** Hughie, after Session 73: "make more artifact for nhôm kính, and cửa kéo."
+- **Research:** mined the 13/11 world capture for window/door and security-door ads (Crestshield UK 2,323 d family run; Alumax AU 736 d "Fabrication & Installation"; Ecostar AU 301 d cheap windows; Screen Whiz AU 431 d "safe without blocking the breeze"; Westral AU 417 d factory direct). Live exact-phrase searches 26/11: UK "collapsible gate" and "security grille" have no active ads, "trellis gate" is garden trellis; AU "security door" gave 85 ads (Heatlie 181 d "locally made steel, made to fit", Optimal Shutters 93 d privacy) → `htp/research/ad-library-gates-2026-11-26.json`.
+- **Gemini (Tự động):** scored N1/K2 9, N3/K1/K3 8, N2 7; cut "4 cuốn sổ xưởng" (5/10) and pointed at the missing warehouse buyer (→ K4). Its "8 ly tempered glass included" was wrong (the price includes kính trắng 8 ly) and wasn't used.
+- **Made:** N1 "Nhôm sai một ly, đền 100% hợp đồng" (CO/CQ sticker, nk38), N2 "Làm 3 đến 5 ngày, lắp 1 đến 2 ngày" (4-step card on crew photo nk43), N3 "Nhôm 1.2 ly hay 1.4 ly?" (notes card, nk30), K1 "Không cần motor, cúp điện vẫn mở" (p56), K2 "Thay cửa kéo, xong trong một buổi" (crew photo p57), K3 "Có lá hay không lá?" (CSS drawings: the photos can't show which type is which), K4 "Kho, xưởng, mặt tiền rộng: U 1.4 đến 1.6 ly" (p69). All claims from `lp-data.ts` / `bang-gia-specs.ts`; cửa kéo copy says "sắt" (lp-cro: 11/33 search terms, 0 "thép"). Captions passed the rubric script and the humanizer (no changes).
+- **Files:** 7 PNGs added to `htp/ads/creatives/2026-11-26/`; `src/ads.html` holds all 14 creatives; `src/brief2.md`, `src/gemini-critique2.md`, 6 job photos in `src/img/`; `htp/ads/meta-ads-nhom-kinh-cua-keo-2026-11-26.md`. Review page (private): https://claude.ai/artifact/RyG6jsEGBcCc97XVUBEB5E
+- **Left / open:** not launched, not committed. No bot blocker: "nhôm kính" / "cửa kéo" headlines route to the right catalog (a cửa kéo headline must not contain "cửa cuốn"). N2 repeats the 1%/day promise (Dad to confirm crew dates through Tết). "Đài Loan" and "Xingfa" stay out until Dad confirms.
+
+## Session 73: 2026-11-26 | Ad landing pages CRO: form button on an iPhone's first screen, searchers' words, evening price line (live)
+
+- **Tags:** `#seo-ads` `#google-ads` `#website` `#cro` `live`
+- **Trigger:** Hughie: "Help me optimize this landing page for conversions" (the HTP Google Ads pages), "use the cro skill".
+- **Delivered:** `htp/ads/lp-cro-2026-11-26.md` (the answer, where the pages stand, changes by who decides, tests that can be read at this volume, copy alternatives, what not to do, §6 applied); `htp/ads/lp-snapshots/2026-11-26/iphone-first-screen-116-88-72px.png`.
+- **Found:**
+  - Local `Website-HTP` `main` was 13 commits behind `origin/main` (`a284ff0` vs `4bebc2a`), with another session's uncommitted edits in the checkout. Worked in a new worktree `Website-HTP-cro` (branch `feat/lp-cro`) off `origin/main`; that checkout was not touched.
+  - The pages convert: cửa cuốn 10.5% of clicks tap, and 15 taps became 2–3 orders (Hughie, 25/11). Cửa kéo taps at 4.5% with an identical first screen, so the gap comes from the broad "cửa kéo" keyword, not the page.
+  - At 390×664 (iPhone Safari on arrival) the brand bar filled 0–225px and the "Nhận giá trọn gói" button sat at 647–695px: cut off.
+  - Search terms (VPS 25/11 payload, 150 open no-lead terms): cửa kéo 11/33 say "sắt", 0 say "thép", 9 say "đài loan"; cửa cuốn 21/40 say "giá", 6/40 "kéo tay" (HTP sells it; the ad page never said so).
+  - Outside Cần Thơ converts the same (4.0% vs 3.5%). Page weight ~550KB first-party. The console errors come from inside Turnstile's iframe.
+  - CI `verify` had failed on `4bebc2a`: 8 e2e tests still asserted the after-submit copy from before 25/11.
+- **Changed (Website, live):** `55610e6` e2e assertions on the 25/11 copy. `a077505`: `BrandBar` phone logo 116 → 88px and trust line 16px (tablet, desktop and the homepage's `HomeBrandBand` unchanged); `AD_FORM` (= `LP_FORM` + note "Gửi sau 17:30, 9 giờ sáng mai có giá") on the 8 install ad pages, organic pages and /san-pham keep `LP_FORM`; cửa kéo "Cửa kéo sắt" sub + sắt/nhôm FAQ; cửa cuốn FAQ "Có làm cửa cuốn kéo tay không?". Fast-forward `4bebc2a..a077505`; Vercel success, live ~75s after the push.
+- **Verification:** `tsc` clean, `next build` OK, full e2e 189/189 in Edge (mock CRM, no lead sent). Live at 390×664: logo 88px and button at 589–637px on both pages, the new note, sub and FAQ present. CI `verify` green on `a077505` (it failed on `4bebc2a`).
+- **Docs:** `htp/ads/landing-pages.md` (E1, kit table), `htp/SYSTEM-MAP.md` log line, `decisions/log.md` entry.
+- **Left / open:** Dad: is HTP's cửa kéo thép what customers call "cửa kéo Đài Loan"? Clarity yes/no (needs a project and a line in /chinh-sach-bao-mat). Someone prices evening leads by 9:00 every morning, Sundays included.
+- **Learning:**
+  - The rtk hook rewrites `npx next start -p N` (rejects `-p`) and collapses `next build` output: run `rtk proxy npx next …`.
+  - A fresh worktree can build without `npm ci` through a junction to the main checkout's `node_modules` (`New-Item -ItemType Junction`) when the lockfiles match. Delete the junction itself (`(Get-Item …).Delete()`) before any `git worktree remove`.
+  - Measure an ad page's first screen at 390×664, not 390×844: Safari's toolbars take ~180px on arrival.
+
+## Session 74: 2026-11-26 | CRM: đại lý biên nhận / hóa đơn read đã thu from sổ nợ; hạng mục edits after chốt reach sổ nợ; 2 sổ nợ catch-ups (live)
+
+- **Tags:** `#htp-crm` `#cong-no` `#bien-nhan` `#dai-ly` `bugfix` `live`
+- **Trigger:** Hughie: "Phần thanh toán ghi nợ and báo giá biên nhận trên đơn hàng đang không sync với nhau. Ví dụ anh Cường trên crm, đơn hàng 10.263.500 đã thu 9263500, nhưng khi in biên nhận thì không hiện, go in and fix, push to live then log." Then he approved both sổ nợ catch-ups below.
+- **Found (live DB + daily backups):**
+  - Anh Cường (#143) is a đại lý. The biên nhận and the đơn's hóa đơn read only `order_payments` (khách lẻ money). A đại lý's money is in `debt_entries`, so every đại lý biên nhận printed Đặt trước 0đ, including 20 đơn that sổ nợ shows "Thanh toán đủ".
+  - Root of anh Cường's mess: hạng mục edits after chốt never reached sổ nợ (VAT and làm tròn did). Đơn #143 was chốt 24/11 at 11.368.800 (charged), then edited on 26/11 to 10.263.500. The family deleted the stale charge and re-typed ghi nợ 10.260.000 (no đơn named) and thanh toán 9.260.000 (through "Ghi nợ đơn này"). At 10:46 the đơn was edited again, to 10.462.000.
+  - Same drift on Vũ Hưng Phú #133: chốt 18/11 at 8.187.400, 3rd hạng mục added 21/11 → 17.877.400, and sổ nợ never got the 9.690.000.
+  - 8 đại lý đơn chốt while the khách was still KH have no payment recorded anywhere and sit on neither Công nợ list (the KH list filters `type='KH'`; sổ nợ never charged them): E.Thi #153, QUÍ - TÂN QUẾ #147, Hiệu Côn Đảo #129, Tuấn Bẩy Bảnh #122, Hoàng lính #71 / #86 / #88, Vũ Cái Răng #139 — 120.379.012đ. Not changed.
+- **Changed (`product/htp-crm`):**
+  - `store.py`:
+    - `recompute_order_value(order_id, ledger_note="")` posts the value difference to sổ nợ as an offsetting line when the đơn is a đại lý's and in sổ nợ (`_IN_SO_NO`: a ledger line names the đơn).
+    - `add_order_item`, `update_order_item`, `update_order_item_door`, `delete_order_item` and `set_order_item_phu_kien` pass "Sửa hạng mục đơn hàng #N". `set_order_vat` / `set_order_lam_tron` go through the same path; their own delta code is gone, and they no longer post for a đơn chốt as KH. The startup lump-line backfill passes `sync_so_no=False`.
+    - New `doc_paid(o)`: for a đại lý đơn in sổ nợ, value − its share of the dealer balance, with the balance laid on the newest đơn first; otherwise `paid_vnd`. (`order_paid(order_id)` already existed, used by tests only.)
+  - `app.py`: `/don-hang/{id}/bien-nhan` and `/don-hang/{id}/hoa-don` print from `store.doc_paid`. `views.py`: `bien_nhan_page` docstring.
+  - New `tests_smoke_dl_bien_nhan.py`: anh Cường's sổ nợ as typed, hạng mục thêm / sửa / xóa, a lump payment clearing the oldest đơn first, the hóa đơn, a KH-era đơn left alone. It fails with the old lookup patched back in.
+  - Docs: `BAOGIA-PRICING-LOGIC.md` §7, `SYSTEM-MAP.md`, decision logged.
+- **Verification:** 48/48 `tests_smoke*.py`. New `store.py` run against a snapshot copy of live inside the container: 24 of 41 đại lý đơn print differently. 20 go to paid in full, #99 / #116 print Đặt trước = tổng (VAT refund already on sổ nợ), and #133 / #143 were wrong until the catch-ups.
+- **Live:**
+  - Live `app.py` / `store.py` / `views.py` matched local plus only these edits (diff ignoring CR).
+  - Steps: `/opt/backup-local.sh` at 03:54 UTC (sent to Telegram), `*.bak-2026-11-26-dl-sync`, shipped LF (sha256 matched), `docker compose up -d --build app`. The bot wasn't restarted.
+  - `/health` 200, clean startup, and the restart wrote no sổ nợ line.
+  - Live pages fetched in the container with a 5-minute session:
+    - #143 biên nhận and hóa đơn: 10.462.000 / Đặt trước 9.263.500 / Còn lại 1.198.500.
+    - #133: 0 / 17.877.400.
+    - E Sánh #4: paid in full.
+    - Khách lẻ #135: unchanged.
+- **Data (approved by Hughie, posted before the restart, each guarded on đơn value + balance):**
+  - #58: anh Cường +198.500, "Sửa hạng mục đơn hàng #143 (ghi bù 26/11)" → nợ 1.198.500.
+  - #59: Vũ Hưng Phú +9.690.000, dated 21/11, "Sửa hạng mục đơn hàng #133 (thêm 21/11, ghi bù 26/11)" → nợ 17.877.400.
+- **Left / open:**
+  - The 8 KH-era đại lý đơn (120.4tr): find out which are really unpaid, then either charge them into sổ nợ or keep them on the KH Nợ list after a KH → ĐL switch.
+  - Anh Cường's ghi nợ #56 names no đơn (typed by hand). The rule handles it; the sổ nợ page just reads untidy.
+  - "Ghi nợ đơn này" on a đơn already charged at chốt invites a double charge (the family used it to record a payment).
+  - Tuấn Bẩy Bảnh's sổ nợ shows −1.363.050: VAT refunds the old code posted for 2 KH-era đơn whose money is on the đơn. The new rule stops new ones.
+  - A đại lý's đơn page still shows no Đã thu / Còn lại.
+  - Not committed.
+- **Learning:**
+  - Đại lý money sits where the khách's type was at chốt: in sổ nợ if they were ĐL, on the đơn (`order_payments`) if they were still KH.
+  - The startup `_recompute_order_values_with_vat` stamps `updated_at` on every đơn with hạng mục, so `orders.updated_at` is the last deploy, not the last edit; read the daily backups for history.
+  - Check `grep -n "def <name>"` before adding a store function: `order_paid` was taken and the new one silently replaced it.
+
+## Session 75: 2026-11-26 | Meta ads v2: cửa nhôm kính (3) + cửa kéo sắt (4) remade from developed-market research, illustrated photos (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#nhom-kinh` `#cua-keo` `#research` `design`
+- **Trigger:** Hughie rejected Session 74's ads (nhôm kính + cửa kéo round 2): "terrible and unusable, research competitor, especially industry experts on developed country ... before going in to make it. dont need to use real project for making ads."
+- **Why v1 failed:** one flyer template (navy band, raw job photo with ladders and wires, logo footer) on all seven; the research read captions and never the creatives; copy-rubric lane #1 (lắp xong mới trả tiền) led no ad.
+- **Research:** new `tools/adlib.py` ran 22 exact-phrase Ad Library searches (UK, AU, NZ, US, SG, HK, TW, JP, KR; 835 ads, contact sheets checked by eye) → `htp/research/ad-library-nk-keo-world-2026-11-26.json`. Leaders: the photo is the ad (Melbourne Aluminium Windows AU 1,899 d, no text); one price on the photo (Grosvenor UK 296 d "from £699"); one proof badge (New Wave 25-year + Trustpilot, Westral 53 years, Casey Google 5★); safe but breezy (Screen Whiz AU 431 d, Den Defenders US, Affordable Fence US); SG gates sell from-price + free install + send-a-photo quotes (SteelHome 616 d, HDDoor). Folding gates barely advertise abroad (SG trellis 0, JP 伸縮門扉 0, TW 2). Experts: Crimsafe (UQ test, "Regret" campaign), Merged Media 2025 guide (never pass stock off as a job), Blue Corona.
+- **Made:** 7 creatives on Gemini-web illustrations (`tools/gemini_img.py`; cửa kéo prompts attach job photo p56 as a structure reference only), all labelled Ảnh minh họa; layout in the logo's espresso + gold with the uniform's Barlow Condensed. N1 Lắp xong, chạy thử rồi mới trả tiền; N2 Kịp lắp trước Tết (cửa đi từ 2,1 triệu/m², gồm kính 8 ly + công lắp); N3 Nhôm dày bao nhiêu là đủ? (1.2 / 1.4 / 2.0 ly + CO/CQ đền 100%); K1 Khóa cửa rồi, gió vẫn vào nhà (từ 540.000đ/m²); K2 lane #1 painted on the shop's signboard; K3 Cúp điện? Kéo tay là mở.; K4 Chụp gửi bên em, 30 phút có giá. Copy rubric-checked and humanizer-passed; every headline names nhôm kính / cửa kéo for the Messenger bot (`app.py` CATALOG_LINES), K3's avoids "motor" (it would also match cửa cuốn and send the full catalog).
+- **Files:** `htp/ads/creatives/2026-11-26-v2/` (7 PNGs, `v2-overview.jpg`, `research-competitor-winners.jpg`, `src/` with ads.html, render.py, prompts, generated photos, logo variants); `htp/ads/meta-ads-nhom-kinh-cua-keo-v2-2026-11-26.md`; superseded note on the v1 doc; `tools/adlib.py`, `tools/gemini_img.py`; the research JSON. Review page updated in place to v2: https://claude.ai/artifact/RyG6jsEGBcCc97XVUBEB5E
+- **Left / open:** not launched, not committed. K4 promises a price in 30 minutes, so someone must answer Messenger that fast in working hours; the 14/11 items still stand (duplicate Page, 5-minute replies, FB_USER_TOKEN). N2: ask Dad for the last order day that still gets installed before Tết. For Dad: free removal of the old gate (SteelHome/HDDoor), a "Hưng Thành Phát lắp" plate on every gate (Crimsafe doormat idea), warranty years for cửa kéo and nhôm kính. v1 PNGs left in `creatives/2026-11-26/`, superseded.
+  - Gemini web stays on Tự động (named models locked); `agy_opus.py --check` fell back to the Claude plan.
+
+## Session 76: 2026-11-26 | Meta ads v2 copy rewritten: captions and on-image lines in the shop's own voice (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#nhom-kinh` `#cua-keo` `#copy`
+- **Trigger:** Hughie: the v2 ad copy is "too AI generate, too cringy"; fix it with /humanizer and /marketing-skills:copywriting.
+- **What was wrong:** all seven captions ran one skeleton (mechanism, price, "Nhắn tin để nhận bảng giá") in website-FAQ register (passive, semicolons, "Hưng Thành Phát bồi thường" in the third person); image lines translated from English ads (K1 "gió vẫn vào nhà" from Screen Whiz, which can read as a draught) or staged (K3 "Cúp điện? Kéo tay là mở."); "chỉ cọc 30%" promo register; "chạy thử" on doors with no motor; "·" kicker stacks and "Category: claim" colon headlines on 5 of 7.
+- **Changed:** captions now open on a real situation and each has its own ask (bên em / anh chị, cúp điện, xài, ra vô). Image lines: N1 Lắp xong, đóng mở thử rồi mới trả tiền; N3 Nhôm mấy ly là đủ?; K1 Khóa cửa rồi, nhà vẫn thoáng; K2 sign Kéo thử, khóa thử rồi mới trả tiền; K3 Cúp điện cả xóm, cửa vẫn mở được; N2 kicker simplified; K4 kept. Meta headlines are one phrase and still route the Messenger bot (checked against `catalog_line` logic: 4 cửa kéo, 3 nhôm kính). Facts unchanged; N1 dropped CO/CQ to keep one idea (N3 carries it). The voice rules are written into the doc's §4 for the next ads.
+- **Files:** `htp/ads/meta-ads-nhom-kinh-cua-keo-v2-2026-11-26.md` (status, TL;DR, §4); `htp/ads/creatives/2026-11-26-v2/src/ads.html` (text, plus `pointer-events:none` on the photos: Edge drew its visual-search button into a headed render); six PNGs re-rendered, five renamed to the new headlines; `v2-overview.jpg` rebuilt. Review page updated in place to version 3 (1795679387-3ae9) with a before/after table: https://claude.ai/artifact/RyG6jsEGBcCc97XVUBEB5E
+- **Left / open:** same launch gates as Session 75 (Messenger reply owner for K4, Tết order date for N2, Dad's check of the illustrated gate and profiles). Not committed.
+
+## Session 77: 2026-11-26 | Meta ads v3: plain photo ads (3 nhôm kính + 3 cửa kéo) after research beyond Facebook (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#nhom-kinh` `#cua-keo` `#research` `#china` `design`
+- **Trigger:** Hughie: likes Melbourne Aluminium Windows' ad and design, and Window Factory NZ's "in-house manufacturing" / F1 Aluglass's "terus dari kilang"; v2 has "too much text and unnecessary claim", make it simple and plain; research beyond Facebook, creative and renovation ads, China especially.
+- **Research** (`htp/research/ads-plain-factory-renovation-2026-11-26.md` + folder): Bilibili via agent-reach's no-login search API (100 videos, 5 queries: factory "how it's made" and rip-off warnings get 25k–110k views, brand commercials 2k–10k); Chinese renovation campaigns (新豪轩 80-minute swap, 金致 2-hour no-damage swap); Japanese window renovation (YKK AP half a day per window, LIXIL one day; 8.8% of Japanese homeowners have done one); premium vs local poster styles via Bing image search; award work (Weru, Urka, Hornbach); site screenshots of Melbourne AW, Window Factory NZ, Tri-State ("We build them, we install them"), YKK AP, LIXIL, 新豪轩. Xiaohongshu, Instagram (OpenCLI extension not connected), Douyin, ZCOOL, Huaban (login) and 数英 (403) not reached.
+- **Made:** 6 creatives at 1080×1350, photo only + logo + "Làm tại xưởng Bình Thủy từ 2005" (verbatim from the site) + Ảnh minh họa: N1 maker, N2 replace old windows (1-2 ngày), N3 Tết; K1 maker, K2 replace an old gate (3-5 giờ), K3 không lá stays airy. Three new Gemini photos (rice-field view room, shop opening, tube house front; cửa kéo prompts use p56 as structure reference), three reused from v2. Captions are 24–33 words; all six headlines pass the bot's `catalog_line` logic. Cut from the ads: price, cọc 30%, lắp xong mới trả tiền, CO/CQ + đền 100%, 30-minute quote, Google strip. Real installer photos in the site library were checked and not used (ladders, film, clutter: v1's failure).
+- **Files:** `htp/ads/meta-ads-nhom-kinh-cua-keo-v3-2026-11-26.md`; `htp/ads/creatives/2026-11-26-v3/` (6 PNGs, `v3-overview.jpg`, `copy.json`, `src/`); research doc + `htp/research/ads-plain-factory-renovation-2026-11-26/`; v2 doc marked superseded; decision logged; `htp/SYSTEM-MAP.md` ads row + changelog. Review page rebuilt for v3, version 4 (1795682183-c434): https://claude.ai/artifact/RyG6jsEGBcCc97XVUBEB5E
+- **Left / open:** not launched, not committed. Who answers Messenger; Dad's last order date before Tết for N3; Dad's check of the illustrated gates and frames; real photos of the xưởng for a "how it's made" ad (the research's strongest unused idea); whether "không đục phá / không bụi" is true for a swap.
+
+## Session 78: 2026-11-26 | Meta ads research: entertaining, scroll-stopping ads; 11 video concepts (research only)
+- **Tags:** `#htp-ads` `#meta` `#creative` `#research`
+- **Trigger:** Hughie: the ads should entertain and stop the scroll with curiosity, instead of piling on information people scrolling Facebook and Instagram don't care about; research it.
+- **Findings:** people give a mobile feed post about 1.7 s (Facebook IQ 2016) and recall it after 0.25 s; Meta's Toluna Reels study (Dec 2025) ranks direct-response Reels higher when the selling point is told in the video (5.3x), the product shows more than once (2.7x) and the logo stays under 25% of runtime (4.8x); Meta demotes withheld information, engagement bait and watchbait, so the curiosity has to pay off inside the ad; humor lifts attention and lowers source credibility (Eisend 2009), so the joke goes on the problem and the payoff is a demonstration; hook rate average 25.4% over 88,329 Meta video ads (Billo, H1 2026). The v2 statics led with the offer; the plain v3 statics stay as the quiet layer and the second ad for video viewers.
+- **Concepts:** A "Sau cửa này là tiệm gì?" (shutter reveals a real customer's shop, series), B "Thợ gì mà không chịu lấy tiền" (pay after test), C "5 giờ sáng" (noisy shutter repair), plus D-K (1.2 vs 2.0 ly quiz, power cut, lost remote, countdown to the install deadline, Ba chấm điểm, worst door replaced on the clock, "cửa nhà người ta" meme, how a cửa kéo is made at the xưởng). Builds on Session 77's v3: v3 fixed the overload but nothing happens in it; videos run beside the plain statics, and A-C and K produce the real footage the 26/11 decision names as the trigger to replace the illustrations. One filming day = 10 openings x 1 body x 3 endings = 30 versions.
+- **Files:** `htp/ads/scroll-stopping-ads-2026-11-26.md` (new).
+- **Follow-up (AI video):** Hughie asked about AI video and pointed at the LC Sign ads (@TonyLCSIGN, a 772k fan channel). Those are a real salesman filmed in the real factory, so the doc's new §9 says: copy the format with a real HTP face; use AI only for 2-4 s bait-and-switch openers, mood b-roll and editing (Veo via the existing Gemini plan, Kling 3.0 as backup, CapCut); no AI presenter or AI proof. Vietnam's AI Law 134/2025/QH15 (from 1/3/2026) wants visible labels where AI content could confuse; suggest "Cảnh tạo bằng AI" on AI shots and "Ảnh minh họa, tạo bằng AI" on the v3 statics.
+- **Left / open:** §8 decisions (which 3 concepts, who is on camera, which customers to film, a copy-rubric §4c for video hooks, audience split). Nothing filmed or launched. Not committed. `python tools/agy_opus.py --check` fell back to the Claude plan (KeyError 'gemini-argon-wtu-weekly'); `python tools/gemini_web.py status` crashes on the cp1252 console printing the account name (UnicodeEncodeError).
+
+## Session 79: 2026-11-26 | Meta ads v3: three ads switched to retouched real job photos (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#nhom-kinh` `#cua-keo` `#real-photos` `design`
+- **Trigger:** Hughie: "use real photo but tweak it so it look more impressive and ads-like?"
+- **Sources:** `htp/cong-trinh/projects/` (120 HTP jobs; contact sheets of the nhôm kính doors/windows and every cửa kéo job). Shortlist: nk06 Cái Răng doors, nk07 Ô Môn window, nk27 townhouse, p54 green gate, p55 pale gate, p56 dark gate. No real không-lá photo exists.
+- **Retouched in Gemini web** (scene only, product untouched, each checked side by side): N1 nk06/n008 (stamp filled with OpenCV first, since Gemini refuses watermark removal; stool, sack, billboards removed, blue sky) pass; N3 nk27/n065 (ramp removed, relit as early evening) pass; K2 p55/m126 (boxes, plastic, tools, house-number sign removed) pass; K1 p54/m125 fail (link pattern redrawn), so K1 stays illustrated. Gemini's daily image limit ran out before N2 (nk07/n012, stamp already filled) and a K1 retry.
+- **Result:** v3 is now N1, N3, K2 real ("Công trình thực tế") + N2, K1, K3 illustrated ("Ảnh minh họa"). Lockups moved where each photo is calm; N1's caption adds "Bộ cửa trong ảnh bên em lắp ở Cái Răng." Routing and rubric checks re-run.
+- **Files:** `htp/ads/creatives/2026-11-26-v3/` (PNGs re-rendered, `copy.json` with tag + source per ad, `real-photo-checks/` before/after sheets incl. the rejected K1, `src/prompts/real-*.txt`, `src/img/real-*.png`); v3 doc §3; decision logged. Review page NOT yet updated: version 4 still shows the all-illustrated v3.
+- **Left / open:** republish the review page with the real photos; N2 and K1 real versions when Gemini resets; Dad to confirm nk27 and p55 are HTP jobs and the retouched doors/gate are as built; Session 78's note on Vietnam's AI Law 134/2025/QH15 labels bears on the "Công trình thực tế" tag for AI-retouched photos.
+
+## Session 80: 2026-11-26 | Meta video ad: Mitadoor's new cửa nhôm line in the Porsche "The front: STUNNING" format (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#video` `#mitadoor` `#cua-nhom` `design`
+- **Trigger:** Hughie: "make a version of this video ad (instagram.com/p/DfltQ5rseQa) but for aluminium door … the new type … from Mitadoor production", with 10 Mitadoor renders in Downloads.
+- **Reference:** Porsche Centrum Amsterdam's Mission S reel, pulled with yt-dlp (agent-reach's Instagram backend has no logged-in browser; Jina gave the caption). 18.2 s, 7 shots of ~1.55 s, label + caps verdict popping on a deadpan male voice (Whisper transcript, pitch 94 Hz), black logo card.
+- **Built:** `build.py` (PIL frames piped to ffmpeg; edge-tts NamMinh voice per line, cached; verdicts pop on the word timings; synthesized kicks; loudnorm). 9:16, 18.0 s: Cửa vòm MÃN NHÃN → Cửa chính XỊN → Cửa phòng TINH TẾ → Đổi màu VẪN ĐẸP → Cổng BỀ THẾ → Nhìn từ xa NỔI BẬT → Lại gần CÒN ĐẸP HƠN → "Tất cả đều là CỬA NHÔM" → HTP card with phone + address. Tag "Ảnh minh họa và giọng đọc tạo bằng AI". Checked with contact sheets, a Whisper sync check (pops 0.01–0.12 s before each word) and ebur128 (−15 LUFS, peak −4.4 dBFS). Copy through humanizer + rubric (caption leads with Cần Thơ, not the badge).
+- **Files:** `htp/ads/meta-ads-mitadoor-video-2026-11-26.md` (new); `htp/ads/creatives/2026-11-26-mitadoor/` (MP4; `src/build.py`, 7 renders in `src/img/`, `src/assets/logo-white.png`, `src/vo/`); `htp/SYSTEM-MAP.md` ads row + changelog.
+- **Left / open:** confirm every door shown is aluminium (end card claim), that Mitadoor allows the renders and made them with AI, and that HTP can take orders on launch day; listen to the AI voice (unheard) or re-voice with Hughie/Thắng; add licensed music in Ads Manager or CapCut. No decision logged: these are drafts awaiting Hughie.
+
+## Session 81: 2026-11-26 | Meta ads v3: N2 on a real job photo, review page republished with before/after sheets (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#nhom-kinh` `#cua-keo` `#real-photos` `design`
+- **Trigger:** Session 79's handoff: republish the review page with the real-photo ads and their before/after sheets, then retry N2 and K1 once Gemini's image limit reset.
+- **Checks re-run:** the N1, N3 and K2 sheets and the rejected K1 sheet looked at again; N3 zoomed (folding doors, side window, upper window and door): product unchanged, but the lit rooms behind the glass are Gemini's, now said on the page and in the doc.
+- **N2:** nk07/n012 (Ô Môn, 04/10/2025, stamp pre-filled) retouched in Gemini: broom, blue object and smudges removed, blue sky. Pass on a zoom of the window: same 3×3 transom grille, the two vertical bars, eight horizontal bars at the same uneven spacing, handle. Lockup bottom-left (the ceiling is dark wood); tag Công trình thực tế; caption adds "Bộ cửa sổ trong ảnh bên em lắp ở Ô Môn." (N1's pattern, flagged on the page as droppable). Headline unchanged, so routing unchanged.
+- **K1:** four retries failed on Gemini's side (two generic errors, one "temporary service overload", one stalled reply), the last two with a crop that drops the man at the right edge. K1 stays illustrated; the next-try recipe is in the v3 doc §3.
+- **Review page:** `RyG6jsEGBcCc97XVUBEB5E` version 5 (`1795687954-269c`): N1, N2, N3 and K2 real; new "Real job photos, before and after" section with the five sheets and verdicts; each ad's Photo row links to its sheet; the AI-label question (Law 134/2025/QH15, with the Mitadoor video's label as precedent); launch gates updated. Builder: scratchpad `build_page_v3.py` (not kept).
+- **Files:** `htp/ads/creatives/2026-11-26-v3/` (`src/img/real-n2.png`, `src/ads.html` N2 block, `copy.json` N2 entry, `real-photo-checks/n2-o-mon-before-after.jpg`, the six PNGs and `v3-overview.jpg` re-rendered); v3 doc (status, TL;DR, §1, §2 N2, §3 table, K1 note and AI label, §5); `htp/SYSTEM-MAP.md` ads row and changelog. No decision logged: Session 79 already logged the real-photo rule.
+- **Left / open:** Hughie's verdict on the four real photos and on the AI label; Dad: are nk27 and p55 HTP jobs, and are the retouches as built?; K1 retry with the crop; `tools/gen-fail.png` is a stray Gemini screenshot from the failed runs (untracked).
+
+## Session 82: 2026-11-26 | Mitadoor reel v2: new voice from a Gemini TTS bake-off, "Cửa nhôm nguyên khối", no AI label, faster cuts (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#video` `#mitadoor` `#tts` `design`
+- **Trigger:** Hughie on Session 80's cut: switch to the ElevenLabs voice RmcV9cAq1TByxNSgbii7 ("Mc Hà My"), change the end line to "Cửa nhôm nguyên khối", go a little faster, drop the AI label. With ElevenLabs blocked: "search for quality vietnamese voice for substitutes then give me the video".
+- **ElevenLabs:** the `EleventLab_API` key is on the free plan, whose API refuses library voices (402 `paid_plan_required`, Lý Hải too) and whose licence is non-commercial. `elevenlab_api` in `~/.enki/credentials.env` is a key ID, not a key. `eleven_v4` ignores `voice_settings.speed`. Not used.
+- **Bake-off:** seven Gemini TTS takes of the full script (3.8, 3.1 and 2.5 Flash TTS; Sulafat, Despina, Erinome, Vindemiatrix) plus the edge NamMinh reference, scored by Whisper's exact-word count and two blind Gemini judges (3.1-flash-lite, 3-flash-preview). Picked 3.1 Flash TTS "Sulafat": 38/41, 8 and 9. The brand name was checked as "Thành" against edge-tts Thành/Thịnh controls. Table in the doc.
+- **Built:** `build.py` requests one Gemini take of the whole script (cached `vo/take.wav`), times its words with faster-whisper (difflib maps misheard tones), cuts each line at the pause midpoints and speeds it 1.15× with rubberband. Shot floor 1.35 s, tail 0.15 s. End card "Cửa nhôm / NGUYÊN KHỐI"; AI tag removed. 15.3 s (was 18.0); pops 0.00–0.07 s before each word (Whisper small and base); −14.6 LUFS, true peak −4.4 dBFS.
+- **Quota notes:** the Gemini key is free tier (10 requests a day per TTS model; 3.8 Flash TTS used up 26/11; Pro and Neon 429; Flash models 503 under load). `agy` is out of subscription quota for about 6.7 days on every model, and `gemini-4-argon-*` no longer exists there (now `gemini-4-hydrogen-*`), so the argon skill's model name is stale. The Gemini web account is on the free plan: selecting Neon opened an upgrade dialog, dismissed.
+- **Files:** `htp/ads/creatives/2026-11-26-mitadoor/` (MP4 re-rendered; `src/build.py`; `src/vo/` now `take.wav` and `take.json`, the old per-line edge-tts cache deleted; `src/vo/bakeoff/` with 8 MP3 samples); `htp/ads/meta-ads-mitadoor-video-2026-11-26.md` (status, TL;DR, §2 rewritten with the bake-off, §4, §5); `decisions/log.md`.
+- **Left / open:** Hughie listens ("Hưng Thành Phát", "xịn"); §4 checks 1–3 and music still open; Session 81's review page cites this video's AI label as the precedent for the AI-label question, which no longer holds.
+
+## Session 83: 2026-11-27 | Thuế GTGT: S-Invoice API research, 2026 tax rules, Q4 issued invoices read from vInvoice (no code)
+
+- **Tags:** `#htp` `#thue` `#vat` `#viettel` `#playwright` `research`
+- **Trigger:** Hughie asked how to manage thuế GTGT through Viettel S-Invoice's API. He then asked about balancing input and output invoices each quarter and what else to know about tax, and finally had Claude log into vinvoice.viettel.vn to read the issued invoices.
+- **Research:** Viettel's webservice spec (v11/2024, the TNCN excerpt) confirms `POST /auth/login` → `Cookie: access_token`, an IP allowlist before any API use, and the §7 endpoint list. Tax rules were checked for 2026: Luật QLT 108/2025; NĐ 252, 254, 245 and 253/2026; NĐ 310/2025; the 5-triệu bank-transfer rule (Luật 48/2024); TNDN at 15/17/20% (Luật 67/2025); môn bài abolished. The 8% VAT cut ends 31/12/2026 with no extension yet. All from secondary sources.
+- **Q4 check (27/11):** 15 issued invoices: 279.148.533 before VAT, 27.858.854 VAT, 307.007.387 total. #C26TTP39 ("Bị thay thế") left out. #C26TTP32 is at 8% and the other 14 at 10%. All buyers are companies. Read-only: search and pagination only, Hughie logged in himself.
+- **Found:** the CRM's `_vat_toggle` defaults to no VAT ("most jobs are billed without VAT"). The runbook's open questions ask the kế toán how those orders are invoiced and declared.
+- **Files:** `references/thue-hoa-don.md` (new: steps, check log, calendar, rules, questions for the kế toán); `decisions/log.md`; `SYSTEM-MAP.md` (fast-lookup row). Raw rows with customer names stay in the session scratchpad and `.playwright-cli/` (gitignored). No commits.
+- **Left / open:** đầu vào not checked (hoadondientu.gdt.gov.vn); six questions for the kế toán; next check ~20/12/2026; the S-Invoice API and a Sổ Thu Chi "Thuế quý" page not built.
+
+## Session 83: 2026-11-27 | Meta video ad: cửa cuốn "một ngày" from Veo clips in Google Flow (not launched); Mitadoor reel re-timed
+
+- **Tags:** `#htp-ads` `#meta` `#video` `#cua-cuon` `#veo` `#flow` `design`
+- **Trigger:** Hughie: "Create ads with similar concept for cửa cuốn. generate images through veo. store in artifact."
+- **Veo route:** the Gemini API key has no Veo models (404) and its image models answer free-tier 429; the Gemini web app's "Tạo video" is locked on the free plan. Google Flow through `playwright-cli` (profile `.playwright-profiles/gemini`, account Mai Hugh) worked once Hughie signed in again by hand. That account is now on Flow's free tier: 50 credits a day, Veo 3.1 Lite 10 per clip, Nano Banana 2.1 images free (Nano Banana Pro not selectable), clip downloads 720p only.
+- **Built:** 12 stills (two per shot); the best of each animated with Veo 3.1 Lite (one clip failed and was redone free). Credits ran out before the close-up, so it is a 2K still with a push-in; the shown 09:32 refresh had not come by 09:34. `build.py` copied from the Mitadoor build: clips decoded by ffmpeg with a start and speed, the "band" mode and the black-bar crop dropped, "Ảnh minh họa" on the scenes. Script from catalog facts (motor, bình tích điện, inox 304); copy through humanizer and the rubric. 15.3 s, −15.1 LUFS.
+- **Sync bug, fixed in both reels:** Whisper times a word that follows a pause inside the pause (up to 0.2 s early), and the Whisper re-check of the final file shares the bias, so Session 82's "pops 0.00–0.07 s before each word" was wrong for three Mitadoor verdicts. `tts()` now moves such starts to where the sound begins (loudness envelope); both reels re-rendered and checked on the envelope.
+- **Review page:** https://claude.ai/artifact/NdUFstziTZhtTWCfHivurF (reel, five Veo clips, stills, copy).
+- **Files:** `htp/ads/meta-ads-cua-cuon-video-2026-11-27.md` (new); `htp/ads/creatives/2026-11-27-cua-cuon/` (MP4; `src/build.py`, `clips/`, `img/`, `prompts/`, `vo/`, `assets/`); `htp/ads/creatives/2026-11-26-mitadoor/` (MP4 re-rendered, `src/build.py` timing fix); `htp/ads/meta-ads-mitadoor-video-2026-11-26.md` (sync note); `htp/SYSTEM-MAP.md` ads row and changelog; `decisions/log.md`.
+- **Left / open:** Hughie listens to both reels; music; optional Veo clip for the close-up when Flow has credits; Hughie's call on "Ảnh minh họa" for AI video scenes.
+
+## Session 84: 2026-11-27 | Meta video ad: cửa kéo "một ngày" from Veo clips in Google Flow (not launched)
+
+- **Tags:** `#htp-ads` `#meta` `#video` `#cua-keo` `#veo` `#flow` `design`
+- **Trigger:** Hughie, after the Session 83 handoff: "make for cửa kéo".
+- **Script:** the cửa cuốn reel's day with cửa kéo facts: Sáng ra: KÉO LÀ MỞ (đóng mở bằng tay, LP09), Ngủ trưa: VẪN THOÁNG (không lá), Cúp điện: VẪN MỞ (no motor or wiring, so no add-on), Nhà mặt đường: KÍN ĐÁO (có lá), Tối về: AN TÂM (a feeling), Lại gần: DÀY TỚI 1.6 LY (catalog thickness table). "Cửa kéo sắt", no "Đài Loan". The 3–5 hour install stayed out: showing it would need an AI install crew, and HTP's own work stays out of AI images.
+- **Built:** new Flow project "Cửa kéo 27/11" (agent settings are per project: 9:16, no confirm step). 12 stills plus a redrawn power-cut pair; five Veo 3.1 Lite clips for 40 of the 50 credits. Flow deleted the first shot-4 clip ("Đã xoá video") without charge and a simpler prompt worked. Veo drew shot 1 closing the gate, so the build plays 0–3.4 s of it reversed; shot 3 uses 2.3–4.3 s, before Veo jumps the gate back. The close-up is a 2K still with a push-in. `build.py` is the cửa cuốn build with new lines, `SHOTS`, end card and output name. 15.73 s, −14.8 LUFS, peak −4.5 dBFS. Copy through the humanizer.
+- **Voice check:** one Gemini TTS take (Sulafat). Two Gemini listeners hear "tại xưởng" and "Hưng Thành Phát" as written. Run on the cửa cuốn take as a control, both hear "chống sỉ" for "chống rỉ" and one hears "tài xưởng"; written into that reel's §4, not re-voiced, since Hughie hasn't listened yet.
+- **Sync:** checked on the loudness envelope. Whisper starts "an" and "dày" about 50 ms late, so those two pop 6 and 18 ms after their sound, within a frame; `tts()` corrects early starts only. Left as is.
+- **Review page:** https://claude.ai/artifact/728ec7eMPgGAt7gSVd89R2 (reel, five Veo clips, stills, copy).
+- **Files:** `htp/ads/meta-ads-cua-keo-video-2026-11-27.md` (new); `htp/ads/creatives/2026-11-27-cua-keo/` (MP4; `src/build.py`, `clips/`, `img/`, `prompts/`, `vo/`, `assets/`); `htp/ads/meta-ads-cua-cuon-video-2026-11-27.md` (§4 listener note); `htp/SYSTEM-MAP.md` ads row and changelog, stamped.
+- **Left / open:** Hughie listens to all three reels (cửa cuốn "chống rỉ" first); music; the "Ảnh minh họa" call; optional Veo close-ups for both reels (10 Flow credits were left on 27/11; they refresh at 09:32).
+
+## Session 85: 2026-11-27 | Clothing store: hiding the post/conduit cuts at the ceiling, rendered in Google Flow
+
+- **Tags:** `#design` `#images` `#flow` `#non-htp`
+- **Trigger:** Hughie sent `Pictures/HEIC Conversions/Express/IMG_8221.jpeg`: a red steel post and a conduit going through torn cuts in the drop ceiling, 8–10 of them on 2 walls of the Session 29 clothing store. He asked how to hide them, then for a photo of the idea (white gypsum box along the top of each wall, posts clad in fluted panel, spot track under the box).
+- **Delivered (next to the source photo):** `IMG_8221-after.jpg` (same view, finished), `IMG_8221-before-after.jpg` (left: the original marked up with the box zone, the conduit inside it and Vietnamese labels for the thợ; right: the finished view), `shop-ceiling-box-concept.jpg` (Session 29's v2 entrance render with oak-clad posts on both side walls and the box with spots). All are also in the Flow project "Tháng 11 16 - 10:27". The scripts stayed in the session scratchpad.
+- **Correction (Hughie):** the first "after" erased the white conduit. It is a live electrical conduit, so it can't be cut and the fix has to cover it. It leaves the wall about 15–25 cm below the ceiling (estimated from the post's width), so the box must come down about 30 cm, with its bottom below the tube. A text-only re-prompt ("keep the conduit, box below it") again drew a shallow box and erased the tube.
+- **What worked:** paint the box at its real depth onto the photo with PIL (flat white front face plus a grey underside, with an assert that the bottom sits below the tube's exit), upload it, and edit with "turn this mock-up into a photo and keep the geometry exactly". The detail-view edit box defaults to Nano Banana 2.1, which re-angled the camera and invented a wall corner. Switch it to Pro via the 🍌 chip → "Chọn nhóm mô hình"; Pro kept the framing.
+- **Outcome / Learning:**
+  - Flow showed "Bạn đã dùng hết tín dụng Google Flow", yet every image render ran. The edit settings say "Quá trình tạo sẽ tốn 0 tín dụng": images are free and only Veo uses credits. Flow's agent made 1 image per prompt although "2 kết quả" was set.
+  - For "after" photos where something must stay hidden in a fixed place (pipes, wiring), sketch the new geometry on the photo first. Prompts alone don't hold depth or position.
+  - The prompt picker lists a stack by its cover, which is the newest render. To edit the original again, open it in the detail view and select it in the right-hand history first.
+  - Flow image URLs are now `flow.google.com/asb/…` and need the signed-in session: `curl` gets the login page. Fetch inside the page: `playwright-cli eval` → `fetch(src with the size suffix swapped to =s0)` → FileReader data URL → base64-decode. `=s0` is the original (864x1152 at 3:4, 1152x864 at 4:3). This replaces Session 29's `curl` step. Upload is now the top "+" ("Trình đơn thêm nội dung nghe nhìn") → "Tải lên".
+  - The `GEMINI_API_KEY` is still free tier (`gemini-3-pro-image`, `gemini-3.1-flash-image`, `gemini-2.5-flash-image` all 429). Session 29's artifact page and its `store-design/` folder no longer exist.
+- **Left / open:** Hughie measures, at each of the 8–10 spots, the distance from the ceiling to where the tube leaves the wall. The box height = the largest of these + about 5 cm (30 cm assumed). The wide concept's box still looks shallower than that.
+
+## Session 86: 2026-11-27 | Research: overseas door tech not yet in Cần Thơ → self-sealing roller shutter (cửa cuốn chống ngập)
+
+- **Tags:** `#htp` `#research` `#strategy` `#flood` `#new-line`
+- **Trigger:** Hughie asked for a development direction that is unique and has less competition: technology from other countries that hasn't reached Vietnam or Cần Thơ.
+- **Method:** about 30 web searches (vi/en/ja), five Vietnamese competitor sites read, and a one-off Google (hl=vi gl=vn) plus Maps check from Ninh Kiều for each candidate (same playwright-cli pattern as `serp-snapshot.sh`). agy check fell back to the Claude plan.
+- **Finding:** the US-based web search showed zip screens, pergolas and flood barriers as absent from Vietnam; the Vietnam-localised check showed all three already sold here and in Cần Thơ. Truly absent: guillotine glass (low pain) and a roller shutter that seals itself (Bunka Shutter's AquaBottom, Japan, ≤500 mm). All four flood-barrier sellers reaching Cần Thơ (Thủy Liên Phát with a Sóc Trăng branch, Preca/Sơn Tinh with Wink Hotel Cần Thơ, Vina Chububika, Flood Control) bolt separate posts beside the shutter and leave its rails alone.
+- **Correction:** `htp/3x-plan-2026-11-13.md` §3E "no established Cần Thơ installer" for flood barriers is wrong; see the memo §1. The flood test becomes "will people pay for HTP's own self-sealing shutter".
+- **Files:** `htp/research/new-tech-directions-2026-11-27.md` (new memo), `htp/research/presence-check-2026-11-27.txt` (raw local results).
+- **Left / open:** Dad and the welders: can the workshop make a rail with a board channel plus EPDM strip, and at what cost per metre; tank test in the workshop; film at the ~9 Dec / ~24 Dec spring tides if water comes; 3x plan item 0.8 (flood post) still shows no record of running. Facebook, Zalo and TikTok sellers were not searched.
+- **Rejected (Hughie, same day):** "flooding is a small issue here." The flood line is off; the memo carries a rejection note. Next round screens on pain size first.
+- **Round 2 (Hughie's scope: inside HTP's lines; big pains = heat/AC bills and noise, dust, mosquitoes):** already in Vietnam: window roller shutters (Austdoor "Cửa sổ cuốn"), outside aluminium blinds, Low-E glazing, windows with insect screens, uPVC; screens and uPVC are crowded in Cần Thơ. Not found in Vietnam: inner windows (Japan's 内窓 / UK secondary glazing; UK tests about 45 dB vs about 34 dB for double glazing). Maps from Ninh Kiều finds no window or door soundproofing business. Pick: inner windows. Memo `htp/research/inner-window-direction-2026-11-27.md`; raw `htp/research/presence-check-2-2026-11-27.txt`, `presence-check-3-2026-11-27.txt`.
+- **Left / open (round 2):** one prototype inner window from current sliding profiles + laminated glass; dB before/after video; trial offers to 20 main-road past customers, 10 mini-hotels and music-box neighbours (suggested rule: 5 paid installs). Facebook/Zalo sellers and LIXIL Vietnam's full catalogue not checked.
+
+## Session 87: 2026-11-28 | Maps + Search rank re-check: Maps top 10 on 9 of 12 queries, first Search map pack (read-only)
+
+- **Tags:** `#seo-ads` `#gbp` `#maps` `read-only`
+- **Trigger:** Hughie: "check google map ranking again for search terms then log today result." (Came after two strategy chats: "is this the hard part of scaling?" and "everyone outcompetes me, e.g. Hoàng Tú Window"; answered from the 3x plan, the ads review and `research/competitor-hoang-tu-window-2026-11-27.md`, no files changed.)
+- **Ran:** `htp/research/maps-rank-snapshot.sh`, then `serp-snapshot.sh` (one at a time, Edge headed, no captcha) → `htp/research/maps-rank-2026-11-28.txt`, `serp-2026-11-28.txt`. Logged in `htp/gbp-maps-ranking.md` §4 and §5 (11-28 columns) and §9. The 11-21 check never ran.
+- **Found:** Maps up on every query HTP appears in, from all 3 points. Maps top 10 from BT on 9 of 12 queries (was 5). "cửa cuốn cần thơ" 25→12 from BT. Reviews still 23. First Search map pack: #3 for "cửa cuốn cần thơ". Competitor Search ads are back on all 7 money queries (cuanhomxingfacantho.com on every one); no HTP ad seen, though Hughie confirmed the ads are running (expected: nhôm kính and sửa chữa paused, 36–56% impression share on 25/11). Brand search: hungthanhphat.vn #1→#4, behind hungthanhphatdoor.com, which is renewed to 2027-11-24 but serves a "Suspend hungthanhphatdoor.com" page.
+- **Left / open (Hughie):** watch Search impr. share and lost IS (budget, rank) now that rivals bid on every money query; point hungthanhphatdoor.com's DNS at Vercel and write the 301 map (Session 62); next check 12-12.
+- **Learning:** `curl` through the rtk hook returned `000` for the old domain; Python `urllib` with Verisign RDAP (`rdap.verisign.com/com/v1/domain/…`) worked.
+
+## Session 88: 2026-11-30 | Thu Chi bớt lẻ: 1.530.000đ for a 1.532.500đ đơn counts as paid in full (live)
+
+- **Tags:** `#htp-crm` `#htp-thuchi` `#cong-no` `#deploy`
+- **Trigger:** Hughie: khách often send 1.530.000 for a 1.532.500 bill and he counts that as full payment; make Thu Chi do the same, then push to live.
+- **Built:** a Thu Chi "Trừ nợ" payment that leaves a KH đơn under 10.000đ short, where the đơn's tổng rounded xuống to the nghìn / chục nghìn equals what has been paid, now sets that đơn's existing Làm tròn rule (`xuong:1000` / `xuong:10000`), so the đơn reads trả đủ. The payment row stays the real money (Thu Chi shows 1.530.000đ); the đơn, hóa đơn and biên nhận print the Làm tròn row. `GET /api/no` KH rows carry `du_vnd` (the amounts that settle the đơn), so the picker card says "trả đủ (bớt lẻ 2.500đ)" before the tap. `set_order_lam_tron` no longer bumps the báo giá's `updated_at`: báo cáo reads it as the chốt date, so each bớt lẻ payment would have shown up as a chốt hôm nay.
+- **Files:** `product/htp-crm/store.py` (`lam_tron_du` new; `open_debts`, `pay_from_thuchi`, `set_order_lam_tron`), `product/htp-crm/tests_smoke_api_no.py`, `product/htp-thuchi/views.py` (`_debtor`), `product/htp-thuchi/tests_smoke.py`, `product/htp-thuchi/CLAUDE.md`.
+- **Deploy:** live 30/11. `store.py` was built from the then-live file (enki-6b had shipped the KH↔ĐL reprice minutes earlier) plus these hunks only; Thu Chi `views.py`. Only the two `app` services were rebuilt; the Zalo bot was not touched. `/opt/backup-local.sh` ran first. Rollback copies: `/opt/htp-crm/store.py.bak-2026-11-30-bot-le`, `/opt/htp-thuchi/views.py.bak-2026-11-30-bot-le`.
+- **Verified:** 49/49 CRM smoke tests on the exact deploy build; Thu Chi `tests_smoke.py` passes; live `GET /api/no` from thuchi-app gives `du_vnd` on all 11 open KH đơn (e.g. còn 22.427.000đ → trả đủ at 22.420.000đ); CRM `/health` 200, Thu Chi (sslip.io) `/health` 200.
+- **Left / open:** ĐL sổ nợ payments and the CRM's own thanh toán form are unchanged. A short amount that doesn't land on a rounded tổng (1.531.000đ for 1.532.500đ) still leaves còn 1.500đ. `thuchi.hungthanhphat.vn` still has no DNS record (first found in an earlier session); the sslip.io URL works.
+- **Commits:** `91a1d04` (pushed to origin `htp-crm/zalo-work-bot`). HEAD lacked the làm tròn code this builds on, so it commits the whole CRM as deployed on 30/11, every code file equal to the live copy (Sessions 89 and 90 included); 50/50 CRM smoke tests and the Thu Chi suite pass on exactly that tree. This log is the commit after it.
+
+## Session 89: 2026-11-30 | CRM: đổi khách KH ↔ ĐL tính lại giá các báo giá chưa chốt (live)
+
+- **Tags:** `#htp-crm` `#bao-gia` `#dai-ly` `bugfix` `live`
+- **Trigger:** Hughie: "Once i change khách hàng between đại lý and khách lẻ, the price did not automatically align. help me fix that then push".
+- **Found:** `quote_items.thanh_tien` is priced once, when a cửa is added. `store.update_customer` wrote the new `customers.type` and nothing re-priced the khách's saved báo giá. The intake wizard already follows the KH/ĐL radio live (`repriceAll`), so the bug was server-side only. Live data (read-only scan): no open báo giá or đơn hàng sits on the wrong bảng giá today, so nothing needed catching up.
+- **Changed (`product/htp-crm`):**
+  - `store.py`: `update_customer` calls the new `reprice_open_quotes(customer_id)` when the bảng giá changes (`(old == "DL") != (new == "DL")`). On every báo giá with `order_id IS NULL`: a table-priced cửa (`is_manual_price = 0`) gets the new bảng giá price (same maths as `app._price_quote_item`); a phụ kiện line whose tên + giá equal the old bảng giá's quick-add gets the new price; then `recompute_quote_derived_fields`, which re-prices báo giá-level khóa / motor. A quick quote (no hạng mục, no accessories) is skipped so its lump value isn't zeroed.
+  - `pricing.py`: `gia_nhanh(customer_type)` → `{tên: giá}` of the quick-adds.
+  - New `tests_smoke_doi_loai_khach.py`. It fails with the re-price switched off.
+  - `BAOGIA-PRICING-LOGIC.md` §1: the switch rule.
+- **Verification:** local 49/49 smoke. Live code + this change: 47/49, and the 2 failures are identical on pure live (`copilot_quote.py` not on the VPS; a `du_vnd` test from Session 88, ahead of live at the time). Commit tree (HEAD + fix): 42/44, with catalog + webleads failing identically on HEAD. On a copy of the live DB inside the container, a simulated KH → ĐL switch moved báo giá #164 from 38.947.680đ to 38.041.920đ with every cửa on the ĐL bảng giá; switching back restored it.
+- **Live:** `/opt/backup-local.sh` at 01:42 UTC (Telegram). `store.py` / `pricing.py` built from the live files (identical to local before the edit) plus only these hunks, LF. A hash check ran right before the swap. Rollback: `store.py.bak-2026-11-30-doi-loai`, `pricing.py.bak-2026-11-30-doi-loai`. `docker compose up -d --build app`; bot not restarted; `/health` 200. Session 88 (enki-7c) then shipped bớt lẻ on top of this `store.py`; live `/app/store.py` holds both.
+- **Git:** commit `4c0200a`, only this fix's hunks (staged with `hash-object` + `update-index` on top of HEAD). Pushed to `origin/htp-crm/zalo-work-bot` (`fa86fb9..4c0200a`, which also carried 9 earlier local commits; scanned for secrets first). `myhub` (the configured upstream, 4 weeks stale) not pushed. Docs and logs stay uncommitted with the rest of the tree.
+- **Left / open:**
+  - Đơn đã chốt never re-price on a switch (by design). The 8 KH-era đại lý đơn from Session 74 are still open.
+  - Hùng Quang Nhôm (#157) is KH with open báo giá #162 on bảng giá KH. If they're a đại lý, switching them now re-prices it.
+  - Cửa cuốn công nghệ Úc | Tole màu 5.2 zem blusc has a KH price but no ĐL one, so on a switch to ĐL it keeps its KH price.
+- **Learning:** the RTK hook rewrites `diff` output (no `<`/`>` lines), so `diff | grep -c` gave 0 on files that differ. Use `rtk proxy git diff --no-index` or `cmp`.
+
+## Session 90: 2026-11-30 | Zalo bot split: groups on Hughie's own Zalo, strangers stay on the burner (live, waiting for his QR scan)
+
+- **Tags:** `#htp-crm` `#zalo-bot` `#deploy` `live`
+- **Trigger:** Hughie: "Turn my personal cell phone into the bot for sending into the zalo group, but keep the other zalo phone number for sending out the stranger."
+- **Built:**
+  - `zalo-bot/bot.js`: `BOT_ROLE` = `group` / `dm` / unset (the old single account; any other value refuses to start). `group`: `/send`, `/groups`, digest, `/bot/sla` poll, group commands; DMs to Hughie's account are ignored, never forwarded; `selfListen` is on so his own `viec` / `xong` / `nhac` work, and `sendGroup` remembers its posts for 60 s so their echo is skipped. `dm`: `/send-dm`, `/send-catalog`; ignores group messages (no double replies); a customer's reply goes to the group bot's `/send` (web group, VND still masked).
+  - `docker-compose.yml`: `bot` (`htp-crm-bot`, `BOT_ROLE=group`, `./data-bot-group`) + new `bot-dm` (`htp-crm-bot-dm`, `BOT_ROLE=dm`, `./data-bot`: burner session + catalogs unchanged). `.dockerignore` adds `data-bot-group/`: the app image does `COPY . .`, so Hughie's Zalo session would have been baked into it.
+  - `app.py`: `BOT_DM_URL` (blank = `BOT_URL`) for `_bot_send_dm`, `_bot_send_catalog` and the Hôm nay "Gửi Zalo" buttons; `_bot_health(url)`; `/zalo/bot/qr?acc=dm`. `views.py`: `_bot_card`; `/zalo` shows Bot nhóm ("dùng Zalo cá nhân của Hiếu để quét") and Bot nhắn khách, each with its own QR.
+  - `.env.example` and the VPS `.env`: `BOT_DM_URL=http://htp-crm-bot-dm:8100`. New `tests_smoke_bot_split.py`.
+  - Docs: `ZALO-BOT-PLAN.md` locked decision amended; `htp/SYSTEM-MAP.md` §5 to §7 + changelog (enki-7c had drafted them as not deployed); root `SYSTEM-MAP.md`; `context/infrastructure.md`.
+- **Verified:** 50/50 smoke tests. `bot.js` against a fake zca-js in the scratchpad (not committed), 10 checks: a bad role refuses to start; group: family command → CRM → reply, the reply's echo skipped, Hughie's own command forwarded, his personal DMs never forwarded, `/send-catalog` + `/send-dm` 404; dm: group commands ignored, a reply forwarded to the group bot with VND masked, `/send` + `/groups` 404; unset role does both. Removing the echo guard fails the harness. Live: `/login` 200; the app sees both URLs; `htp-crm-bot-dm` logged in on the burner's saved session (`role= dm`, listener connected); `htp-crm-bot` serves a QR (`awaitingQR`); `/send-catalog` on the group bot and `/send` on the dm bot both 404; no `data-bot*` inside the app image.
+- **Live:** deployed 30/11 about 01:56 UTC. Pre-deploy `/root/htp-crm-predeploy/htp-20261130-015540.db` + `code-20261130-015540.tgz`. Shipped files were the live copies plus only these hunks (LF), hash-checked against live right before upload. `data-bot-group/last-digest.txt` was copied from `data-bot/` so today's digest isn't sent twice; the old `htp-crm-bot` was stopped before the burner's session started in `htp-crm-bot-dm`.
+- **Rollback:** untar the code tarball over `/opt/htp-crm`, then `docker compose up -d --build --remove-orphans` (the old `bot` service on `./data-bot` is the burner doing both again; the old `app.py` ignores `BOT_DM_URL`).
+- **Left / open:**
+  - Hughie scans the Bot nhóm QR at `crm.hungthanhphat.vn/zalo` with his own phone. Until then group pings, the web-lead ping and the SLA group alerts don't post (the 15-minute Telegram escalation still fires).
+  - After the scan, check `/groups` on `htp-crm-bot` lists both groups (`current` + `web`): his account must be a member of both.
+  - Not checked: whether Zalo PC (the desktop app) kicks the bot the way Zalo Web does.
+  - The burner is still in both groups and no longer posts there; removing it is optional.
+- **Learning:** a new data dir next to `/opt/htp-crm/data-bot` must go in `.dockerignore` and the runbook's tarball excludes, or a Zalo session ends up inside the image. And per Session 89, check file equality with a full `diff` or hashes, not `diff | grep -c`.

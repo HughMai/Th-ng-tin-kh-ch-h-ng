@@ -45,7 +45,8 @@ flowchart TD
         Caddy -->|ads.187-77-133-39.sslip.io:8080| Ads["ads-intake<br>(/opt/ads-review)"]
         Caddy -->|reader.187-77-133-39.sslip.io:8000| Reader["reader-app<br>(/opt/reader)"]
         
-        CRM <-->|Internal API :8100| Bot["htp-crm-bot<br>(Node.js zca-js)"]
+        CRM <-->|Internal API :8100| Bot["htp-crm-bot<br>(zca-js, groups: Hughie's own Zalo)"]
+        CRM -->|catalog + Gửi Zalo DMs :8100| BotDM["htp-crm-bot-dm<br>(zca-js, strangers: burner SIM)"]
         CRM <-->|X-Thuchi-Token :8000| ThuChi
     end
     
@@ -61,7 +62,8 @@ flowchart TD
 |---|---|---|---|
 | `caddy` | 80, 443 | `0.0.0.0:80, 443` | Standalone Caddy 2 reverse proxy with automatic ZeroSSL / Let's Encrypt TLS certificates. |
 | `htp-crm-app` | 8000 | `crm.hungthanhphat.vn`<br>`crm.187-77-133-39.sslip.io` | HTP Door CRM, Báo Giá engine, PWA backend. |
-| `htp-crm-bot` | 8100 | Internal network | Zalo work bot (Node.js + `zca-js`). Sends morning digests, workshop group pings, and catalog PDFs. |
+| `htp-crm-bot` | 8100 | Internal network | Zalo group bot (Node.js + `zca-js`, `BOT_ROLE=group`) on Hughie's own Zalo since 30/11. Sends morning digests and group pings, answers `viec` / `xong` / `nhac`. Session in `/opt/htp-crm/data-bot-group/`. |
+| `htp-crm-bot-dm` | 8100 | Internal network | Same image, `BOT_ROLE=dm`, on the burner SIM: the only account that messages strangers (website catalog PDFs, Gửi Zalo). Session + catalogs in `/opt/htp-crm/data-bot/`. |
 | `thuchi-app` | 8000 | `thuchi.hungthanhphat.vn`<br>`thuchi.187-77-133-39.sslip.io` | Sổ Thu Chi daily cash flow book with independent accountant auth. |
 | `ads-intake` | 8080 | `ads.187-77-133-39.sslip.io` | Google Ads review payload receiver. |
 | `reader-app` | 8000 | `reader.187-77-133-39.sslip.io` | Personal read-aloud server. |

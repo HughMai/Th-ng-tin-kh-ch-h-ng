@@ -20,7 +20,7 @@
       [Core Business: HTP Door]       [Infrastructure & Agents]         [Ventures & Strategy]
       • HTP CRM (crm.hungthanhphat)    • Hostinger VPS ("Hermes")       • Cần Thơ Venture Analysis
       • Sổ Thu Chi (thuchi...)        • Standalone Caddy (ZeroSSL)     • Hormozi Canon (15 books)
-      • Zalo Bot Sidecar (zca-js)      • Docker Containers (6 active)   • Strategic Post-Mortems
+      • Zalo Bot Sidecar (zca-js)      • Docker Containers (8 active)   • Strategic Post-Mortems
       • Website (hungthanhphat.vn)    • Off-box Telegram Backups       (Speed-to-Lead, CLO-3D, QR Menu)
       • Google Ads & /lp/* pages       • Hermes Agent (@BaoBei09bot)    
 ```
@@ -42,11 +42,11 @@
 | `context/` | **Modular AI context** | `about-me.md`, `about-business.md`, `priorities.md`, `business-htp.md`, `infrastructure.md`, `ventures-history.md` |
 | `history/` | **Chronological session ledger** | `sessions.md` (detailed records of all development sessions, files touched, commits, outcomes) |
 | `product/` | **Active production software** | `htp-crm/` (CRM, pricing, quoting, Zalo bot), `htp-thuchi/` (daily cash flow book) |
-| `htp/` | **HTP digital growth & marketing** | `ads/` (Google Ads), `bang-gia/` (PDF generators), `bao-gia-nhom-kinh/` (nhôm kính quote template, .xlsx), `catalog/` (`catalog-htp.pdf`), `brand/` (`logo-htp-door.png`), `plans/` |
+| `htp/` | **HTP digital growth & marketing** | `ads/` (Google Ads), `bang-gia/` (PDF generators), `bao-gia-nhom-kinh/` (nhôm kính quote template, .xlsx), `catalog/` (`catalog-htp.pdf`), `brand/` (`logo-htp-door.png`, `dong-phuc/` staff uniform design), `plans/` |
 | `agents/` | **AI agent architectures** | `hermes/` (Telegram assistant bot), `claude-worker/`, `session-digest/`, `onboarder/` |
 | `references/` | **Knowledge bases & runbooks** | `vps-access.md`, `hermes-setup.md`, `3ms-framework.md`, `hormozi/` (15 books/playbooks) |
 | `decisions/` | **Append-only decisions log** | `log.md` (40+ architectural and strategic decisions with rationales) |
-| `tools/` | **Operational scripts & utilities** | `system_map.py` (structure fingerprint), `gemini_web.py` (Gemini 4 Neon/Hydrogen browser subscription driver), `argon_web.py`, `agy_opus.py`, `collect-env.py`, `scripts/pull-backups.ps1` |
+| `tools/` | **Operational scripts & utilities** | `system_map.py` (structure fingerprint), `gemini_web.py` (Gemini 4 Neon/Hydrogen browser subscription driver), `gemini_img.py` (one image from the Gemini web app over the same session), `adlib.py` (Meta Ad Library keyword search → ads.json, creatives and a contact sheet), `argon_web.py`, `agy_opus.py`, `collect-env.py`, `scripts/pull-backups.ps1` |
 | `.claude/skills/` | **Custom agent skills** | `htp-agency`, `htp-review`, `quote-followup`, `content-machine`, `outreach`, `hormozi`, `taste-skill` |
 | `ventures/` | **Strategic venture analyses** | `2026-07-31-can-tho-venture-analysis.md` |
 
@@ -57,11 +57,11 @@
 | Application | Live URL | Code Location | Technology Stack | Deployment Method |
 |---|---|---|---|---|
 | **HTP CRM** | `https://crm.hungthanhphat.vn`<br>`https://crm.187-77-133-39.sslip.io` | `product/htp-crm/` | Python 3.12 (`python:3.12-slim` image), FastAPI, SQLite WAL, Vanilla JS PWA | `scp` to VPS `/opt/htp-crm/` + `docker compose up -d --build` |
-| **Zalo Work Bot** | Container `htp-crm-bot` (Internal port 8100) | `product/htp-crm/zalo-bot/` | Node.js, `zca-js` (headless Zalo) | Deployed alongside CRM in `/opt/htp-crm/zalo-bot` |
+| **Zalo Work Bot** | Containers `htp-crm-bot` (groups, Hughie's own Zalo) + `htp-crm-bot-dm` (strangers, burner SIM), same image picked by `BOT_ROLE` (Internal port 8100) | `product/htp-crm/zalo-bot/` | Node.js, `zca-js` (headless Zalo) | Deployed alongside CRM in `/opt/htp-crm/zalo-bot` |
 | **Sổ Thu Chi** | `https://thuchi.hungthanhphat.vn`<br>`https://thuchi.187-77-133-39.sslip.io` | `product/htp-thuchi/` | Python 3.11, FastAPI, SQLite WAL, Independent Auth | `scp` to VPS `/opt/htp-thuchi/` + `docker compose up -d --build` |
 | **HTP Website** | `https://hungthanhphat.vn` | `github.com/HughMai/Website-HTP` | Next.js 14 App Router, TypeScript, Tailwind | Vercel git push auto-deploy |
 | **NFC Danh Thiếp** | `https://hughmai.github.io/htp-danh-thiep/`<br>`/trung/` `/hai/` `/duong/` (on printed NFC chips + QR — never rename) | `github.com/HughMai/htp-danh-thiep` (public), local `C:\Users\mth97\htp-danh-thiep` | Static HTML + vCard, Python `build.py` (also print PDFs) | GitHub Pages from `main:/docs` on push |
-| **Ads Landing Pages** | `/lp/cua-cuon-can-tho`<br>`/lp/cua-keo-can-tho`<br>`/lp/cua-nhom-kinh-can-tho`<br>`/lp/sua-cua-cuon-can-tho`<br>+10 sitelink pages (list in `lib/lp-data.ts`) | Website repo (`lib/lp-data.ts`, `components/lp/`) | Next.js 14, 1-field Zalo lead capture | Deployed with website |
+| **Ads Landing Pages** | `/lp/cua-cuon-can-tho`<br>`/lp/cua-keo-can-tho`<br>`/lp/cua-nhom-kinh-can-tho`<br>`/lp/sua-cua-cuon-can-tho`<br>`/lp/cua-cuon-mitadoor-can-tho` (keyword Final URL of `"cửa cuốn mitadoor"`, Werich › Cua cuon)<br>+10 sitelink pages (list in `lib/lp-data.ts`) | Website repo (`lib/lp-data.ts`, `components/lp/`) | Next.js 14, 1-field Zalo lead capture | Deployed with website |
 | **Ads Review Intake** | `https://ads.187-77-133-39.sslip.io` | VPS `/opt/ads-review` | Python script, systemd service | Container `ads-intake` on VPS |
 | **Hermes Agent** | Telegram `@BaoBei09bot` | `agents/hermes/` | Nous Research Hermes, OpenRouter/NVIDIA API | Docker container on VPS |
 
@@ -76,12 +76,15 @@ flowchart TD
         
         subgraph caddy_shared Network
             CRM["htp-crm-app (Port 8000)<br>FastAPI + SQLite WAL"]
-            Bot["htp-crm-bot (Port 8100)<br>Node.js zca-js headless"]
+            Bot["htp-crm-bot (Port 8100)<br>zca-js, groups: Hughie's own Zalo"]
+            BotDM["htp-crm-bot-dm (Port 8100)<br>zca-js, strangers: burner SIM"]
             ThuChi["thuchi-app (Port 8000)<br>FastAPI + SQLite WAL"]
             Reader["reader-app (Port 8000)<br>Personal PDF Audio"]
             AdsIntake["ads-intake (Port 8080)<br>Search Term Ingestion"]
             
             CRM <-->|Direct API :8100| Bot
+            CRM -->|catalog + Gửi Zalo DMs, BOT_DM_URL| BotDM
+            BotDM -->|customer replies → web group, /send| Bot
             CRM <-->|GET /api/thu, GET /api/no, POST /api/no/tra (X-Thuchi-Token, Docker network only)| ThuChi
         end
         
@@ -122,8 +125,8 @@ sequenceDiagram
     Customer->>Web: Enters Zalo phone number on hero / landing page
     Web->>CRM: POST /api/yeu-cau (Phone, Source, Catalog=true)
     CRM->>CRM: Create customer record (status: lead)
-    CRM->>Bot: POST /send-catalog (Phone, PDF)
-    Bot-->>Customer: Instant Zalo DM: Greeting + catalog-htp.pdf
+    CRM->>Bot: POST /send-catalog (Phone, line = catalog_line(sourcePage))
+    Bot-->>Customer: Instant Zalo DM: Greeting + catalog-htp-<cua-cuon|cua-keo|nhom-kinh>.pdf (no single line → full catalog-htp.pdf)
     CRM->>Group: Ping group: "Khách web mới: [Phone] - Đã gửi catalog"
     Note over CRM,Group: If DM delivery fails, alert says "GỌI NGAY"
     
@@ -133,8 +136,10 @@ sequenceDiagram
     
     Customer->>CRM: Confirms order -> One-tap "Chốt"
     CRM->>CRM: Converts to Đơn Hàng (locks Báo Giá)
-    CRM->>Customer: Prints Biên nhận at the counter or with the thợ (bien-nhan route, VietQR for Còn lại)
+    CRM->>Customer: Prints Biên nhận at the counter or with the thợ (bien-nhan route, VietQR for Còn lại; a đại lý đơn's Đặt trước comes from sổ nợ, newest đơn carrying the balance — store.doc_paid. Hạng mục / VAT / làm tròn changes after chốt post their difference to a ĐL đơn's sổ nợ)
     CRM->>Customer: Prints one Hóa đơn for every đơn of a khách / đại lý (/khach/{id}/hoa-don; ĐL closes on sổ công nợ). Every hóa đơn / biên nhận route also serves `?pdf=1`: a WeasyPrint PDF named "<KHÁCH> - DH<id>.pdf", opened in the share sheet on phones
+    CRM->>Workshop: Đơn with cửa kéo → "In sổ xưởng cửa kéo" (/don-hang/{id}/so-xuong, also ?pdf=1): one A4 cut into 4 strips for the sổ cửa / sổ lá / sổ ray máng / sổ U. Số cánh from quote_items/order_items.khoa (trong khóa phải/trái = 1 cánh, empty = 2); numbers from pricing.so_xuong_keo
+    CRM->>CRM: Tổng tiền làm tròn lên/xuống (POST /bao-gia/{id}/lam-tron before chốt, /don-hang/{id}/lam-tron after; quotes/orders.lam_tron rule, applied after VAT by pricing.tong_tien everywhere; ĐL sổ nợ gets the difference). A cửa's thành tiền 1 bộ can be typed by hand (is_manual_price = 2)
     CRM->>Group: Pings workshop item-by-item (#29.1 Cửa kéo, #29.2 Nhôm kính), with a Google Maps "Chỉ đường" link to the đơn's địa chỉ lắp đặt (orders.dia_chi, else the khách's address). Each morning (GET /bot/digest) the group gets "🚚 LẮP HÔM NAY" (every đơn due today/overdue, any stage, đ/c + chỉ đường) before the chờ-sản-xuất list; Hôm nay shows "Sắp lắp đặt · 7 ngày tới"
     
     Customer->>CRM: Transfers 30% advance deposit via VietQR
@@ -156,9 +161,11 @@ sequenceDiagram
 | See past session work, commits, or feature histories | [`history/sessions.md`](file:///history/sessions.md) |
 | Understand past venture experiments (Speed-to-Lead, CLO-3D, QR Menu) | [`context/ventures-history.md`](file:///context/ventures-history.md) |
 | Review past strategic and architectural decisions | [`decisions/log.md`](file:///decisions/log.md) |
+| Messenger sales bot (`/fb/webhook`, Facebook ads → CRM lead + callback alerts), Meta setup | [`product/htp-crm/README.md`](file:///product/htp-crm/README.md) → Messenger bot; `messenger.py` |
 | Pull down fresh database backups from the VPS | Run `powershell -ExecutionPolicy Bypass -File .\scripts\pull-backups.ps1` |
 | Check HTP website brand rules and warranty policies | `C:\Users\mth97\Website-HTP\CLAUDE.md` |
 | Look up Hormozi business frameworks (offers, pricing, closing, leads) | [`references/hormozi-playbook.md`](file:///references/hormozi-playbook.md) and [`references/hormozi/`](file:///references/hormozi/) |
+| Check issued VAT invoices (Viettel vInvoice), quarterly tax dates and rules, open questions for the kế toán | [`references/thue-hoa-don.md`](file:///references/thue-hoa-don.md) |
 
 ---
 
