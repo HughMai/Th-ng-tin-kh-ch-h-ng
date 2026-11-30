@@ -132,11 +132,11 @@ sequenceDiagram
     
     Note over CRM: Hughie calls customer -> inputs measurements in wizard
     CRM->>CRM: Computes Báo Giá (KH retail formulas)
-    CRM->>Customer: Sends PDF/Excel Báo Giá (Signature + VietQR)
+    CRM->>Customer: Sends PDF/Excel Báo Giá (Signature; VietQR for the 30% tạm ứng + thông tin chuyển khoản only when "Kèm mã QR chuyển khoản" is ticked → /bao-gia/{id}/xuat?qr=1)
     
     Customer->>CRM: Confirms order -> One-tap "Chốt"
     CRM->>CRM: Converts to Đơn Hàng (locks Báo Giá)
-    CRM->>Customer: Prints Biên nhận at the counter or with the thợ (bien-nhan route, VietQR for Còn lại; a đại lý đơn's Đặt trước comes from sổ nợ, newest đơn carrying the balance — store.doc_paid. Hạng mục / VAT / làm tròn changes after chốt post their difference to a ĐL đơn's sổ nợ)
+    CRM->>Customer: Prints Biên nhận at the counter or with the thợ (bien-nhan route; VietQR for Còn lại only with ?qr=1, the "Thêm mã QR chuyển khoản" button, also on every hóa đơn; a đại lý đơn's Đặt trước comes from sổ nợ, newest đơn carrying the balance — store.doc_paid. Hạng mục / VAT / làm tròn changes after chốt post their difference to a ĐL đơn's sổ nợ)
     CRM->>Customer: Prints one Hóa đơn for every đơn of a khách / đại lý (/khach/{id}/hoa-don; ĐL closes on sổ công nợ). Every hóa đơn / biên nhận route also serves `?pdf=1`: a WeasyPrint PDF named "<KHÁCH> - DH<id>.pdf", opened in the share sheet on phones
     CRM->>Workshop: Đơn with cửa kéo → "In sổ xưởng cửa kéo" (/don-hang/{id}/so-xuong, also ?pdf=1): one A4 cut into 4 strips for the sổ cửa / sổ lá / sổ ray máng / sổ U. Số cánh from quote_items/order_items.khoa (trong khóa phải/trái = 1 cánh, empty = 2); numbers from pricing.so_xuong_keo
     CRM->>CRM: Tổng tiền làm tròn lên/xuống (POST /bao-gia/{id}/lam-tron before chốt, /don-hang/{id}/lam-tron after; quotes/orders.lam_tron rule, applied after VAT by pricing.tong_tien everywhere; ĐL sổ nợ gets the difference). A cửa's thành tiền 1 bộ can be typed by hand (is_manual_price = 2)

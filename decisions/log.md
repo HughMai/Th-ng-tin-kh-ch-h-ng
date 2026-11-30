@@ -2648,3 +2648,17 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** two Zalo sessions in one Node process (a bigger rewrite of `bot.js`, and one crash would take both); moving the customer DMs to Hughie's Zalo too.
 **What would change it:** a ban or repeated kicks on Hughie's account → move the group bot back to a burner (`BOT_ROLE` unset on one container is the old setup) or to OA/GMF.
 **Owner:** Hughie
+
+## 2026-11-30 — VietQR on the khách's documents is opt-in per print (?qr=1), off by default
+
+**Context:** On 17/11 Hughie had the QR and THÔNG TIN CHUYỂN KHOẢN taken off the báo giá, biên nhận and hóa đơn. Now he wants to choose each time.
+**Decision:**
+- No QR unless asked for. The báo giá page has one "Kèm mã QR chuyển khoản" tick for Xuất Báo Giá (Excel) and In Biên Nhận; every hóa đơn / biên nhận page has "Thêm / Bỏ mã QR chuyển khoản", and Tải PDF keeps the choice. It lives in the URL (`?qr=1`); nothing is stored.
+- The QR always comes with its typed twin (ngân hàng, STK, chủ TK, số tiền, nội dung CK): Zalo's file preview and Google Sheets mobile drop floating images (decision of 23/07).
+- Amounts: báo giá = 30% tạm ứng (the CAM KẾT term); biên nhận / hóa đơn = Còn lại; a đại lý's hóa đơn nhiều đơn = CÒN NỢ. Paid in full → "Đã thanh toán đủ", no code.
+- Nội dung CK = the mã on the paper + phone (`BG20260042 0901234567`), at most 25 chars. The báo giá's July "<phone> chuyen tien" is dropped so one job reads the same on every document.
+**Why:** a khách paying cash, a đại lý on công nợ or a paid-up job shouldn't get a payment code; a khách who will transfer should. A per-print switch needs no schema change and no JS, and the default keeps the 17/11 look.
+**Trade-offs:** the tick has to be set each time and isn't remembered per khách. A báo giá exported after the cọc is paid still asks for 30% if ticked. The QR is drawn locally, so `qrcode` is a dependency again.
+**Rejected:** a stored flag per báo giá / đơn (a migration for a per-print choice); one global on/off setting (the choice depends on the khách); the QR without the typed bank lines.
+**What would change it:** Hughie wanting it remembered per khách (a `customers` column), or the QR on by default.
+**Owner:** Hughie
