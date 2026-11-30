@@ -2672,3 +2672,12 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** the CRM (wrong login for the kế toán); a standalone app (a third login and deploy); one current wage on the thợ (a raise would rewrite old months).
 **What would change it:** a thưởng / phạt column, a per-day grid for thợ to check, or paying lương writing the Chi automatically.
 **Owner:** Hughie
+
+## 2026-11-30 — Chủ nhật is a paid công; a full month is 26 ngày ăn; bảng lương prints via Excel
+
+**Context:** Chấm tháng 11 from the paper grid. Hughie: tiền ăn is 35.000 × ngày, but someone who comes all 4 tuần (4 ngày nghỉ) gets 26 ngày; CN = 1 công for everyone; Hồng's tiền ăn full 910.000; "Bấm in should come out as excel file for further changes".
+**Decision:** CN is chấm 1 công and earns no tiền ăn. Ngày ăn = Mon–Sat days with công (½ counts); every ngày làm → 26, whatever the month's calendar. A typed "Tiền ăn cả tháng" overrides it. The print button downloads .xlsx with formulas; the browser print page stays.
+**Why:** October's paper is 31 công for 31 days and 26 ngày ăn for a full month. Excel lets Hughie fix a last number on paper day without a code change.
+**Trade-offs:** a thợ who actually works a Sunday gets no extra ăn (chấm 2 công or type tiền ăn). Edits made in Excel don't flow back into the app.
+**Rejected:** a flat 910.000 for everyone (October paid less to people who missed days); generating a PDF (no edits).
+**Owner:** Hughie

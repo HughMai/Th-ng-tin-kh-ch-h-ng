@@ -112,15 +112,18 @@ cases live in `tests_smoke.py`; when a real phrase parses wrong, add it there fi
 
 ## Chấm công + bảng lương thợ
 
-Tabs **Chấm công** (`/cong`) and **Lương** (`/luong`); thợ list at `/tho`; print sheet at
-`/luong/in?thang=` (A4 ngang, the columns of the old hand-written sheet plus Ký nhận).
+Tabs **Chấm công** (`/cong`) and **Lương** (`/luong`); thợ list at `/tho`. "In bảng lương"
+downloads `/luong/excel?thang=` (.xlsx, A4 ngang, Thành tiền / Còn lại / Tổng as formulas so
+Hughie can edit before printing); `/luong/in` is the same sheet as a browser print page.
 
 - Three tables in `store.py`: `workers` (never deleted; `left_work` hides from chấm công),
   `attendance` (one công per thợ per day: 0, ½, 1, 1½, 2; above 1 is tăng ca), `payroll` (one
   row per thợ per month, written on Lưu bảng lương).
-- **Còn lại = công × lương/ngày − ứng + ngày đi làm × tiền ăn/ngày.** "Ngày đi làm" counts
-  days with công > 0. This reproduces the October 2026 paper sheet exactly where its rows
-  weren't rounded by hand; the test uses two of its rows.
+- **Còn lại = công × lương/ngày − ứng + tiền ăn.** **Chủ nhật is chấm 1 công** (paid, Hughie
+  30/11; October's paper had 31 công for a 31-day month) but no tiền ăn. Ngày ăn = Mon–Sat
+  days with công > 0 (½ counts); a thợ at every ngày làm gets **26** (`FULL_MEAL_DAYS`) in
+  any month. "Tiền ăn cả tháng" (`payroll.meals_override_vnd`, blank = tự tính) replaces it.
+  The test uses two rows of the October paper sheet.
 - **Rates are a snapshot per month.** An unsaved month takes the thợ's latest earlier saved
   month, else the rates typed when they were added. A raise is made on the bảng lương and
   carries forward; it never rewrites a month already saved. `/tho` only edits name + nghỉ.
