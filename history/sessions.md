@@ -1632,3 +1632,22 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
   - Not checked: whether Zalo PC (the desktop app) kicks the bot the way Zalo Web does.
   - The burner is still in both groups and no longer posts there; removing it is optional.
 - **Learning:** a new data dir next to `/opt/htp-crm/data-bot` must go in `.dockerignore` and the runbook's tarball excludes, or a Zalo session ends up inside the image. And per Session 89, check file equality with a full `diff` or hashes, not `diff | grep -c`.
+
+## Session 91: 2026-11-30 | CRM: Sửa ngày lắp/giao on every đơn, and the ngày always reads lắp/giao (live)
+
+- **Tags:** `#htp-crm` `#hom-nay` `#zalo-bot` `live`
+- **Trigger:** Hughie: "Thêm chức năng sửa ngày lắp đặt, giao. Luôn ghi ngày lắp/giao, vì không cụ thể là ráp cho khách hoặc giao hàng." Anh Cường's đơn (#143, ĐL, cửa kéo) was booked to giao hôm nay and moved to thứ 4. "và phần thêm việc đơn lẻ ở bên ngoài."
+- **Found:** the đơn page only offered "Ghi ngày lắp đặt" while `install_date` was blank, so once a đơn had a ngày nobody could change it. `POST /don-hang/{id}/ngay-lap` stored any string it got and redirected even for a missing đơn.
+- **Built (`product/htp-crm`):**
+  - `views.py`: a "Sửa ngày lắp/giao" `<details>` inside `#don-head` on every đơn, prefilled with `install_date or today`. It sits in the swap target, so the prefill stays right after Đã giao stamps a ngày. The blank-only form is gone; "Lắp đặt & bảo hành" renders only when it has buttons (`#lap-dat` stays as the swap target). Labels: `_install_text` → "lắp/giao …" / "Chưa lắp/giao" / "Đã lắp/giao (chưa ghi ngày)"; Hôm nay "Lắp/giao hôm nay", "Sắp lắp/giao · 7 ngày tới", "Đã lắp/giao xong" and the review / bảo trì / còn nợ cards; báo giá "Ngày lắp/giao dự kiến" ×3; khách cũ "Ngày lắp/giao"; + Thêm việc and Sửa việc "Ngày lắp/giao"; sổ đơn khách lẻ card; ĐƠN SẢN XUẤT copy text.
+  - `app.py`: `_iso_date` (now shared with `_viec_when`); `order_set_install` answers 400 on a non-canonical ngày and 404 on an unknown đơn. Zalo digest: "⏰ LẮP/GIAO HÔM NAY", "📅 Lắp/giao …", "📅 Chưa hẹn ngày lắp/giao", "🚚 LẮP/GIAO HÔM NAY · … N đơn đi lắp/giao", and the care summary.
+  - Tests: new §10 in `tests_smoke_install_today.py`; label updates in its §2/§7/§9, `tests_smoke_phase4.py`, `tests_smoke_dia_chi_don.py`.
+- **Left alone:** đ/c labels ("Đ/c lắp đặt", "Sửa địa chỉ lắp đặt"), the "Lắp đặt & bảo hành" heading, hợp đồng / biên nhận / báo giá xlsx wording, `store.py` docstrings.
+- **Verified:** 50/50 smoke tests. Local, Edge at 390×844: header "Lắp/giao 30/11/2026"; Sửa ngày lắp/giao → 02/12 moved the đơn from Lắp/giao hôm nay to Sắp lắp/giao ("Thứ Tư 02/12 · còn 2 ngày"); Sửa việc shows "Ngày lắp/giao".
+- **Live:** deployed 30/11 about 02:36 UTC after `/opt/backup-local.sh` (off-box push OK). Live `app.py` / `views.py` were hash-checked equal to HEAD `65d4184` right before the swap; shipped HEAD plus these hunks (LF). Only `app` was rebuilt; both bots untouched. `/health` 200, `/login` 200, container file hashes match the upload. Rollback: `/opt/htp-crm/app.py.bak-2026-11-30-ngay-lap-giao` and `views.py.bak-2026-11-30-ngay-lap-giao`, then `docker compose up -d --build app`.
+- **Data:** with Hughie's OK, đơn #143 (Anh Cường) `install_date` 2026-11-30 → 2026-12-02 (guarded UPDATE, the same write as `set_order_install`).
+- **Commits:** `d54628f` (code + tests), then this log.
+- **Left / open:**
+  - "+ Thêm việc" and Sửa việc now label a việc's ngày "Ngày lắp/giao", which is my reading of "phần thêm việc đơn lẻ ở bên ngoài". A việc like "Kiểm tra remote" reads lắp/giao too. A việc's ngày was already editable (Sửa · Tính tiền).
+  - No inline đổi ngày on the Hôm nay cards: moving a đơn takes Xem đơn → Sửa ngày lắp/giao.
+  - Changing the ngày on a việc's own đơn does not move the việc (the other way round already happens in `update_viec`).
