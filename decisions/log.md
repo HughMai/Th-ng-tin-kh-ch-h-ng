@@ -2701,3 +2701,16 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** order_payments for đại lý (invisible to báo cáo / Thu Chi); allocating đại lý money by the đơn each payment names (changes every biên nhận / hóa đơn already printed from doc_paid); edit history for khoản (no one has asked who changed what).
 **What would change it:** the family paying đại lý đơn one by one rather than in lump sums, which would make per-đơn allocation worth the document change.
 **Owner:** Hughie
+
+## 2026-12-01 — Ảnh biên nhận on every Chi in Sổ Thu Chi; hàng is checked at the door, hóa đơn GTGT aren't scanned
+
+**Context:** Hughie asked how to kiểm soát hàng nhập per biên nhận: only the số tiền in the sổ, or scan the hóa đơn into Thu Chi. A Chi was date, nội dung, số tiền and hình thức, so the sổ knew money went out but not what came in, how many, at what đơn giá, or who checked it.
+**Decision:**
+- Paper rule, no code: whoever receives the hàng counts it against the biên nhận and signs. No signed biên nhận, no payment.
+- A photo of that biên nhận on its Chi in Sổ Thu Chi, from the quick form or Sửa, shrunk on the phone to ~200 KB. A Chi ≥ 500.000đ dated from 01/12/2026 without one shows "Thiếu biên nhận" on its row and in the month list.
+- Hóa đơn GTGT aren't scanned: the e-invoices are on hoadondientu.gdt.gov.vn ([`references/thue-hoa-don.md`](file:///references/thue-hoa-don.md)). What matters there is paying ≥ 5tr by chuyển khoản from the company account.
+**Why:** a photo takes seconds and keeps the NCC, số lượng, đơn giá and the signature, which a typed amount loses for good. Months of photos can later be read by AI in one batch for price history, with nobody typing line items. An amount threshold flags purchases without adding categories (locked decision #2); 500k because the sổ already holds a 900k ray nhôm purchase. Files, not BLOBs, keep the nightly DB snapshot under Telegram's 50 MB bot cap; new photos travel as their own nightly tar.
+**Trade-offs:** one more tap on a Chi that has a biên nhận, none on one that doesn't. The flag can't tell hàng from a bill over 500k (tiền điện), so those get flagged too; a photo of the bill clears it. Who deleted a photo isn't recorded. A photo only shows what the paper says: the count at the door is what catches giao thiếu.
+**Rejected:** typing each hàng line into the app (a stock system: it breaks "nhập 10 giây" and nobody would keep it up); categories; BLOBs in thuchi.db; OCR at entry time; scanning hóa đơn GTGT.
+**What would change it:** wanting price history per NCC (batch-read the photos with AI); hàng going missing after it arrives (a kiểm kho problem, not a biên nhận one); the flag nagging about bills (raise `ANH_TU_VND` or exempt them).
+**Owner:** Hughie
