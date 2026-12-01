@@ -154,3 +154,57 @@ document.addEventListener("submit", function (e) {
   var ask = (b && b.getAttribute("data-confirm")) || e.target.getAttribute("data-confirm");
   if (ask !== null && !confirm(ask)) e.preventDefault();
 });
+
+// Ảnh biên nhận. A phone photo is 3–8 MB and the sổ only needs it readable, so it
+// is redrawn at most 2000 px on its long side as a JPEG (~300 KB) before it leaves
+// the phone: quick on 4G, and the nightly Telegram backup stays under its 50 MB cap.
+// The browser applies the photo's EXIF rotation when drawing it. If anything here
+// fails, the original goes up as it is (the server takes up to 15 MB).
+function shrinkPhoto(file) {
+  return new Promise(function (done) {
+    if (!/^image\//.test(file.type) || !window.URL) return done(file);
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      try {
+        var k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k);
+        c.height = Math.round(img.naturalHeight * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) {
+          try { done(b && b.size < file.size ? new File([b], "bien-nhan.jpg", { type: "image/jpeg" }) : file); }
+          catch (err) { done(file); }
+        }, "image/jpeg", 0.8);
+      } catch (err) { done(file); }
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); done(file); };
+    img.src = url;
+  });
+}
+
+// data-auto (Sửa page) sends the moment a photo is picked; the quick form waits for Lưu.
+document.addEventListener("change", function (e) {
+  var inp = e.target;
+  if (inp.name !== "anh" || inp.type !== "file" || inp.busy) return;
+  var label = inp.closest("label"), text = label.querySelector("span");
+  text.dataset.text = text.dataset.text || text.textContent;
+  if (!inp.files.length) { text.textContent = text.dataset.text; label.classList.remove("has"); return; }
+  inp.busy = true; // swapping in the small files must not count as a new pick
+  text.textContent = "Đang thu nhỏ ảnh…";
+  Promise.all(Array.prototype.map.call(inp.files, shrinkPhoto)).then(function (files) {
+    try {
+      var dt = new DataTransfer();
+      files.forEach(function (f) { dt.items.add(f); });
+      inp.files = dt.files;
+    } catch (err) {} // an older phone: the originals go up as they are
+    setTimeout(function () { inp.busy = false; }, 0);
+    if (inp.hasAttribute("data-auto")) {
+      text.textContent = "Đang gửi ảnh…";
+      inp.form.submit();
+    } else {
+      text.textContent = "Đã chọn " + files.length + " ảnh — bấm Lưu";
+      label.classList.add("has");
+    }
+  });
+});

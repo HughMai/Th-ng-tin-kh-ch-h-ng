@@ -11,6 +11,7 @@ correction made in the CRM shows up immediately and can never drift.
 Dates are local Vietnam dates as TEXT 'YYYY-MM-DD' (see ``today_vn()``).
 Money is INTEGER VND. Never use SQLite date('now') for day logic (UTC).
 """
+import secrets
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
@@ -109,6 +110,20 @@ def configure(db_path: str) -> None:
         # payroll went live, so older databases get the column here.
         if "meals_override_vnd" not in {r["name"] for r in db.execute("PRAGMA table_info(payroll)")}:
             db.execute("ALTER TABLE payroll ADD COLUMN meals_override_vnd INTEGER")
+        # Ảnh biên nhận: the picture is a file in anh_dir(), one row per file here.
+        # Files, not BLOBs, so the nightly snapshot stays small enough for Telegram.
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS photos (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                entry_id    INTEGER NOT NULL REFERENCES entries(id),
+                file        TEXT NOT NULL,
+                created_by  TEXT NOT NULL DEFAULT '',
+                created_at  TEXT NOT NULL DEFAULT ''
+            )
+            """
+        )
+        db.execute("CREATE INDEX IF NOT EXISTS idx_photos_entry ON photos (entry_id)")
 
 
 @contextmanager
@@ -160,19 +175,79 @@ def update_entry(entry_id: int, kind: str, amount_vnd: int, entry_date: str,
 
 
 def delete_entry(entry_id: int) -> None:
+    """Xoá a row, and its ảnh biên nhận with it."""
+    gone = photos(entry_id)
     with _connect() as db:
+        db.execute("DELETE FROM photos WHERE entry_id = ?", (entry_id,))
         db.execute("DELETE FROM entries WHERE id = ?", (entry_id,))
+    for p in gone:
+        (anh_dir() / p["file"]).unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------- ảnh biên nhận
+
+# A Chi from ANH_TU_VND up says "thiếu biên nhận" until it has a photo. 500k, not
+# 1tr: the sổ already holds a 900k ray nhôm purchase. Rows dated before
+# ANH_TU_NGAY are left alone, since photos didn't exist yet.
+ANH_TU_VND = 500_000
+ANH_TU_NGAY = "2026-12-01"
+
+
+def thieu_anh(e: dict) -> bool:
+    """``e`` comes from entries_between, which counts its photos into ``anh``."""
+    return (e["kind"] == "chi" and e["amount_vnd"] >= ANH_TU_VND
+            and e["entry_date"] >= ANH_TU_NGAY and not e.get("anh"))
+
+
+def anh_dir() -> Path:
+    """Photos sit beside the database: data/anh/ (host /opt/htp-thuchi/data/anh)."""
+    return Path(_db_path).parent / "anh"
+
+
+def add_photo(entry_id: int, data: bytes, ext: str, who: str) -> int:
+    """Keep one checked image (app._anh_ext) for a row. The name is ours, never
+    the upload's, so nothing a phone sends can pick the path."""
+    name = f"{entry_id}-{secrets.token_hex(8)}.{ext}"
+    anh_dir().mkdir(parents=True, exist_ok=True)
+    (anh_dir() / name).write_bytes(data)
+    with _connect() as db:
+        return db.execute(
+            "INSERT INTO photos (entry_id, file, created_by, created_at) VALUES (?, ?, ?, ?)",
+            (entry_id, name, who, now_vn()),
+        ).lastrowid
+
+
+def photos(entry_id: int) -> list:
+    with _connect() as db:
+        return [dict(r) for r in db.execute(
+            "SELECT * FROM photos WHERE entry_id = ? ORDER BY id", (entry_id,))]
+
+
+def get_photo(photo_id: int) -> dict:
+    with _connect() as db:
+        r = db.execute("SELECT * FROM photos WHERE id = ?", (photo_id,)).fetchone()
+    return dict(r) if r else {}
+
+
+def delete_photo(photo_id: int) -> None:
+    p = get_photo(photo_id)
+    with _connect() as db:
+        db.execute("DELETE FROM photos WHERE id = ?", (photo_id,))
+    if p:
+        (anh_dir() / p["file"]).unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------- xem sổ
 
 def entries_between(start: str, end: str) -> list:
     """Manual entries in a VN date range, inclusive. Newest first within a day
-    so a fresh entry lands at the top of the list the person just typed into."""
+    so a fresh entry lands at the top of the list the person just typed into.
+    ``anh`` is how many ảnh biên nhận the row has."""
     with _connect() as db:
         rows = db.execute(
-            "SELECT * FROM entries WHERE entry_date BETWEEN ? AND ? "
-            "ORDER BY entry_date DESC, id DESC", (start, end),
+            "SELECT e.*, (SELECT COUNT(*) FROM photos p WHERE p.entry_id = e.id) AS anh "
+            "FROM entries e WHERE e.entry_date BETWEEN ? AND ? "
+            "ORDER BY e.entry_date DESC, e.id DESC", (start, end),
         ).fetchall()
     return [dict(r) for r in rows]
 

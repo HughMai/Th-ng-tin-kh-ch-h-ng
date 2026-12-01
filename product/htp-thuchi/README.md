@@ -154,6 +154,9 @@ Then log in on a phone, add one real Chi, and check a CRM payment from today sho
 ([`scripts/backup-local.sh`](scripts/backup-local.sh)) daily at 02:00 via
 `/etc/cron.d/htp-backup`, snapshotting **both** `htp.db` and `thuchi.db` into
 `/opt/backups` with 30-day retention (`VACUUM INTO`, WAL-safe, no downtime).
+Since 2026-12-01 it also sends the ảnh biên nhận added since its last good push
+(`data/anh/`: files, so the DB snapshot doesn't hold them) to Telegram as one tar;
+the marker is `/opt/backups/.anh-sent`.
 
 > ⚠️ **These snapshots are on the same box.** They cover app bugs, bad writes and
 > accidental deletes — **not** losing the VPS. Finishing the job means configuring an

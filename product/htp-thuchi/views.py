@@ -18,7 +18,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.page import PageMargins
 
-from store import METHOD_LABELS, METHODS
+from store import ANH_TU_VND, METHOD_LABELS, METHODS, thieu_anh
 
 
 def esc(x) -> str:
@@ -201,14 +201,32 @@ _MIC = ('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="cur
         '<rect x="9" y="3" width="6" height="11" rx="3"/>'
         '<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>')
 
+_CAM = ('<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"'
+        ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>')
+
+
+def _cam(text: str, auto: bool = False) -> str:
+    """Ảnh biên nhận: a file input dressed as a button. No ``capture``, so the
+    phone offers the camera or the thư viện (the kế toán gets photos over Zalo).
+    ``auto`` sends as soon as a photo is picked (app.js); otherwise Lưu does."""
+    return (f'<label class="cam">{_CAM}<span>{text}</span><input type="file" name="anh"'
+            f' accept="image/*" multiple{" data-auto" if auto else ""}></label>')
+
+
+_DAY_ERRORS = {
+    "so-tien": "Chưa nhập số tiền — gõ số rồi lưu nhé.",
+    "anh": "Đã lưu vào sổ, nhưng ảnh không đọc được — bấm Sửa ở dòng đó để chụp lại.",
+}
+
 
 def _quick_form(day: str, error: str = "", voice: dict | None = None, stt: bool = False) -> str:
     """The hero. Amount first and autofocused, one tap to save. ``voice`` is a
     spoken line already parsed (app._parse_noi): the form comes back filled in
     and waits for a glance and a tap on Lưu — it never saves itself. The mic
     stays hidden until app.js finds speech recognition on the phone."""
-    err = ('<div class="callout callout-danger">Chưa nhập số tiền — gõ số rồi lưu nhé.</div>'
-           if error == "so-tien" else "")
+    err = (f'<div class="callout callout-danger">{_DAY_ERRORS[error]}</div>'
+           if error in _DAY_ERRORS else "")
     v = voice or {}
     amount = f"{v['amount']:,}".replace(",", ".") if v.get("amount") else ""
     # What was heard goes in Nội dung as said, for the person to trim or fix there.
@@ -217,7 +235,7 @@ def _quick_form(day: str, error: str = "", voice: dict | None = None, stt: bool 
     heard = "Chưa rõ Thu hay Chi: bấm chọn rồi Lưu." if v and not v.get("kind") else ""
     warn = " callout-warn" if heard else ""
     return f"""
-<form class="quick" method="post" action="/them">
+<form class="quick" method="post" action="/them" enctype="multipart/form-data">
   <input type="hidden" name="ngay" value="{esc(day)}">
   {err}
   <div class="amount-row">
@@ -232,6 +250,7 @@ def _quick_form(day: str, error: str = "", voice: dict | None = None, stt: bool 
          placeholder="Mua tôn, đổ xăng, tiền điện…">
   <label>Hình thức</label>
   {_seg_method("hinh_thuc", v.get("method", "tien_mat"))}
+  {_cam("Chụp ảnh biên nhận")}
   <button class="btn big mt-4">Lưu vào sổ</button>
   <div class="hint">Thu tiền khách: bấm Lưu rồi chọn đúng người còn nợ — tiền trừ thẳng
   vào công nợ bên CRM. Tiền ghi bên CRM cũng tự hiện ở đây, không cần nhập lại.</div>
@@ -257,10 +276,15 @@ def _methods_html(methods: list) -> str:
 
 
 def _entry_line(e: dict) -> str:
-    """A manual row: description, who wrote it, amount, and a sửa link."""
+    """A manual row: description, who wrote it, amount, and a sửa link. A Chi big
+    enough to need a biên nhận says so until it has a photo (store.thieu_anh)."""
     who = e.get("updated_by") or e.get("created_by") or ""
     stamp = f" · {esc(who)}" if who else ""
     edited = " · đã sửa" if e.get("updated_by") else ""
+    if e.get("anh"):
+        edited += f' · <a class="anh-n" href="/sua/{e["id"]}">{e["anh"]} ảnh</a>'
+    elif thieu_anh(e):
+        edited += f' <a class="tag warn" href="/sua/{e["id"]}">Thiếu biên nhận</a>'
     desc = esc(e["description"]) or '<span class="dim">(không ghi nội dung)</span>'
     sign = "+" if e["kind"] == "thu" else "−"
     return f"""
@@ -432,7 +456,7 @@ def tru_no_page(day: str, amount: int, method: str, mo_ta: str, q: str, matches:
 
 
 def month_page(month: str, rows: list, totals: dict, methods: list, crm_error: str,
-               user: str) -> str:
+               user: str, missing: list = ()) -> str:
     from store import today_vn
 
     today = today_vn()
@@ -463,17 +487,27 @@ def month_page(month: str, rows: list, totals: dict, methods: list, crm_error: s
   <tr><th>Ngày</th><th>Thu</th><th>Chi</th><th>Còn lại</th></tr>
   {''.join(trs)}
 </table>"""
+    # The kế toán's to-do: each Chi still waiting for its biên nhận, oldest first.
+    thieu = ""
+    if missing:
+        items = "".join(
+            f'<a href="/sua/{e["id"]}">{fmt_date(e["entry_date"])[:5]} · '
+            f'{esc(e["description"]) or "(không ghi nội dung)"} · {fmt_vnd(e["amount_vnd"])}</a>'
+            for e in reversed(missing))
+        thieu = (f'<div class="callout callout-warn thieu"><b>{len(missing)} khoản chi từ '
+                 f'{fmt_vnd(ANH_TU_VND)} chưa có ảnh biên nhận</b>{items}</div>')
     body = f"""
 {nav}
 <h2>Tháng {int(month[5:7])}/{month[:4]}</h2>
 {_totals_html(totals)}
 {_methods_html(methods)}
 {warn}
+{thieu}
 {table}"""
     return page("Theo tháng", body, active="/thang", user=user)
 
 
-def edit_page(entry: dict, user: str) -> str:
+def edit_page(entry: dict, user: str, photos: list = (), error: str = "") -> str:
     amount = f"{int(entry['amount_vnd']):,}".replace(",", ".")
     who = entry.get("created_by") or "—"
     stamp = f"Ghi bởi {esc(who)} · {fmt_date(entry.get('created_at'))}"
@@ -493,6 +527,8 @@ def edit_page(entry: dict, user: str) -> str:
   <button class="btn big mt-4">Lưu thay đổi</button>
   <div class="hint">{stamp}</div>
 </form>
+<h2>Ảnh biên nhận</h2>
+{_photos_html(entry, photos, error)}
 <div class="row">
   <a class="btn done" href="/ngay?ngay={esc(entry['entry_date'])}">Quay lại</a>
   <form method="post" action="/xoa/{entry['id']}" style="flex:1;display:flex"
@@ -501,6 +537,27 @@ def edit_page(entry: dict, user: str) -> str:
   </form>
 </div>"""
     return page("Sửa dòng", body, active="/ngay", user=user)
+
+
+def _photos_html(entry: dict, photos: list, error: str) -> str:
+    """The row's ảnh biên nhận: tap one to open it full size (a new tab, so an
+    iPhone home-screen app keeps its way back), Xoá ảnh under each, then a button
+    that sends a new photo the moment it is picked."""
+    err = ('<div class="callout callout-danger">Ảnh không đọc được — chụp lại, hoặc chọn '
+           'ảnh JPG / PNG.</div>' if error == "anh" else "")
+    figs = "".join(
+        f'<figure><a href="/anh/{p["id"]}" target="_blank" rel="noopener">'
+        f'<img src="/anh/{p["id"]}" alt="Ảnh biên nhận {i}" loading="lazy"></a>'
+        f'<figcaption><span>{esc(p["created_by"]) or "—"} · {fmt_date(p["created_at"])}</span>'
+        f'<form method="post" action="/anh/xoa/{p["id"]}" data-confirm="Xoá ảnh này?">'
+        f'<button class="linkbtn">Xoá ảnh</button></form></figcaption></figure>'
+        for i, p in enumerate(photos, 1))
+    grid = f'<div class="anh">{figs}</div>' if figs else ""
+    text = "Thêm ảnh" if photos else "Chụp ảnh biên nhận"
+    return f"""{err}{grid}
+<form method="post" action="/anh/them/{entry['id']}" enctype="multipart/form-data">
+  {_cam(text, auto=True)}
+</form>"""
 
 
 # ---- chấm công + bảng lương ---------------------------------------------------

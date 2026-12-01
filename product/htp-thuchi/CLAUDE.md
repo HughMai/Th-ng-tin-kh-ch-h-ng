@@ -48,7 +48,7 @@ Full runbook, including the CRM-side token and the Caddy block: [`README.md`](RE
 |---|---|
 | `app.py` | FastAPI routes, per-person auth (HMAC-SHA256 session cookie), CRM money-in fetch |
 | `views.py` | All server-rendered Vietnamese HTML |
-| `store.py` | SQLite data layer — `entries`, plus day/month aggregation; `workers` / `attendance` / `payroll` for chấm công |
+| `store.py` | SQLite data layer — `entries`, plus day/month aggregation; `workers` / `attendance` / `payroll` for chấm công; `photos` for ảnh biên nhận (files in `data/anh/`) |
 | `static/app.css` | "Quiet Ledger" tokens, teal variant (see [`DESIGN.md`](DESIGN.md)) |
 
 ## How the CRM link works
@@ -132,6 +132,35 @@ Hughie can edit before printing); `/luong/in` is the same sheet as a browser pri
   tháng M" on the month's last day, once that day comes, = công + tiền ăn (Tổng Cộng + ứng).
   Read live from the bảng lương like the CRM rows, **never copied into `entries`**. Ứng lives
   only on the bảng lương, so nobody types "ứng lương" into the sổ (it would count twice).
+
+## Ảnh biên nhận
+
+A photo of the supplier's biên nhận on its Chi, so hàng nhập can be checked against what was
+paid. Optional on any manual row; CRM rows never take one.
+
+- **Added from** the quick form ("Chụp ảnh biên nhận", Chi only: CSS `:has()` hides it for Thu,
+  whose money goes to the CRM with no row here) or the Sửa page (`POST /anh/them/{entry_id}`,
+  sent the moment a photo is picked). No `capture` attribute, so the phone offers the camera or
+  the thư viện; `multiple` is on for a lump payment covering several biên nhận.
+- **The flag:** a Chi ≥ `store.ANH_TU_VND` (500.000đ) dated from `ANH_TU_NGAY` (01/12/2026)
+  with no photo shows **Thiếu biên nhận** on its row, and the month view lists every such Chi
+  for the kế toán. 500k, not 1tr: the sổ already had a 900k ray nhôm purchase. It's an amount
+  threshold, not a category, so locked decision #2 stands.
+- **Storage:** `photos` (entry_id, file, created_by, created_at) plus the file in `data/anh/`
+  (host `/opt/htp-thuchi/data/anh`). Files, not BLOBs: the nightly DB snapshot has to stay
+  under Telegram's 50 MB bot cap. The file name is ours (`{entry_id}-{16 hex}.jpg`), never the
+  upload's. Xoá dòng deletes its photos (rows and files); Xoá ảnh deletes one.
+- **Checks:** the type comes from the first bytes (JPEG / PNG / WebP; HEIC is refused), max
+  15 MB (`ANH_MAX_BYTES`). `GET /anh/{id}` sits behind the session like every route. A refused
+  photo on the quick form still saves the Chi and says so (`?loi=anh`).
+- **Shrunk on the phone:** `static/app.js` redraws each photo at ≤ 2000 px as a JPEG (~200 KB)
+  and swaps it into the input before sending; if that fails, the original goes up.
+- **FastAPI gotcha:** a file box left empty arrives as `""`, and `list[UploadFile]` 422s on it,
+  which breaks every quick-form save without a photo. The routes take `list[UploadFile | str]`
+  and `_save_photos` skips the strings. The test sends that empty part.
+- **Backup:** `/opt/backup-local.sh` sends the photos added since its last good push to
+  Telegram each night as one tar. The marker `/opt/backups/.anh-sent` only moves once Telegram
+  has them, so a failed night is resent the next.
 
 ## Locked decisions (do not change without asking)
 

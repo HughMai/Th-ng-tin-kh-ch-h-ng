@@ -636,6 +636,77 @@ assert "Ngụy Văn Tấn" in client.get("/luong?thang=2026-10").text
 assert tan not in {p["worker_id"] for p in store.payroll("2027-02")}
 assert views.fmt_cong(31.0) == "31" and views.fmt_cong(28.5) == "28,5"
 
+# ---- ảnh biên nhận: a Chi from 500k needs its photo ----------------------------
+login("pw-ketoan")
+JPG = b"\xff\xd8\xff\xe0" + b"bien-nhan" * 40  # the server checks the first bytes only
+D12 = "2026-12-05"
+NOTHING_PICKED = {"anh": ("", b"", "application/octet-stream")}  # what a browser sends
+r = client.post("/them", data={"kind": "chi", "so_tien": "3.200.000", "ngay": D12,
+                               "mo_ta": "Mua nhôm Xingfa"}, files=NOTHING_PICKED, follow_redirects=False)
+assert r.status_code == 303 and r.headers["location"] == f"/ngay?ngay={D12}", r.headers.get("location")
+nhom = store.entries_between(D12, D12)[0]
+assert nhom["anh"] == 0 and store.thieu_anh(nhom)
+store.add_entry("chi", 200_000, D12, "Đổ xăng", "tien_mat", "Kế toán")
+store.add_entry("thu", 5_000_000, D12, "Bán phế liệu", "tien_mat", "Kế toán")
+store.add_entry("chi", 900_000, "2026-11-23", "Ray dây nhôm", "tien_mat", "Kế toán")
+r = client.get(f"/ngay?ngay={D12}")
+assert r.text.count("Thiếu biên nhận") == 1, "only the 3,2tr Chi: not xăng 200k, not a Thu"
+assert 'enctype="multipart/form-data"' in r.text and 'name="anh"' in r.text, "quick form takes a photo"
+assert "Thiếu biên nhận" not in client.get("/ngay?ngay=2026-11-23").text, \
+    "a row from before photos began is never flagged"
+r = client.get("/thang?thang=2026-12")
+assert "1 khoản chi từ 500.000đ chưa có ảnh biên nhận" in r.text and f'href="/sua/{nhom["id"]}"' in r.text
+
+# not an image: refused, nothing kept, and the Sửa page says so
+r = client.post(f"/anh/them/{nhom['id']}", files={"anh": ("x.jpg", b"<html>no", "image/jpeg")},
+                follow_redirects=False)
+assert r.headers["location"] == f"/sua/{nhom['id']}?loi=anh" and store.photos(nhom["id"]) == []
+assert "Ảnh không đọc được" in client.get(r.headers["location"]).text
+
+r = client.post(f"/anh/them/{nhom['id']}", files=[("anh", ("a.jpg", JPG, "image/jpeg")),
+                                                  ("anh", ("b.jpg", JPG, "image/jpeg"))],
+                follow_redirects=False)
+assert r.status_code == 303 and r.headers["location"] == f"/sua/{nhom['id']}"
+ps = store.photos(nhom["id"])
+assert len(ps) == 2 and ps[0]["created_by"] == "Kế toán"
+assert (store.anh_dir() / ps[0]["file"]).read_bytes() == JPG and ps[0]["file"].endswith(".jpg")
+r = client.get(f"/ngay?ngay={D12}")
+assert "Thiếu biên nhận" not in r.text and "2 ảnh" in r.text
+assert "chưa có ảnh biên nhận" not in client.get("/thang?thang=2026-12").text
+assert f'src="/anh/{ps[0]["id"]}"' in client.get(f"/sua/{nhom['id']}").text
+
+r = client.get(f"/anh/{ps[0]['id']}")
+assert r.status_code == 200 and r.content == JPG and r.headers["content-type"] == "image/jpeg"
+assert client.get("/anh/999999").status_code == 404
+client.cookies.clear()
+r = client.get(f"/anh/{ps[0]['id']}", follow_redirects=False)
+assert r.status_code == 303 and r.headers["location"] == "/login", "biên nhận carry prices: login only"
+r = client.post(f"/anh/them/{nhom['id']}", files={"anh": ("c.jpg", JPG, "image/jpeg")},
+                follow_redirects=False)
+assert r.status_code == 303 and len(store.photos(nhom["id"])) == 2, "no upload without a login"
+login("pw-ketoan")
+
+# straight from the quick form; an unreadable photo still saves the Chi and says so
+r = client.post("/them", data={"kind": "chi", "so_tien": "1.500.000", "ngay": D12, "mo_ta": "Mua sơn"},
+                files={"anh": ("c.jpg", JPG, "image/jpeg")}, follow_redirects=False)
+assert r.headers["location"] == f"/ngay?ngay={D12}"
+assert [e["anh"] for e in store.entries_between(D12, D12) if e["description"] == "Mua sơn"] == [1]
+r = client.post("/them", data={"kind": "chi", "so_tien": "2.000.000", "ngay": D12, "mo_ta": "Mua ray"},
+                files={"anh": ("d.heic", b"\x00\x00\x00\x18ftypheic", "image/heic")},
+                follow_redirects=False)
+assert r.headers["location"] == f"/ngay?ngay={D12}&loi=anh"
+assert "ảnh không đọc được" in client.get(r.headers["location"]).text
+assert [e["anh"] for e in store.entries_between(D12, D12) if e["description"] == "Mua ray"] == [0]
+
+# xoá ảnh, then xoá the row: the rows and the files go together
+f0 = store.anh_dir() / ps[0]["file"]
+r = client.post(f"/anh/xoa/{ps[0]['id']}", follow_redirects=False)
+assert r.headers["location"] == f"/sua/{nhom['id']}" and not f0.exists()
+f1 = store.anh_dir() / store.photos(nhom["id"])[0]["file"]
+client.post(f"/xoa/{nhom['id']}", follow_redirects=False)
+assert not f1.exists() and store.photos(nhom["id"]) == []
+assert client.post("/anh/xoa/999999", follow_redirects=False).status_code == 404
+
 # ---- health -------------------------------------------------------------------
 client.cookies.clear()
 r = client.get("/health")

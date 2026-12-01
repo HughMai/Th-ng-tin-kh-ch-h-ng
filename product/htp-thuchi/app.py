@@ -24,7 +24,7 @@ from urllib.parse import urlencode
 
 import requests
 from dotenv import load_dotenv
-from fastapi import FastAPI, Form, HTTPException, Query, Request
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -189,6 +189,42 @@ def _clean_kind(s: str) -> str:
 def _clean_method(s: str) -> str:
     s = (s or "").strip()
     return s if s in store.METHODS else "tien_mat"
+
+
+# ---- ảnh biên nhận ------------------------------------------------------------
+# The page shrinks a photo to a ~300 KB JPEG before sending it (static/app.js);
+# this cap is for a phone that sent the camera's own file instead.
+ANH_MAX_BYTES = 15_000_000
+_ANH_TYPES = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
+
+
+def _anh_ext(data: bytes) -> str:
+    """The image type from the file's first bytes, never from its name or the
+    browser's say-so: whatever is kept here is served back to the family's phones."""
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return ""
+
+
+def _save_photos(entry_id: int, files: list | None, who: str) -> bool:
+    """Keep every JPG/PNG/WebP under the cap. False when any file was refused.
+    A file box left empty arrives as "" (FastAPI 422s that on list[UploadFile],
+    hence the ``| str`` on the routes), so strings and empty files are skipped."""
+    ok = True
+    for f in files or []:
+        data = b"" if isinstance(f, str) else f.file.read(ANH_MAX_BYTES + 1)
+        if not data:
+            continue
+        ext = _anh_ext(data)
+        if ext and len(data) <= ANH_MAX_BYTES:
+            store.add_photo(entry_id, data, ext, who)
+        else:
+            ok = False
+    return ok
 
 
 # ---- nói để nhập --------------------------------------------------------------
@@ -576,6 +612,7 @@ def month_view(request: Request, thang: str = ""):
         methods=store.by_method(entries, crm_rows),
         crm_error=crm_error,
         user=_user(request),
+        missing=[e for e in entries if store.thieu_anh(e)],
     )
 
 
@@ -583,7 +620,7 @@ def month_view(request: Request, thang: str = ""):
 @app.post("/them")
 def entry_add(request: Request, kind: str = Form("chi"), so_tien: str = Form(""),
               ngay: str = Form(""), mo_ta: str = Form(""), hinh_thuc: str = Form("tien_mat"),
-              khong_tru: str = Form("")):
+              khong_tru: str = Form(""), anh: list[UploadFile | str] | None = File(None)):
     if r := _guard(request):
         return r
     day = ngay if _valid_day(ngay) else store.today_vn()
@@ -595,12 +632,16 @@ def entry_add(request: Request, kind: str = Form("chi"), so_tien: str = Form("")
     if _clean_kind(kind) == "thu" and CRM_URL and THUCHI_TOKEN and not khong_tru:
         # Thu is usually a khách paying: pick whose nợ it comes off first. The
         # ref rides in the URL so a reload or Back keeps it, and a repeat tap
-        # can't take the money off twice.
+        # can't take the money off twice. (The camera is hidden for Thu: that
+        # money lands in the CRM, with no row here for a photo to sit on.)
         return RedirectResponse("/tru-no?" + urlencode({
             "ngay": day, "so_tien": amount, "hinh_thuc": _clean_method(hinh_thuc),
             "mo_ta": mo_ta, "ref": secrets.token_urlsafe(12)}), status_code=303)
-    store.add_entry(_clean_kind(kind), amount, day, mo_ta,
-                    _clean_method(hinh_thuc), _user(request))
+    entry_id = store.add_entry(_clean_kind(kind), amount, day, mo_ta,
+                               _clean_method(hinh_thuc), _user(request))
+    if not _save_photos(entry_id, anh, _user(request)):
+        # The row is saved either way; it says "thiếu biên nhận" until a photo takes.
+        return RedirectResponse(f"/ngay?ngay={day}&loi=anh", status_code=303)
     return RedirectResponse(f"/ngay?ngay={day}", status_code=303)
 
 
@@ -654,13 +695,14 @@ def tru_no(request: Request, target: str = Form(""), loai: str = Form("thanh_toa
 
 
 @app.get("/sua/{entry_id}", response_class=HTMLResponse)
-def entry_edit_form(request: Request, entry_id: int):
+def entry_edit_form(request: Request, entry_id: int, loi: str = ""):
     if r := _guard(request):
         return r
     entry = store.get_entry(entry_id)
     if not entry:
         raise HTTPException(status_code=404, detail="Không thấy dòng này")
-    return views.edit_page(entry=entry, user=_user(request))
+    return views.edit_page(entry=entry, user=_user(request),
+                           photos=store.photos(entry_id), error=loi)
 
 
 @app.post("/sua/{entry_id}")
@@ -689,6 +731,40 @@ def entry_delete(request: Request, entry_id: int):
         raise HTTPException(status_code=404, detail="Không thấy dòng này")
     store.delete_entry(entry_id)
     return RedirectResponse(f"/ngay?ngay={entry['entry_date']}", status_code=303)
+
+
+@app.get("/anh/{photo_id}")
+def photo_file(request: Request, photo_id: int):
+    """One ảnh biên nhận, to logged-in people only: biên nhận carry prices."""
+    if r := _guard(request):
+        return r
+    p = store.get_photo(photo_id)
+    path = store.anh_dir() / p["file"] if p else None
+    if not path or not path.is_file():
+        raise HTTPException(status_code=404, detail="Không thấy ảnh này")
+    return FileResponse(path, media_type=_ANH_TYPES.get(path.suffix[1:], "application/octet-stream"),
+                        headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
+@app.post("/anh/them/{entry_id}")
+def photo_add(request: Request, entry_id: int, anh: list[UploadFile | str] | None = File(None)):
+    if r := _guard(request):
+        return r
+    if not store.get_entry(entry_id):
+        raise HTTPException(status_code=404, detail="Không thấy dòng này")
+    ok = _save_photos(entry_id, anh, _user(request))
+    return RedirectResponse(f"/sua/{entry_id}" + ("" if ok else "?loi=anh"), status_code=303)
+
+
+@app.post("/anh/xoa/{photo_id}")
+def photo_delete(request: Request, photo_id: int):
+    if r := _guard(request):
+        return r
+    p = store.get_photo(photo_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Không thấy ảnh này")
+    store.delete_photo(photo_id)
+    return RedirectResponse(f"/sua/{p['entry_id']}", status_code=303)
 
 
 # ---- chấm công + bảng lương ---------------------------------------------------

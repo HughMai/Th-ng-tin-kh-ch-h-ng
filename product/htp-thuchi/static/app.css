@@ -179,6 +179,31 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);
 .line .pick:hover{background:var(--brand-deep)}
 .more{display:block;color:var(--brand);font-size:var(--fs-sm);font-weight:600;padding:4px 2px 14px}
 
+/* ---- ảnh biên nhận ----
+   A file input dressed as a button (views._cam), dashed until a photo is picked.
+   Hidden for Thu: a khách's money goes to the CRM, with no row here to hold a photo. */
+.cam{position:relative;display:flex;align-items:center;justify-content:center;gap:var(--sp-2);
+ min-height:48px;margin:14px 0 0;padding:0 var(--sp-3);border:1px dashed var(--line-strong);
+ border-radius:var(--r-md);background:var(--surface);color:var(--ink-muted);
+ font-size:15px;font-weight:500;cursor:pointer;
+ transition:background var(--speed) ease-out,border-color var(--speed) ease-out}
+.cam input{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+.cam:has(input:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
+.cam.has{border-style:solid;border-color:var(--brand);background:var(--brand-soft);color:var(--brand-deep)}
+.quick:has(input[name=kind][value=thu]:checked) .cam{display:none}
+.anh{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.anh figure{margin:0;background:var(--surface);border:1px solid var(--line);
+ border-radius:var(--r-md);overflow:hidden}
+.anh img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--surface-sunken)}
+.anh figcaption{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-1);
+ padding:0 10px;font-size:var(--fs-xs);color:var(--ink-faint)}
+.linkbtn{background:none;border:0;padding:12px 0;font-family:var(--font);font-size:var(--fs-xs);
+ font-weight:600;color:var(--danger-text);cursor:pointer;white-space:nowrap}
+/* "Thiếu biên nhận" is a to-do, so it takes the warn pair the callouts use. */
+.tag.warn{background:var(--warn-bg);color:var(--warn-text)}
+.line .meta .anh-n{color:var(--brand);font-weight:600;white-space:nowrap}
+.thieu a{display:block;padding-top:8px;text-decoration:underline}
+
 /* ---- tháng: calendar-ish ledger ---- */
 .ledger{width:100%;border-collapse:collapse;font-size:var(--fs-sm);
  font-variant-numeric:tabular-nums;background:var(--surface);

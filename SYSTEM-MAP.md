@@ -148,6 +148,7 @@ sequenceDiagram
     ThuChi->>CRM: GET /api/thu (syncs daily revenue)
     ThuChi->>ThuChi: Automatically records payment in Thu ledger
     ThuChi->>CRM: Thu tiền khách: GET /api/no, person picks the đơn / đại lý, POST /api/no/tra (one ref per payment)
+    ThuChi->>ThuChi: Ảnh biên nhận on a Chi (quick form, or POST /anh/them/{entry_id} on Sửa; GET /anh/{id} behind login; files in data/anh/). A Chi ≥ 500.000đ from 01/12/2026 without one shows "Thiếu biên nhận" (day row + month list). New photos go to Telegram nightly with the DB backups
 ```
 
 ---
