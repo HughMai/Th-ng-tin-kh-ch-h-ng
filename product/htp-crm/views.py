@@ -726,7 +726,7 @@ def viec_detail_page(v: dict, o: dict | None, items: list) -> str:
         tien = (f'<div class="sub">Đơn #{o["id"]} · tổng {fmt_vnd(o["value_vnd"] or 0)} · '
                 f'đã thu {fmt_vnd(o["paid_vnd"])} · còn {fmt_vnd(o["balance_vnd"])}</div>'
                 f'{bo_cua_html(items)}'
-                f'<a class="btn big mt-3" href="/don-hang/{o["id"]}">Mở đơn: thêm phụ kiện, thu tiền, hóa đơn</a>')
+                f'<a class="btn big mt-3" href="/don-hang/{o["id"]}">Mở đơn: thêm phụ kiện, thu tiền, phiếu tính tiền</a>')
     else:
         tien = ('<div class="sub">Chưa tính tiền. Bán remote, motor, phụ kiện hay tính công '
                 'sửa: bấm Tính tiền, rồi thêm dòng trên đơn.</div>'
@@ -1940,7 +1940,7 @@ def customer_detail_page(c: dict, quotes: list, orders: list, reminders: list,
 </details>
 {rs}
 {f"<h2>Đơn hàng ({len(orders)})</h2>{os_}" if orders else ""}
-{f'<div class="row"><a class="btn done w-full" href="/khach/{c["id"]}/hoa-don">In hóa đơn nhiều đơn (chọn đơn)</a></div>' if len(orders) > 1 else ""}
+{f'<div class="row"><a class="btn done w-full" href="/khach/{c["id"]}/hoa-don">In phiếu tính tiền nhiều đơn (chọn đơn)</a></div>' if len(orders) > 1 else ""}
 {f"<h2>Báo giá ({len(quotes)})</h2>{qs}" if quotes else ""}
 {zalo_block}
 </div>
@@ -3210,7 +3210,7 @@ def order_detail_page(o: dict, calls: list, today: str,
   <button class="btn big mt-3">+ Thêm dòng</button>
 </form>{_MAU_SAC_DATALIST}</details>"""
     hoa_don_btn = (f'<div class="row mt-2">'
-                   f'<a class="btn copy" href="/don-hang/{o["id"]}/hoa-don">Xem hóa đơn</a>'
+                   f'<a class="btn copy" href="/don-hang/{o["id"]}/hoa-don">Xem phiếu tính tiền</a>'
                    f'<a class="btn done" href="/don-hang/{o["id"]}/bien-nhan">Biên nhận</a>'
                    f'<a class="btn done" href="/don-hang/{o["id"]}/hop-dong">Hợp đồng</a></div>'
                    if is_order_items else "")
@@ -3575,14 +3575,14 @@ def invoice_page(o: dict, items: list, company: dict, today: str, qr: bool = Fal
             + field("Địa chỉ:", o.get("customer_address") or "—")
             + field("Điện thoại:", o.get("phone") or "—")
             + field("Email:", o.get("email")))
-    right = (field("Số hóa đơn:", so)
+    right = (field("Số phiếu:", so)
              + field("Ngày:", fmt_date(o.get("install_date") or today)))
 
     return f"""
 <div class="inv bn">
 <div class="inv-sheet">
   {_doc_head(company)}
-  <div class="inv-title">HÓA ĐƠN</div>
+  <div class="inv-title">PHIẾU TÍNH TIỀN</div>
   <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
   {_doc_table(items, summary)}
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(tong_tien))})</div>
@@ -3590,11 +3590,11 @@ def invoice_page(o: dict, items: list, company: dict, today: str, qr: bool = Fal
   <div class="bn-sign">
     <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
       <div class="inv-sign-name"></div></div>
-    <div><b>NGƯỜI LẬP HÓA ĐƠN</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
+    <div><b>NGƯỜI LẬP PHIẾU</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
       <div class="inv-sign-name">{_inv_signature_html(company)}{esc(company.get("signer") or "")}</div></div>
   </div>
 </div>
-{_doc_actions("", qr, "Tải PDF hóa đơn", f"/don-hang/{o['id']}", "Về đơn hàng")}
+{_doc_actions("", qr, "Tải PDF phiếu tính tiền", f"/don-hang/{o['id']}", "Về đơn hàng")}
 </div>"""
 
 
@@ -3690,10 +3690,10 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
   {'<input type="hidden" name="qr" value="1">' if qr else ""}
   <div class="name">Chọn đơn để in</div>{hint}
   {"".join(rows)}
-  <button class="btn big mt-2">Xem hóa đơn</button>
+  <button class="btn big mt-2">Xem phiếu tính tiền</button>
 </form>"""
     if not blocks:
-        return (f'{pick}<div class="empty">Chưa chọn đơn nào — tick ít nhất 1 đơn rồi bấm Xem hóa đơn.</div>'
+        return (f'{pick}<div class="empty">Chưa chọn đơn nào — tick ít nhất 1 đơn rồi bấm Xem phiếu tính tiền.</div>'
                 f'<div class="row"><a class="btn done" href="/khach/{c["id"]}">← Về khách</a></div>')
     total = paid = 0
     sections = []
@@ -3732,7 +3732,7 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
             + field("Điện thoại:", c.get("phone") or "—")
             + field("Email:", c.get("email")))
     so = f'HĐ-{today[:4]}-K{int(c["id"]):04d}'
-    right = (field("Số hóa đơn:", so)
+    right = (field("Số phiếu:", so)
              + field("Ngày:", fmt_date(today))
              + field("Gồm đơn hàng:", ", ".join(f'#{o["id"]}' for o, _ in blocks)))
     picked = "chon=1" + "".join(f"&amp;don={o['id']}" for o, _ in blocks)
@@ -3741,7 +3741,7 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
 <div class="inv bn">
 <div class="inv-sheet">
   {_doc_head(company)}
-  <div class="inv-title">HÓA ĐƠN</div>
+  <div class="inv-title">PHIẾU TÍNH TIỀN</div>
   <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
   {"".join(sections)}
   <div class="inv-scroll"><table class="inv-tbl doc">{_doc_cols(pic)}<tbody class="doc-sum">{_doc_sum(grand, pic)}</tbody></table></div>
@@ -3750,11 +3750,11 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
   <div class="bn-sign">
     <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
       <div class="inv-sign-name"></div></div>
-    <div><b>NGƯỜI LẬP HÓA ĐƠN</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
+    <div><b>NGƯỜI LẬP PHIẾU</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
       <div class="inv-sign-name">{_inv_signature_html(company)}{esc(company.get("signer") or "")}</div></div>
   </div>
 </div>
-{_doc_actions(picked, qr, "Tải PDF hóa đơn", f"/khach/{c['id']}", "Về khách")}
+{_doc_actions(picked, qr, "Tải PDF phiếu tính tiền", f"/khach/{c['id']}", "Về khách")}
 </div>"""
 
 

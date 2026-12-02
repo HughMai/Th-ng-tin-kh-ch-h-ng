@@ -205,7 +205,7 @@ for needle in _NO_PAY:
     assert needle not in hoa_don, f"hóa đơn must not carry {needle!r}"
 assert "Hotline: 0963 021 639 | 0913 574 077" in hoa_don, "hóa đơn must show the current hotline"
 for needle in ('src="/static/logo-htp-door.webp"', *baogia.PAPER_HEADER, "KHÁCH HÀNG",
-               "NGƯỜI LẬP HÓA ĐƠN", 'class="inv-tbl doc"', 'class="dw"'):
+               "NGƯỜI LẬP PHIẾU", 'class="inv-tbl doc"', 'class="dw"'):
     assert needle in hoa_don, f"hóa đơn must carry the biên nhận design: {needle!r}"
 print("8. after chốt: Số / Ngày nhận kept, every payment counted; "
       "hotline on báo giá and hóa đơn, no chuyển khoản OK")

@@ -44,12 +44,12 @@ door = next(i for i in store.order_items_for(oid) if i["ngang_mm"])
 
 # ---- layout: báo giá columns, phụ kiện table, summary, bằng chữ ---------------
 html = client.get(f"/don-hang/{oid}/hoa-don").text
-for needle in ("HÓA ĐƠN", "ANH HÓA ĐƠN", "I. HẠNG MỤC CỬA", "II. PHỤ KIỆN",
+for needle in ("PHIẾU TÍNH TIỀN", "ANH HÓA ĐƠN", "I. HẠNG MỤC CỬA", "II. PHỤ KIỆN",
                "Hình minh họa", "Màu sắc", "Kích thước (mm)", "Tổng diện tích (m²)",
                "Đơn giá", "Thành tiền", '<td class="c">3000</td><td class="c">2200</td>',
                '<td class="c">13.2</td>',  # tổng diện tích: 2 cửa × 6.6 m²
                "Cộng tiền hàng", "TỔNG CỘNG", "Bằng chữ",
-               "Bình Tích Điện", "NGƯỜI LẬP HÓA ĐƠN", f"HĐ-{o['chot_date'][:4]}-{oid:04d}"):
+               "Bình Tích Điện", "NGƯỜI LẬP PHIẾU", f"HĐ-{o['chot_date'][:4]}-{oid:04d}"):
     assert needle in html, f"hóa đơn missing {needle!r}"
 assert html.count('<svg class="dw"') == 1, "one drawing for the one cửa line, none for phụ kiện"
 per_m2 = round(door["thanh_tien"] / 2 / 6.6)

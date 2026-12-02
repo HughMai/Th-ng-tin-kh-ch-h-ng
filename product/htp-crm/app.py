@@ -2017,7 +2017,7 @@ def order_invoice(request: Request, order_id: int):
     o["paid_vnd"] = store.doc_paid(o)  # a đại lý's from sổ nợ
     body = views.invoice_page(o, items, COMPANY, store.today_vn(),
                               qr=request.query_params.get("qr") == "1")
-    return _doc_response(request, f"Hóa đơn #{order_id}", body, o["customer_name"], f"DH{order_id}")
+    return _doc_response(request, f"Phiếu tính tiền #{order_id}", body, o["customer_name"], f"DH{order_id}")
 
 
 @app.get("/don-hang/{order_id}/so-xuong", response_class=HTMLResponse)
@@ -2055,7 +2055,7 @@ def customer_invoice(request: Request, customer_id: int):
         dl_balance=store.dealer_balance(customer_id) if c["type"] == "DL" else None,
         choices=[(o, o["id"] in picked) for o in orders],
         qr=request.query_params.get("qr") == "1")
-    return _doc_response(request, f"Hóa đơn — {c['name']}", body, c["name"],
+    return _doc_response(request, f"Phiếu tính tiền — {c['name']}", body, c["name"],
                          "-".join(f"DH{o['id']}" for o, _ in blocks) or "HD")
 
 

@@ -52,7 +52,7 @@ oid = store.create_order(cid, "cua_cuon", "Cửa cuốn", 12_000_000)
 store.add_order_item(oid, product="cua_cuon", description="Cửa cuốn", ngang_mm=3000,
                      cao_mm=2800, mau_sac="ghi", thanh_tien=12_000_000)
 html = client.get(f"/don-hang/{oid}").text
-in_order(html, '<div class="sub strong">Hạng mục (', "Xem hóa đơn", "<span>Còn lại</span>", 'id="tien-do"',
+in_order(html, '<div class="sub strong">Hạng mục (', "Xem phiếu tính tiền", "<span>Còn lại</span>", 'id="tien-do"',
          "<h2>Sửa đơn</h2>", "Sửa ngày lắp/giao", "Sửa hạng mục / thêm dòng",
          "+ Ghi sửa chữa", "Xóa đơn hàng")
 empty = store.create_order(cid, "cua_keo", "Cửa kéo", 0)

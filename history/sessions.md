@@ -1841,3 +1841,12 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 - **Files:** `product/htp-crm/store.py`, `tests_smoke_sync_don_bao_gia.py`, `BAOGIA-PRICING-LOGIC.md`; this log; `decisions/log.md`.
 - **Rollback:** `git show 9dabc50:product/htp-crm/store.py` as LF to `/opt/htp-crm/store.py`, rebuild `app`. The 11 back-filled báo giá keep their new lines (restore from the 03:20 backup if needed).
 - **Left / open:** a back-synced báo giá's catalog phụ kiện (e.g. "Moto + rmoc") now reads as a chi phí khác line at the same price. Sync is one-way (đơn → báo giá), since the báo giá can't be edited after chốt anyway.
+
+## Session 106: 2026-12-02 | CRM: "Hóa đơn" document renamed "Phiếu tính tiền" (live)
+- **Tags:** `#htp-crm` `#hoa-don` `copy` `live`
+- **Trigger:** Hughie: "Sửa Hóa đơn trên crm thành - Phiếu Tính Tiền, just change the name, nothing else."
+- **Change:** label-only. Title `HÓA ĐƠN` → `PHIẾU TÍNH TIỀN`, `NGƯỜI LẬP HÓA ĐƠN` → `NGƯỜI LẬP PHIẾU`, `Số hóa đơn:` → `Số phiếu:`, buttons `Xem / Tải PDF / In … phiếu tính tiền`, page titles `Phiếu tính tiền #N` / `Phiếu tính tiền — <khách>`, đơn hàng link text. Kept as is: URLs (`/hoa-don`), số `HĐ-YYYY-NNNN`, PDF file name, code names, and the báo giá checkbox "Xuất hóa đơn VAT (10%)" (that is the real VAT e-invoice, not this document).
+- **Tests:** needles updated in `tests_smoke_hoa_don.py`, `_hoa_don_khach.py`, `_bien_nhan.py`, `_layout.py`, `_phase3.py`. All `tests_smoke*.py` pass.
+- **Deploy:** 02/12 ~06:41 UTC after `/opt/backup-local.sh`; scp `app.py` `views.py`, `docker compose up -d --build`, /health 200, new title confirmed in `htp-crm-app`.
+- **Files:** `product/htp-crm/app.py`, `views.py`, the 5 tests above; this log.
+- **Rollback:** previous commit's `app.py` + `views.py` to `/opt/htp-crm/`, rebuild.

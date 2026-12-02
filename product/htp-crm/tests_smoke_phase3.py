@@ -104,7 +104,7 @@ print("5. line-item add/edit/delete + recompute OK")
 # ---- 6. order detail shows hạng mục card ----------------------------------------
 r = client.get(f"/don-hang/{oid}")
 assert r.status_code == 200
-assert "Hạng mục" in r.text and "Xem hóa đơn" in r.text, "order page missing hạng mục card"
+assert "Hạng mục" in r.text and "Xem phiếu tính tiền" in r.text, "order page missing hạng mục card"
 print("6. order detail line-items card OK")
 
 print("ALL PHASE 3 SMOKE TESTS PASSED")

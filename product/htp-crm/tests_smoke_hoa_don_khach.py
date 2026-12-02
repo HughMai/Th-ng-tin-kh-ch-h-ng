@@ -56,13 +56,13 @@ store.add_order_payment(o2, amount_vnd=2_000_000)
 one = store.create_customer("Anh Một", "0905222333", "KH", "khac")
 store.create_order(one, "cua_cuon", "Cửa cuốn", value_vnd=1_000_000)
 
-assert f'href="/khach/{kh}/hoa-don">In hóa đơn nhiều đơn' in client.get(f"/khach/{kh}").text
-assert "In hóa đơn nhiều đơn" not in client.get(f"/khach/{one}").text, "one đơn → its own hóa đơn"
+assert f'href="/khach/{kh}/hoa-don">In phiếu tính tiền nhiều đơn' in client.get(f"/khach/{kh}").text
+assert "In phiếu tính tiền nhiều đơn" not in client.get(f"/khach/{one}").text, "one đơn → its own hóa đơn"
 
 html = client.get(f"/khach/{kh}/hoa-don").text
 total = 10_000_000 + 1_000_000 + 6_000_000  # đơn 1 with 10% VAT, đơn 2 không VAT
 assert html.index(f"Đơn hàng #{o1}") < html.index(f"Đơn hàng #{o2}"), "oldest đơn first"
-for needle in ("HÓA ĐƠN", "CHỊ LAN", "12 Trần Phú", f"#{o1}, #{o2}", "Thuế VAT (10%)",
+for needle in ("PHIẾU TÍNH TIỀN", "CHỊ LAN", "12 Trần Phú", f"#{o1}, #{o2}", "Thuế VAT (10%)",
                f"Tổng đơn #{o1}:</th><td class=\"num\">11.000.000",
                f"Tổng đơn #{o2}:</th><td class=\"num\">6.000.000",
                "Đ/c lắp đặt: 45 Mậu Thân",
