@@ -2702,6 +2702,14 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **What would change it:** the family paying đại lý đơn one by one rather than in lump sums, which would make per-đơn allocation worth the document change.
 **Owner:** Hughie
 
+## 2026-12-01 — Google Ads: Werich budget ₫150k → ₫225k/day, cửa kéo bid ₫5k → ₫15k
+
+**Decision:** Hughie raised the Werich daily budget to ₫225,000 and the cửa kéo ad-group max CPC to ₫15,000 (applied 1/12, read back). Cửa cuốn stays at ₫15,000.
+**Why:** Werich lost 50–75% of impressions to budget on 28–30/11 (lost to rank 5–17%); conversions fell 8 → 1 week over week (Session 99). More budget buys back the lost impressions; the cửa kéo bid lifts "giá cửa kéo đài loan" and [cửa kéo đài loan] above the first-page bid.
+**Trade-offs:** cửa kéo clicks were ₫4.9k; at ₫15k they may cost 2–3×, the same pattern that raised cửa cuốn clicks from ₫9.3k to ₫13.9k. Monthly ceiling now ~₫6.84M + VAT. This reverses the 25/11 review's "don't raise the budget" while the CRM still keeps no ad-lead cards to tie spend to jobs.
+**What would change it:** cost per conversion above ₫250k over ~8/12–14/12, or cửa kéo CPC above ₫10k with no taps: lower the cửa kéo bid first, then the budget.
+**Owner:** Hughie
+
 ## 2026-12-01 — Ảnh biên nhận on every Chi in Sổ Thu Chi; hàng is checked at the door, hóa đơn GTGT aren't scanned
 
 **Context:** Hughie asked how to kiểm soát hàng nhập per biên nhận: only the số tiền in the sổ, or scan the hóa đơn into Thu Chi. A Chi was date, nội dung, số tiền and hình thức, so the sổ knew money went out but not what came in, how many, at what đơn giá, or who checked it.
@@ -2713,4 +2721,32 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Trade-offs:** one more tap on a Chi that has a biên nhận, none on one that doesn't. The flag can't tell hàng from a bill over 500k (tiền điện), so those get flagged too; a photo of the bill clears it. Who deleted a photo isn't recorded. A photo only shows what the paper says: the count at the door is what catches giao thiếu.
 **Rejected:** typing each hàng line into the app (a stock system: it breaks "nhập 10 giây" and nobody would keep it up); categories; BLOBs in thuchi.db; OCR at entry time; scanning hóa đơn GTGT.
 **What would change it:** wanting price history per NCC (batch-read the photos with AI); hàng going missing after it arrives (a kiểm kho problem, not a biên nhận one); the flag nagging about bills (raise `ANH_TU_VND` or exempt them).
+**Owner:** Hughie
+
+## 2026-12-01 — Hunonic switch ads: 20 km pin, no install claim, HTP's own 1-year 1 đổi 1, Zalo in the captions only
+
+**Context:** Hughie said push the Hunonic Datic switch ads (H1 to H3) on Facebook around Cần Thơ, then edited the sample: no "lắp ngay chỗ công tắc cũ, không đục tường" anywhere, no "send us a motor photo" ask, a Zalo link to the bot's number, HTP's warranty, and no Zalo line on the images.
+**Decision:**
+- Location is a pin at the xưởng with a 20 km radius, not Facebook's "Cần Thơ". Since 7/2025 Cần Thơ includes Hậu Giang and Sóc Trăng, while the pin keeps the ads inside the area a crew can reach in a day.
+- The install claim is gone. H3 is rebuilt as "Cúp Wi-Fi, cửa vẫn mở được" (Bluetooth near the door).
+- The warranty is HTP's own promise: "bảo hành 1 đổi 1 trong một năm nếu do lỗi của nhà sản xuất". It's in the captions and on a badge on the images.
+- The captions carry `zalo.me/0974387181` (the bot's burner). The images show only the hotline.
+- The Messenger bot gets a `cong-tac` line, checked before `cua-cuon` because switch headlines also say "cửa cuốn". It replies with the switch greeting and no price list.
+**Why:** Hughie's call on the wording. The pin and the bot line keep the ad money on leads HTP can actually serve.
+**Trade-offs:** the Zalo bot never replies to strangers; it only forwards to the web group, so a Zalo lead with no number can't be reached until someone answers on that account. If Hunonic only covers 6 months, HTP pays for months 7 to 12. On 26/11 Gemini rated the Wi-Fi angle low for cold audiences.
+**Rejected:** the "Cần Thơ" city location (too wide after the merger); keeping H3's install angle; a Zalo auto-reply (raises the burner's ban risk; Hughie's call if wanted).
+**What would change it:** fewer than 30 conversations in 7 days (try H4's "cửa đóng chưa?" angle evergreen), or replacement costs from Hunonic units beyond 6 months.
+**Owner:** Hughie
+
+## 2026-12-02 — A đại lý payment that names a đơn pays that đơn; lump sums still clear the oldest đơn first
+
+**Context:** Hughie: Quí Tân Quế (đại lý) has a nhôm đơn (#147, 56.481.600), a newer cửa kéo đơn (#149, 2.535.000) and a 10tr cọc. He wanted the cửa kéo settled and the rest taken off the nhôm hóa đơn, but Thu tiền 2.535.000 on #149's page left its hóa đơn unpaid: `doc_paid` laid the sổ balance on the newest đơn first, whatever đơn the payment named (the trade-off accepted on 30/11).
+**Decision:** `store.doc_paid` lays the sổ nợ balance newest đơn first in two passes. Pass 1 caps each đơn at what its own lines still owe (charges − payments naming it, at most its value). Pass 2 lays anything left (ghi nợ naming no đơn) up to each đơn's value, as before. Money that names a đơn (cọc from báo giá, Thu tiền on the đơn page, Điều chỉnh on the đơn card) pays that đơn; any excess, and every lump sum naming no đơn, clears the oldest đơn first. Both hints now read "trừ đơn này trước, dư thì trừ đơn cũ".
+**Why:** the family now records đại lý money one đơn at a time from the đơn page, which is the 30/11 entry's "what would change it". A hóa đơn saying chưa thanh toán for a đơn the dealer just paid is wrong in front of the dealer. The 30/11 entry rejected this because it would change already-printed biên nhận / hóa đơn; on live data only Quí Tân Quế's two đơn change.
+**Trade-offs:**
+- A hạng mục price cut posts a "payment" line naming the đơn; netting named charges against named payments keeps it from reading as money in. A đơn whose chốt charge was deleted and retyped without the đơn gets nothing in pass 1, so pass 2 treats it as before (anh Cường still prints 9.263.500).
+- A ghi nợ outside any đơn still lands on the newest đơn in pass 2, even one fully paid by money naming it.
+- Đã thu stays derived from the sổ, not counted cash.
+**Rejected:** counting named payments straight as paid (a price cut would print as money in); order_payments for đại lý (invisible to báo cáo / Thu Chi, as on 30/11); a column marking adjustment lines (migration and backfill for what the netting already covers).
+**What would change it:** ghi nợ naming no đơn becoming common enough to mis-print paid đơn, or the family wanting one payment split across several đơn as it is entered.
 **Owner:** Hughie
