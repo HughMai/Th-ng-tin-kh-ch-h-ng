@@ -11,6 +11,8 @@ editing the đơn's hạng mục after chốt left the chốt charge in sổ n�
 4. The đơn's own hóa đơn prints the same đã thanh toán.
 5. A đơn chốt while the khách was still KH keeps its money on the đơn, and
    neither a hạng mục edit nor a VAT flip writes it into sổ nợ.
+6. Money that names a đơn pays that đơn; any excess clears the oldest đơn
+   (Hughie, 02/12/2026: Quí Tân Quế's cửa kéo hóa đơn said chưa thanh toán).
 
 Runs against a throwaway temp SQLite DB — never touches data/htp.db.
 
@@ -95,6 +97,7 @@ assert notes.count(f"Sửa hạng mục đơn hàng #{oid}") == 3, notes
 client.post(f"/don-hang/{oid}/hang-muc/{store.order_items_for(oid)[0]['id']}/sua",
             data={"description": "Cửa sổ", "thanh_tien": "1.008.000", "mau_sac": "đen"})
 assert len(store.ledger_for_dealer(dl)) == 4, "no change in value → no sổ nợ line"
+assert store.doc_paid(store.get_order(oid)) == 0, "a price cut naming the đơn is not money in"
 print("2. hạng mục thêm / sửa / xóa after chốt → sổ nợ follows the đơn OK")
 
 # 3. one lump payment clears the oldest đơn first ------------------------------------
@@ -128,5 +131,33 @@ client.post(f"/don-hang/{koid}/vat", data={"apply_vat": "1"}, follow_redirects=F
 assert store.get_order(koid)["value_vnd"] == 1_218_800 and store.ledger_for_dealer(kh) == [], \
     "a đơn sổ nợ never charged must not get partial sổ nợ lines"
 print("5. đơn chốt as khách lẻ keeps its money on the đơn; sổ nợ untouched OK")
+
+# 6. money that names a đơn pays that đơn (Quí Tân Quế, cọc 10tr) --------------------
+
+
+def nhom_then_keo(name: str, phone: str) -> tuple:
+    """Nhôm 56.481.600đ, then a newer cửa kéo 2.535.000đ, both in sổ nợ."""
+    cid, nhom = dl_order(name, phone, 56_481_600)
+    keo = store.create_order(cid, "cua_keo", "Cửa kéo")
+    store.add_order_item(keo, description="Cửa kéo", thanh_tien=2_535_000)
+    store.add_debt_entry(cid, "charge", 2_535_000, note=f"Đơn hàng #{keo}", order_id=keo)
+    return cid, nhom, keo
+
+
+qui, nhom, keo = nhom_then_keo("Quí Tân Quế", "0939000601")
+client.post(f"/cong-no/{qui}/them", data={"entry_type": "payment", "amount_vnd": "2.535.000",
+                                           "order_id": str(keo), "method": "Tiền mặt"})
+hd = client.get(f"/don-hang/{keo}/hoa-don").text
+assert (row(hd, "Đã thanh toán"), row(hd, "CÒN LẠI")) == ("2.535.000", "0"), "cửa kéo đã trả đủ"
+assert store.doc_paid(store.get_order(nhom)) == 0
+client.post(f"/cong-no/{qui}/them", data={"entry_type": "payment", "amount_vnd": "7.465.000",
+                                           "order_id": str(nhom)})
+hd = client.get(f"/don-hang/{nhom}/hoa-don").text
+assert (row(hd, "Đã thanh toán"), row(hd, "CÒN LẠI")) == ("7.465.000", "49.016.600")
+qui2, nhom2, keo2 = nhom_then_keo("Quí Tân Quế cọc một lần", "0939000602")
+store.add_debt_entry(qui2, "payment", 10_000_000, order_id=keo2)  # the whole cọc on the cửa kéo
+assert store.doc_paid(store.get_order(keo2)) == 2_535_000
+assert store.doc_paid(store.get_order(nhom2)) == 7_465_000, "the excess clears the nhôm"
+print("6. money naming a đơn pays it, the rest of the cọc goes on the nhôm OK")
 
 print("\nAll đại lý biên nhận / sổ nợ sync checks passed.")

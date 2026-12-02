@@ -2900,8 +2900,8 @@ def orders_page(active: list, completed: list, today: str, loai: str = "",
     <button class="btn {btn_cls} w-full">{lbl}</button></form>
 </div>"""
         if bal > 0 and dl:
-            # A đại lý pays into its sổ nợ, which clears its oldest đơn first: the
-            # whole list reloads, since another card of the same đại lý may change.
+            # A đại lý pays into its sổ nợ, this đơn first and any excess on its oldest
+            # đơn: the whole list reloads, since another card of the same đại lý may change.
             # No "Đã thanh toán" here — the only settle for a đại lý is the whole sổ.
             actions += f"""
 <div class="row mt-2">
@@ -2911,7 +2911,7 @@ def orders_page(active: list, completed: list, today: str, loai: str = "",
       <input type="hidden" name="entry_type" value="payment">
       <input type="hidden" name="order_id" value="{o["id"]}">
       <input name="amount_vnd" required inputmode="numeric" oninput="fmtMoney(this)" placeholder="Số tiền đại lý trả">
-      <div class="sub mt-1">Ghi vào sổ nợ đại lý, trừ đơn cũ trước.</div>
+      <div class="sub mt-1">Ghi vào sổ nợ đại lý, trừ đơn này trước, dư thì trừ đơn cũ.</div>
       <button class="btn big mt-2">Ghi thanh toán</button>
     </form>
   </details>
@@ -3065,7 +3065,8 @@ def _order_money(o: dict, payments: list, today: str, so_no: dict | None, bot_le
     Thu tiền form open while money is owed, then every khoản đã thu, each opening
     its own Sửa. A khách lẻ pays into the đơn (order_payments). A đại lý pays into
     its sổ nợ; this đơn's đã trả is its share the way the biên nhận prints it
-    (store.doc_paid: what the sổ still owes sits on the newest đơn first). A đại lý
+    (store.doc_paid: money naming this đơn pays it; the rest of what the sổ still owes
+    sits on the newest đơn first). A đại lý
     đơn no sổ nợ line names yet (chốt while the khách was KH, a việc's Tính tiền)
     first goes into the sổ, so the money it takes shows in báo cáo and Thu Chi."""
     oid, value = o["id"], o["value_vnd"] or 0
@@ -3098,7 +3099,7 @@ def _order_money(o: dict, payments: list, today: str, so_no: dict | None, bot_le
             date_name="entry_date", full_label="Trả hết sổ nợ",
             hidden=('<input type="hidden" name="entry_type" value="payment">'
                     f'<input type="hidden" name="order_id" value="{oid}">'),
-            hint='<div class="sub mt-2">Tiền đại lý trả ghi vào sổ nợ, trừ đơn cũ trước.</div>')
+            hint='<div class="sub mt-2">Tiền đại lý trả ghi vào sổ nợ, trừ đơn này trước, dư thì trừ đơn cũ.</div>')
         open_ = owed > 0
         history = ('<div class="pay-cap">Sổ nợ của đơn này</div>'
                    + "".join(_so_no_row(cid, e, me, running=False) for e in so_no["lines"])

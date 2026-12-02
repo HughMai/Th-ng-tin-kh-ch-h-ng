@@ -405,6 +405,13 @@ Biên nhận / hoá đơn của đơn đại lý lấy "Đặt trước / Đã t
 tiền thì trừ đơn cũ trước, như sổ giấy). Ví dụ anh Cường: đơn 10.263.500, sổ nợ
 còn 1.000.000 → Đặt trước 9.263.500.
 
+Từ 02/12/2026, tiền có ghi số đơn (cọc từ báo giá, Thu tiền ở trang đơn, Điều chỉnh
+trên thẻ đơn) trừ vào chính đơn đó trước, dư thì trừ đơn cũ: mỗi đơn nhận phần nợ
+không quá số các dòng sổ nợ ghi số đơn đó còn lại (ghi nợ − trả). Phần sổ còn nợ mà
+không dòng nào giải thích được (ghi nợ gõ tay không ghi số đơn) vẫn tính cho đơn mới
+nhất trước. Ví dụ Quí Tân Quế: nhôm 56.481.600 rồi cửa kéo 2.535.000, trả 2.535.000
+trên đơn cửa kéo → hoá đơn cửa kéo Đã thanh toán 2.535.000, Còn lại 0.
+
 Các báo giá / đơn hàng có từ trước khi thêm tính năng này đều mặc định `apply_vat = 1`
 — không có gì thay đổi so với trước.
 

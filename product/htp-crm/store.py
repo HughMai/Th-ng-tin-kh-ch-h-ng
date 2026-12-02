@@ -2644,19 +2644,29 @@ def doc_paid(o: dict) -> int:
     laid on the newest đơn first (money clears the oldest first, as on the paper
     sổ nợ) and đã thu = value − that share. Hughie, 26/11/2026: anh Cường's
     10.263.500đ đơn with 1.000.000đ left in sổ nợ prints đã thu 9.263.500đ.
+    A đơn's share is first capped at what its own sổ nợ lines still owe, so money
+    that names a đơn pays that đơn (Hughie, 02/12/2026: Quí Tân Quế's cửa kéo
+    #149 paid 2.535.000đ on its page, yet its hóa đơn said chưa thanh toán).
     Every other đơn: its own cọc + thanh toán."""
     if o.get("customer_type") == "DL":
         with _connect() as db:
             rows = db.execute(
-                "SELECT o.id, COALESCE(o.value_vnd, 0) AS v FROM orders o "
+                "SELECT o.id, COALESCE(o.value_vnd, 0) AS v, (SELECT COALESCE(SUM(CASE "
+                "WHEN e.entry_type = 'charge' THEN e.amount_vnd ELSE -e.amount_vnd END), 0) "
+                "FROM debt_entries e WHERE e.order_id = o.id) AS owed FROM orders o "
                 f"WHERE o.customer_id = ? AND {_IN_SO_NO} ORDER BY o.created_at DESC, o.id DESC",
                 (o["customer_id"],)).fetchall()
         left = dealer_balance(o["customer_id"])
+        share = dict.fromkeys([r["id"] for r in rows], 0)
+        # Pass 2 lays what no đơn's lines explain (a ghi nợ typed without the đơn) as before.
+        for cap in ("owed", "v"):
+            for r in rows:
+                s = max(0, min(left, min(r["v"], r[cap]) - share[r["id"]]))
+                share[r["id"]] += s
+                left -= s
         for r in rows:
-            share = max(0, min(left, r["v"]))
             if r["id"] == o["id"]:
-                return r["v"] - share
-            left -= share
+                return r["v"] - share[r["id"]]
     return o.get("paid_vnd") or 0
 
 
