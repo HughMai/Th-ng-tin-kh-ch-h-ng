@@ -1527,7 +1527,11 @@ def quote_item_delete(request: Request, quote_id: int, item_id: int):
 def quote_finish(request: Request, quote_id: int):
     if r := _guard(request):
         return r
-    if not store.quote_items_for(quote_id):
+    q = store.get_quote(quote_id)
+    if not q:
+        raise HTTPException(status_code=404)
+    # Phụ kiện / chi phí khác alone is a báo giá, as on Xuất (quote_export).
+    if not store.quote_items_for(quote_id) and not q.get("accessories"):
         raise HTTPException(status_code=400, detail="Chưa có hạng mục nào")
     return RedirectResponse("/bao-gia", status_code=303)
 

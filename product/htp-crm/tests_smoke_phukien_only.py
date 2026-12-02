@@ -83,10 +83,14 @@ assert "A.Của" in client.get("/bao-gia").text, "missing from /bao-gia"
 assert "A.Của" in client.get("/khach").text, "missing from /khach"
 assert client.get(f"/bao-gia/{qid}").status_code == 200, "quote page won't render"
 
-# ---- 3b. the save button exists while the quote is still open --------------
-# Checked before chốt, which locks the quote and legitimately hides it.
+# ---- 3b. the save button exists and saves while the quote is still open ----
+# Checked before chốt, which locks the quote and legitimately hides it. The
+# button showed, but its route still demanded a cửa and answered 400.
 assert "Xong, lưu báo giá" in client.get(f"/bao-gia/{qid}").text, \
     "no 'Xong, lưu báo giá' button on an open phụ-kiện-only báo giá"
+r = client.post(f"/bao-gia/{qid}/hoan-tat", follow_redirects=False)
+assert r.status_code == 303 and r.headers["location"] == "/bao-gia", \
+    f"'Xong, lưu báo giá' refused a phụ-kiện-only báo giá: {r.status_code}"
 
 # ---- 4. chốt works and bills the phụ kiện exactly once ----------------------
 r = client.post(f"/bao-gia/{qid}/trang-thai", data={"trang_thai": "won"},
