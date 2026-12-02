@@ -38,6 +38,7 @@ NK_KIEU = {  # kiểu cửa -> its bảng giá group in _NK_MAU
     "Vách kính cố định": "vach",
     "Cửa kính bản lề sàn 1 cánh": "san", "Cửa kính bản lề sàn 2 cánh": "san",
     "Lan can kính cầu thang": "lan_can", "Lan can kính ban công": "lan_can",
+    "Cửa đi composite": "composite",
 }
 _MAXPRO = {f"Nhôm Maxpro hệ {he}": f"Nhôm Maxpro|Hệ {he}" for he in (55, 65, 83)}
 _NK_MAU = {  # group -> {"Chọn mẫu" option: the bảng giá row it reads}
@@ -52,6 +53,7 @@ _NK_MAU = {  # group -> {"Chọn mẫu" option: the bảng giá row it reads}
     "san": {"Kính 10 ly": "Cửa kính bản lề sàn|10 ly", "Kính 12 ly": "Cửa kính bản lề sàn|12 ly"},
     "lan_can": {m: f"Lan can cầu thang|{m}" for m in (
         "Tay gỗ", "Tay nhôm 3D 2*2", "Tay nhôm 3D 3*3", "Tay nhôm 3D 4*4", "Máng cover")},
+    "composite": {},  # no bảng giá yet: nhập giá tay (Hughie, 01/12/2026)
 }
 # The old Phân loại -> mẫu lists, read off the same rows: an old line's edit form
 # still lists its mẫu, and htp/catalog prints its nhôm kính price rows by them.

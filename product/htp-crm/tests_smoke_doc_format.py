@@ -157,6 +157,13 @@ assert kind("nhom_kinh", "Cửa đi xếp trượt", "", 3200, 2400) == ("xep", 
 assert kind("nhom_kinh", "Cửa sổ mở trượt 2 cánh", "", 1600, 1200) == ("truot", 2, None)
 assert kind("nhom_kinh", "Vách kính cố định", "", 3600, 2400) == ("vach", 3, None)
 assert kind("nhom_kinh", "Cửa kính bản lề sàn 2 cánh", "Kính 10 ly", 3600, 2600) == ("san", 2, None)
+assert kind("nhom_kinh", "Cửa đi composite", "", 900, 2200) == ("composite", 1, None)
+assert kind("khac", "Cửa đi composite", "", 800, 2100) == ("composite", 1, None), "older khác lines"
+assert kind("khac", "Cửa đi composite 2 cánh", "", 1600, 2200) == ("composite", 2, None)
+assert 'aria-label="Hình minh họa: Cửa đi composite 1 cánh"' in doc_draw.svg(
+    {"product": "khac", "cong_nghe": "Cửa đi composite", "ngang_mm": 900, "cao_mm": 2200})
+assert pricing.DOOR_CONFIG["nhom_kinh"]["fields"][1]["option_map"]["Cửa đi composite"] == [""], \
+    "composite: nhập giá tay only"
 balcony = doc_draw.spec_for({"product": "nhom_kinh", "cong_nghe": "Lan can kính ban công",
                              "mau": "Máng cover", "ngang_mm": 4000, "cao_mm": 1000})
 assert balcony["kind"] == "lan_can" and not balcony["thang"] and balcony["mang"], balcony

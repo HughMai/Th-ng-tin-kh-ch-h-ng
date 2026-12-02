@@ -15,6 +15,7 @@ What gets drawn, from the hạng mục's product / công nghệ / mẫu / ghi ch
                       mở trượt, xếp trượt, cửa sổ mở hất (1–8 cánh), vách kính
                       cố định, cửa kính bản lề sàn (+ vách bên), lan can kính
                       cầu thang / ban công (tay vịn, kẹp or máng)
+  "composite" in công nghệ (nhôm kính kiểu or a khác line): solid cánh, 2 panels
 Anything else (khác, phụ kiện, a line with no kích thước) gets no drawing, and
 a document whose lines have none leaves the Hình minh họa column out.
 """
@@ -54,12 +55,15 @@ def spec_for(item: dict) -> dict | None:
         return {"kind": "cuon", "w": w, "h": h}
     if product == "cua_keo":
         return {"kind": "keo", "w": w, "h": h, "la": cong_nghe.startswith("có lá")}
-    if product not in ("nhom_kinh", "xingfa"):
+    composite = "composite" in cong_nghe  # the nhôm kính kiểu, or a khác line named so
+    if product not in ("nhom_kinh", "xingfa") and not composite:
         return None
     kieu = item.get("cong_nghe") in NK_KIEU
     what = cong_nghe if kieu else f"{cong_nghe} {mau} {notes}"  # what the line says it is
     m = _CANH.search(f"{what} {notes}")
     n = int(m.group(1)) if m and 1 <= int(m.group(1)) <= 8 else None
+    if composite:
+        return {"kind": "composite", "w": w, "h": h, "n": min(n, 2) if n else 1 if w <= 1100 else 2}
     if "lan can" in what:
         return {"kind": "lan_can", "w": w, "h": h, "thang": "ban công" not in what,
                 "mang": "máng" in mau}
@@ -100,6 +104,8 @@ def label(spec: dict) -> str:
         return "Cửa kéo có lá" if spec["la"] else "Cửa kéo không lá"
     if kind == "lan_can":
         return "Lan can cầu thang" if spec["thang"] else "Lan can ban công"
+    if kind == "composite":
+        return f"Cửa đi composite {spec['n']} cánh"
     return {"cuon": "Cửa cuốn", "vach": "Vách kính"}[kind]
 
 
@@ -503,5 +509,31 @@ def _keo(pen, spec, W, H):
     _dims(pen, x0, y0, x1, y1)
 
 
+def _composite(pen, spec, W, H):
+    """Cửa đi composite: khung bao and a solid cánh (no kính) with two raised
+    panels, opening lines meeting at the hinge side, tay nắm ~1m up."""
+    x0, y0, x1, y1, s = _fit(spec, W, H)
+    k = 2.4
+    pen.rect(x0, y0, x1, y1, "al")
+    ix0, iy0, ix1, iy1 = x0 + k, y0 + k, x1 - k, y1 - k
+    leaves = _leaves(spec["n"])
+    cw = (ix1 - ix0) / len(leaves)
+    for i, leaf in enumerate(leaves):
+        lx0, lx1 = ix0 + i * cw, ix0 + (i + 1) * cw
+        pen.rect(lx0, iy0, lx1, iy1, "slat")
+        m, mid = max(2.2, cw * .17), iy0 + (iy1 - iy0) * .42
+        pen.rect(lx0 + m, iy0 + m, lx1 - m, mid - m / 2, "slat")
+        pen.rect(lx0 + m, mid + m / 2, lx1 - m, iy1 - m, "slat")
+        left = leaf[0] == "L"
+        hinge, free = (lx0, lx1) if left else (lx1, lx0)
+        pen.line([(free, iy0), (hinge, (iy0 + iy1) / 2), (free, iy1)], "swing", 0.6)
+        if leaf.endswith("*"):
+            tx = lx1 - 1.6 if left else lx0 + 1.6
+            ty = min(max(y1 - 1050 * s, iy0 + 4), iy1 - 4)
+            pen.rect(tx - 0.75, ty - 3.5, tx + 0.75, ty + 3.5, "ink")
+    _dims(pen, x0, y0, x1, y1)
+
+
 _DRAW = {"di": _swing, "so": _swing, "hat": _swing, "truot": _truot, "xep": _xep,
-         "vach": _vach, "san": _san, "lan_can": _lan_can, "cuon": _cuon, "keo": _keo}
+         "vach": _vach, "san": _san, "lan_can": _lan_can, "cuon": _cuon, "keo": _keo,
+         "composite": _composite}
