@@ -167,7 +167,7 @@ Caddyfile is bind-mounted so compose sees no config change), then
 `POST /fb/webhook` (`messenger.py`) answers people who message the Facebook Page,
 e.g. from a Click-to-Messenger ad. Fixed Vietnamese replies, no LLM: a greeting with
 that line's catalog page (nhôm kính / cửa cuốn / cửa kéo, picked from the ad title or
-their words; the Hunonic lock gets its own greeting), one more ask for a phone number,
+their words; the Hunonic lock and the Hunonic Wi-Fi switch get their own greetings), one more ask for a phone number,
 and a thank-you when it arrives. Once anyone replies from the Page inbox, the bot stops
 for that chat. Every sender becomes a `stage='lead'` card (`source=facebook`,
 `customers.fb_psid`), pinged to the Khách hàng qua web group without VND, and enters

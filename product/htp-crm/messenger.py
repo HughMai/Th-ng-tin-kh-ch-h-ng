@@ -25,13 +25,15 @@ SHOP = "Hưng Thành Phát Door"
 # Product line by keyword (folded, no diacritics); first hit wins. The ad's title
 # is checked before the customer's words: the ad they tapped is the best signal.
 LINES = (
-    ("khoa", ("hunonic", "khoa thong minh", "khoa van tay", "van tay", "smart lock", "khoa dien tu")),
+    ("khoa", ("khoa thong minh", "khoa van tay", "van tay", "smart lock", "khoa dien tu")),
+    # Hunonic Datic Wi-Fi switch: before "cua cuon", which its ad titles also contain.
+    ("cong-tac", ("cong tac", "hunonic", "datic", "smart door", "wifi", "wi fi")),
     ("nhom-kinh", ("nhom kinh", "cua kinh", "vach kinh", "lan can", "xingfa", "kinh cuong luc", "cua nhom")),
     ("cua-cuon", ("cua cuon", "motor")),
     ("cua-keo", ("cua keo",)),
 )
-LINE_LABEL = {"khoa": "khóa thông minh Hunonic", "nhom-kinh": "cửa nhôm kính",
-              "cua-cuon": "cửa cuốn", "cua-keo": "cửa kéo"}
+LINE_LABEL = {"khoa": "khóa thông minh Hunonic", "cong-tac": "công tắc cửa cuốn Wi-Fi Hunonic",
+              "nhom-kinh": "cửa nhôm kính", "cua-cuon": "cửa cuốn", "cua-keo": "cửa kéo"}
 
 _PRICE_NOTE = "(giá tham khảo, chốt sau khi kỹ thuật đo thực tế)"
 # Said only when that line's catalog images are on the server and go out below it.
@@ -39,11 +41,13 @@ INTRO_CATALOG = {line: f"Em gửi anh/chị bảng giá {LINE_LABEL[line]} bên 
                  for line in ("nhom-kinh", "cua-cuon", "cua-keo")}
 INTRO = {
     "khoa": "Bên em nhận tư vấn và lắp khóa thông minh Hunonic tại Cần Thơ ạ.",
+    "cong-tac": "Bên em lắp công tắc cửa cuốn Wi-Fi Hunonic Datic ở Cần Thơ, để cả nhà mở cửa bằng điện thoại ạ.",
     "": "Bên em làm cửa cuốn, cửa kéo, cửa nhôm kính, xưởng ở 235-237 Võ Văn Kiệt, Bình Thủy, Cần Thơ ạ.",
 }
 ASK = {
     "nhom-kinh": "1. Loại cửa (cửa đi, cửa sổ, vách kính, lan can…) và kích thước ngang × cao",
     "khoa": "1. Khóa lắp cho cửa gì (cửa nhôm kính, cửa gỗ, cửa sắt…)",
+    "cong-tac": "1. Ảnh motor hoặc công tắc cửa cuốn nhà mình đang dùng (để bên em xem lắp được không)",
     "cua-cuon": "1. Kích thước ô cửa (ngang × cao)",
     "cua-keo": "1. Kích thước ô cửa (ngang × cao)",
     "": "1. Anh/chị cần làm loại cửa nào, kích thước khoảng bao nhiêu",
@@ -65,7 +69,7 @@ def signature_ok(app_secret: str, body: bytes, header: str) -> bool:
 
 
 def detect_line(*texts: str) -> str:
-    """'nhom-kinh' / 'khoa' / 'cua-cuon' / 'cua-keo', or '' when nothing says."""
+    """'nhom-kinh' / 'khoa' / 'cong-tac' / 'cua-cuon' / 'cua-keo', or '' when nothing says."""
     for t in texts:
         s = " " + re.sub(r"[^a-z0-9]+", " ", store.strip_diacritics(t or "")) + " "
         for line, words in LINES:
@@ -111,7 +115,7 @@ def phone_reply(phone: str, owner: str, now: datetime) -> str:
 
 def catalog_pages(folder: Path, line: str) -> list:
     """That line's catalog page images (htp/catalog/trang/catalog-htp-<line>-trang-N.jpg,
-    copied to the data volume). None for 'khoa' or an unknown line."""
+    copied to the data volume). None for 'khoa', 'cong-tac' or an unknown line."""
     return sorted(Path(folder).glob(f"catalog-htp-{line}-trang-*.jpg")) if line else []
 
 

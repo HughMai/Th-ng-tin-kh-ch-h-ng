@@ -174,6 +174,11 @@ for raw, want in [("0909123456", "0909123456"), ("+84 909.123.456", "0909123456"
 assert guardrails.mask_vnd("16tr5 hay 2.100.000đ, 500k") == "[số tiền]5 hay [số tiền], [số tiền]"
 assert guardrails.mask_vnd("3 trục, 7 khung, 2 cánh") == "3 trục, 7 khung, 2 cánh"
 assert messenger.detect_line("", "cửa kéo nhôm") == "cua-keo" and messenger.detect_line("hello") == ""
+# Hunonic switch ads say "cửa cuốn" too: the switch greeting wins, lock ads stay locks.
+assert messenger.detect_line("Công tắc cửa cuốn Wi-Fi Hunonic", "giá sao em") == "cong-tac"
+assert messenger.detect_line("", "Cúp Wi-Fi thì mở cửa sao?") == "cong-tac"
+assert messenger.detect_line("Khóa thông minh Hunonic") == "khoa"
+assert "Ảnh motor" in messenger.first_reply("cong-tac", "Lan", vn(10))
 # "bảng giá … ở dưới" only when the catalog images are actually going out below it.
 assert "ở dưới" in messenger.first_reply("nhom-kinh", "Lan", vn(10), catalog=True)
 assert "ở dưới" not in messenger.first_reply("nhom-kinh", "Lan", vn(10))
