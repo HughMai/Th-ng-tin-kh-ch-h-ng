@@ -2750,3 +2750,13 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** counting named payments straight as paid (a price cut would print as money in); order_payments for đại lý (invisible to báo cáo / Thu Chi, as on 30/11); a column marking adjustment lines (migration and backfill for what the netting already covers).
 **What would change it:** ghi nợ naming no đơn becoming common enough to mis-print paid đơn, or the family wanting one payment split across several đơn as it is entered.
 **Owner:** Hughie
+
+## 2026-12-02 — After chốt the đơn hàng is the truth; the báo giá is rewritten from it on every edit
+**Decision:** every post-chốt change to a đơn (hạng mục, phụ kiện, VAT, làm tròn) rewrites its báo giá to match (`store.sync_quote_from_order`), so the customer page, báo giá xlsx and đơn always show the same Tổng.
+**Why:** the báo giá is locked once a đơn exists, and the family re-measures and re-prices on the đơn; the frozen báo giá then contradicted the đơn (Anh Sáu: 3.5tr đơn vs 5tr báo giá).
+**Trade-offs:**
+- The original quoted lines are not kept; the báo giá shows what was actually sold. Catalog phụ kiện on a synced báo giá become chi phí khác lines at the same price.
+- One-way only: editing the báo giá after chốt stays blocked (delete the đơn to reopen it).
+**Rejected:** keeping the snapshot and only showing a "đơn đã đổi" note (two numbers still disagree); two-way sync (the báo giá is locked, so there is nothing to sync back); a separate "giá chốt ban đầu" column (nobody asked for it).
+**What would change it:** the family needing the original quoted price for comparison or disputes, at which point store it on the quote before the first sync.
+**Owner:** Hughie

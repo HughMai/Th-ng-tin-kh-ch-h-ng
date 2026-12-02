@@ -1658,6 +1658,75 @@ def recompute_order_value(order_id: int, ledger_note: str = "") -> None:
         delta = value - r["before"]
         add_debt_entry(dl["customer_id"], "charge" if delta > 0 else "payment", abs(delta),
                        note=ledger_note, order_id=order_id)
+    if ledger_note:  # a change after chốt — the locked báo giá follows the đơn
+        sync_quote_from_order(order_id)
+
+
+def sync_quote_from_order(order_id: int) -> None:
+    """Mirror a đơn hàng's hạng mục back onto its báo giá, so the two never
+    drift (Hughie, 02/12/2026: đơn #138 was re-measured to 3.5tr while BG-0141
+    still read 5tr). After chốt the báo giá is locked (_reject_if_ordered), so
+    the đơn is the one source of truth: cửa lines (anything with kích thước)
+    become quote_items with their phụ kiện rows as phu_kien; lines without kích
+    thước become free-form chi phí khác in quotes.accessories. VAT and làm tròn
+    follow too, so both pages print the same Tổng. Legacy lump orders (no
+    hạng mục) are left alone."""
+    with _connect() as db:
+        o = db.execute("SELECT quote_id, apply_vat, lam_tron FROM orders WHERE id = ?",
+                       (order_id,)).fetchone()
+        # mid-chốt create_order's placeholder line runs before link_quote_order —
+        # the báo giá isn't the đơn's yet, and must not be overwritten by it
+        if not o or not o["quote_id"] or not db.execute(
+                "SELECT 1 FROM quotes WHERE id = ? AND order_id = ?",
+                (o["quote_id"], order_id)).fetchone():
+            return
+        rows = [dict(r) for r in db.execute(
+            "SELECT * FROM order_items WHERE order_id = ? ORDER BY sort_order, id", (order_id,))]
+        if not rows:
+            return
+        kids: dict = {}
+        for r in rows:
+            if r["parent_id"]:
+                kids.setdefault(r["parent_id"], []).append(r)
+        doors, extras = [], []
+        for r in rows:
+            if r["parent_id"]:
+                continue
+            if r["ngang_mm"] and r["cao_mm"]:
+                doors.append(r)
+                continue
+            sl = max(1, r["so_luong"] or 1)
+            gia = r["don_gia"] if r["don_gia"] is not None and r["don_gia"] * sl == r["thanh_tien"] \
+                else None
+            if gia is None:  # don_gia doesn't multiply out — keep the exact line total
+                sl, gia = 1, r["thanh_tien"]
+            ten = (r["description"] or r["cong_nghe"] or "Chi phí khác").replace(",", " ").strip()
+            extras.append(f"{ten} x{sl} ={gia}")
+        qid = o["quote_id"]
+        # báo cáo reads a won quote's updated_at as its chốt date — keep it
+        chot_at = db.execute("SELECT updated_at FROM quotes WHERE id = ?", (qid,)).fetchone()
+        db.execute("DELETE FROM quote_items WHERE quote_id = ?", (qid,))
+        for sort, r in enumerate(doors):
+            pk = [{"ten": k["description"], "sl": k["so_luong"],
+                   "gia": k["don_gia"] if k["don_gia"] is not None
+                   else k["thanh_tien"] // max(1, k["so_luong"] or 1)}
+                  for k in kids.get(r["id"], [])]
+            db.execute(
+                "INSERT INTO quote_items (quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
+                "mau_sac, ghi_chu, so_luong, phu_kien, khoa, thanh_tien, is_manual_price, sort_order) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (qid, r["product"],
+                 (r["description"] or r["cong_nghe"]) if r["product"] == "khac" else r["cong_nghe"],
+                 r["mau"], r["ngang_mm"], r["cao_mm"], r["mau_sac"], r["ghi_chu"],
+                 max(1, r["so_luong"] or 1), pricing.encode_phu_kien(pk), r["khoa"],
+                 r["thanh_tien"], int(r["is_manual_price"] or 0), sort),
+            )
+        db.execute("UPDATE quotes SET accessories = ?, apply_vat = ?, lam_tron = ? WHERE id = ?",
+                   (", ".join(extras) or None, o["apply_vat"], o["lam_tron"], qid))
+    recompute_quote_derived_fields(qid)
+    if chot_at:
+        with _connect() as db:
+            db.execute("UPDATE quotes SET updated_at = ? WHERE id = ?", (chot_at["updated_at"], qid))
 
 
 def snapshot_order_items_from_quote(order_id: int, quote_id: int) -> None:
@@ -1979,10 +2048,9 @@ def set_order_vat(order_id: int, apply_vat: bool) -> bool:
         # quotes.apply_vat, so without this a chốt order toggled to không-VAT
         # still prints VAT on the báo giá xlsx (they'd disagree).
         if o.get("quote_id"):
-            db.execute(
-                "UPDATE quotes SET apply_vat = ?, updated_at = datetime('now') WHERE id = ?",
-                (1 if apply_vat else 0, o["quote_id"]),
-            )
+            # Not updated_at: báo cáo reads a won quote's updated_at as its chốt date.
+            db.execute("UPDATE quotes SET apply_vat = ? WHERE id = ?",
+                       (1 if apply_vat else 0, o["quote_id"]))
     recompute_order_value(order_id, f"Điều chỉnh VAT đơn hàng #{order_id}")
     return True
 

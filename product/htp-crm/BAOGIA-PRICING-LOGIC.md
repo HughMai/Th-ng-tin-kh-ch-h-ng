@@ -400,6 +400,12 @@ hạng mục đơn hàng #N", từ 26/11/2026) cũng vậy. Chỉ áp dụng cho
 trong sổ nợ** (có dòng sổ nợ ghi số đơn); đơn chốt lúc khách còn là KH thì tiền
 nằm trên đơn, như khách lẻ.
 
+Từ 02/12/2026 báo giá **đi theo đơn hàng** sau chốt (`store.sync_quote_from_order`):
+báo giá đã chốt thì khóa, nên mọi sửa đổi (hạng mục, phụ kiện, VAT, làm tròn) làm
+trên đơn, và báo giá được ghi lại y như đơn — cửa (có kích thước) thành hạng mục
+báo giá kèm phụ kiện của nó, dòng không kích thước thành chi phí khác. Tổng trên báo
+giá luôn bằng giá đơn. Ngày chốt (`quotes.updated_at`) giữ nguyên.
+
 Biên nhận / hoá đơn của đơn đại lý lấy "Đặt trước / Đã thanh toán" từ sổ nợ
 (`store.doc_paid`): số còn nợ trong sổ được tính cho đơn **mới nhất trước** (trả
 tiền thì trừ đơn cũ trước, như sổ giấy). Ví dụ anh Cường: đơn 10.263.500, sổ nợ
