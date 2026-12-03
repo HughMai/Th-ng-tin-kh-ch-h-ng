@@ -262,6 +262,20 @@ def _parse_vnd(s: str) -> int | None:
     return int(digits) if digits else None
 
 
+def _lam_tron_tay(tay: str, cong: int, apply_vat: bool, lam_tron: str) -> str:
+    """The tổng typed in "Hoặc tự điền" wins over the select, as 'tay:<difference>'
+    (pricing.tong_tien). Refused when it wouldn't come out as typed: no digits,
+    or half the tổng away or more (a zero dropped)."""
+    if not (tay or "").strip():
+        return lam_tron
+    target = _parse_vnd(tay) or 0
+    mode = f"tay:{target - pricing.tong_tien(cong, apply_vat)[2]}"
+    if pricing.tong_tien(cong, apply_vat, mode)[2] != target:
+        raise HTTPException(status_code=400,
+                            detail="Tổng tự điền phải gần tổng hiện tại (lệch dưới một nửa)")
+    return mode
+
+
 def _parse_dim(*vals: str) -> tuple:
     """Parse door dimensions (mm) from the hạng-mục form. The client input is
     inputmode=numeric but that's cosmetic — a non-numeric/blank value must yield
@@ -1563,15 +1577,18 @@ def quote_set_vat(request: Request, quote_id: int, apply_vat: str = Form("")):
 
 
 @app.post("/bao-gia/{quote_id}/lam-tron")
-def quote_set_lam_tron(request: Request, quote_id: int, lam_tron: str = Form("")):
-    """Làm tròn tổng tiền lên/xuống ('' = không). Đã chốt → on the đơn hàng."""
+def quote_set_lam_tron(request: Request, quote_id: int, lam_tron: str = Form(""),
+                       lam_tron_tay: str = Form("")):
+    """Làm tròn tổng tiền lên/xuống ('' = không) or to a tổng typed by hand.
+    Đã chốt → on the đơn hàng."""
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
     if not q:
         raise HTTPException(status_code=404)
     _reject_if_ordered(q)
-    store.set_quote_lam_tron(quote_id, lam_tron)
+    store.set_quote_lam_tron(quote_id, _lam_tron_tay(
+        lam_tron_tay, q.get("value_vnd") or 0, bool(q.get("apply_vat", 1)), lam_tron))
     return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
 
 
@@ -1760,14 +1777,18 @@ def order_set_vat(request: Request, order_id: int, apply_vat: str = Form("")):
 
 
 @app.post("/don-hang/{order_id}/lam-tron")
-def order_set_lam_tron(request: Request, order_id: int, lam_tron: str = Form("")):
+def order_set_lam_tron(request: Request, order_id: int, lam_tron: str = Form(""),
+                       lam_tron_tay: str = Form("")):
     """Làm tròn tổng tiền after chốt — re-derives value_vnd and, for ĐL, posts
     the offsetting sổ nợ entry (store.set_order_lam_tron)."""
     if r := _guard(request):
         return r
-    if not store.get_order(order_id):
+    o = store.get_order(order_id)
+    if not o:
         raise HTTPException(status_code=404)
-    store.set_order_lam_tron(order_id, lam_tron)
+    cong = sum(i["thanh_tien"] for i in store.order_items_for(order_id))
+    store.set_order_lam_tron(order_id, _lam_tron_tay(
+        lam_tron_tay, cong, bool(o.get("apply_vat", 1)), lam_tron))
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
 

@@ -1,11 +1,14 @@
 """Smoke test: làm tròn tổng tiền + thành tiền 1 bộ sửa tay (Hughie, 24/11/2026).
 
 1. A báo giá / đơn hàng rounds its tổng (after VAT) xuống or lên to the nghìn …
-   triệu. The rule is stored, so the tổng stays round when cửa change; every
-   page and document shows the same "Làm tròn" row; a đại lý's sổ nợ gets the
-   difference; chốt carries it onto the đơn.
+   triệu. The rule is stored, so the tổng stays round when cửa change; the
+   CRM pages, xlsx and hợp đồng show the "Làm tròn" row, the phiếu tính tiền
+   and biên nhận only the rounded tổng (03/12/2026); a đại lý's sổ nợ gets
+   the difference; chốt carries it onto the đơn.
 2. A cửa's thành tiền can be typed by hand per bộ (a tiny nhôm kính charged as
    1 m²) — on the wizard, the báo giá Sửa and the đơn hàng Sửa cửa.
+3. Or the tổng itself is typed (03/12/2026): kept as its difference, refused
+   when half the tổng away (a dropped zero).
 
 Runs against a throwaway temp SQLite DB — never touches data/htp.db.
 
@@ -39,6 +42,9 @@ assert pricing.tong_tien(23_456_780, False, "len:1000")[2] == 23_457_000
 assert pricing.tong_tien(10_000_000, True, "xuong:1000000") == (1_000_000, 0, 11_000_000)
 assert pricing.tong_tien(23_456_780, False, "xuong:7") == (0, 0, 23_456_780), "junk rule = none"
 assert pricing.tong_tien(23_456_780, False, "") == (0, 0, 23_456_780)
+assert pricing.tong_tien(10_000_000, True, "tay:-500000") == (1_000_000, -500_000, 10_500_000)
+assert pricing.tong_tien(1_000_000, False, "tay:-500000") == (0, 0, 1_000_000), "half or more never applies"
+assert pricing.lam_tron_hop_le("tay:0") == pricing.lam_tron_hop_le("tay:--5") == ""
 print("1. tong_tien rounds after VAT, junk rules ignored OK")
 
 client = TestClient(app.app)
@@ -94,14 +100,14 @@ assert cells["TỔNG CỘNG"][9].value == 7_300_000
 xlsx_tay = [row for row in wb.active.iter_rows(values_only=True) if row[9] == 6_300_000]
 assert xlsx_tay, "the thành tiền tay line must print its own total"
 bn = client.get(f"/bao-gia/{qid}/bien-nhan").text
-assert "Làm tròn:" in bn and "7.300.000đ" in bn
+assert "Làm tròn" not in bn and "7.300.000đ" in bn and "7.308.000" not in bn, "làm tròn stays off paper"
 rows, tong, vat, tong_cong = app._hop_dong_totals(
     pricing.with_phu_kien(store.quote_items_for(qid)), "", "KH", False, q["lam_tron"])
 assert (tong, tong_cong) == (cong, 7_300_000)
 r = client.post(f"/bao-gia/{qid}/hop-dong", data={"ngay": "2026-11-24", "coc_pct": "30"})
 text = "\n".join(c.text for t in Document(io.BytesIO(r.content)).tables for row in t.rows for c in row.cells)
 assert "Làm tròn" in text and "7.300.000" in text and "-8.000" in text
-print("4. xlsx / biên nhận / hợp đồng carry the làm tròn OK")
+print("4. xlsx / hợp đồng carry the làm tròn, biên nhận only the rounded tổng OK")
 
 # 5. chốt → đơn: rule carried, value rounded, stays round as cửa change -----------------
 oid = store.create_order_from_quote(qid)
@@ -112,12 +118,12 @@ assert door["don_gia"] == 2_100_000, "chốt keeps the thành tiền tay per b�
 client.post(f"/don-hang/{oid}/hang-muc/cua-moi", data=NK)  # +1.008.000 → 8.316.000
 assert store.get_order(oid)["value_vnd"] == 8_300_000, "the rule re-rounds a changed đơn"
 hd = client.get(f"/don-hang/{oid}/hoa-don").text
-assert "Làm tròn:" in hd and "-16.000đ" in hd and "8.300.000đ" in hd
+assert "Làm tròn" not in hd and "8.300.000đ" in hd and "8.316.000" not in hd, "làm tròn stays off paper"
 assert 'value="xuong:100000" selected' in client.get(f"/don-hang/{oid}").text
 client.post(f"/don-hang/{oid}/lam-tron", data={"lam_tron": "len:1000000"})
 assert store.get_order(oid)["value_vnd"] == 9_000_000
 assert store.get_quote(qid)["lam_tron"] == "len:1000000", "báo giá follows for its xlsx"
-print("5. chốt carries the rule; đơn re-rounds; hóa đơn shows it OK")
+print("5. chốt carries the rule; đơn re-rounds; phiếu prints only the rounded tổng OK")
 
 # 6. đơn hàng Sửa cửa thành tiền tay ------------------------------------------------------
 client.post(f"/don-hang/{oid}/hang-muc/{door['id']}/sua-cua",
@@ -152,4 +158,27 @@ wq = int(r.headers["location"].rsplit("/", 1)[1])
 got = [(i["thanh_tien"], i["is_manual_price"]) for i in store.quote_items_for(wq)]
 assert got == [(4_200_000, 2), (1_008_000, 0)], got
 print("8. wizard thành tiền tay OK")
+
+# 9. tự điền tổng: wins over the select, kept as its difference ------------------------------
+tq = store.create_quote_header(cid, "", None, "", "", apply_vat=False)
+client.post(f"/bao-gia/{tq}/hang-muc/moi", data=NK)  # 1.008.000đ
+client.post(f"/bao-gia/{tq}/lam-tron", data={"lam_tron": "len:1000000", "lam_tron_tay": "980.000"})
+assert store.get_quote(tq)["lam_tron"] == "tay:-28000", "the typed tổng wins over the select"
+page = client.get(f"/bao-gia/{tq}").text
+assert 'value="tay:-28000" selected>Tự điền 980.000đ' in page and 'name="lam_tron_tay"' in page
+r = client.post(f"/bao-gia/{tq}/lam-tron", data={"lam_tron_tay": "98.000"})
+assert r.status_code == 400 and store.get_quote(tq)["lam_tron"] == "tay:-28000", "a dropped zero is refused"
+client.post(f"/bao-gia/{tq}/lam-tron", data={"lam_tron": "tay:-28000", "lam_tron_tay": ""})
+assert store.get_quote(tq)["lam_tron"] == "tay:-28000", "saving the form again keeps it"
+toid = store.create_order_from_quote(tq)
+assert store.get_order(toid)["value_vnd"] == 980_000, "chốt carries it"
+client.post(f"/don-hang/{toid}/hang-muc/cua-moi", data=NK)  # +1.008.000
+assert store.get_order(toid)["value_vnd"] == 1_988_000, "the difference stays when cửa change"
+for url in (f"/don-hang/{toid}/hoa-don", f"/don-hang/{toid}/bien-nhan",
+            f"/khach/{cid}/hoa-don?chon=1&don={toid}"):
+    t = client.get(url).text
+    assert "Làm tròn" not in t and "1.988.000đ" in t and "2.016.000" not in t, url
+client.post(f"/don-hang/{doid}/lam-tron", data={"lam_tron_tay": "950.000"})
+assert store.get_order(doid)["value_vnd"] == 950_000 == store.dealer_balance(dl), "sổ nợ follows"
+print("9. tự điền tổng: wins, dropped zero refused, kept, carried, off paper, sổ nợ OK")
 print("\nALL LÀM TRÒN / THÀNH TIỀN TAY SMOKE TESTS PASSED")

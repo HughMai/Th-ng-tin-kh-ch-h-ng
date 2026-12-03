@@ -2760,3 +2760,14 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** keeping the snapshot and only showing a "đơn đã đổi" note (two numbers still disagree); two-way sync (the báo giá is locked, so there is nothing to sync back); a separate "giá chốt ban đầu" column (nobody asked for it).
 **What would change it:** the family needing the original quoted price for comparison or disputes, at which point store it on the quote before the first sync.
 **Owner:** Hughie
+
+## 2026-12-03 — Làm tròn stays off the paper; a typed tổng is kept as its difference
+**Decision:** the phiếu tính tiền (one đơn and nhiều đơn) and the biên nhận print the rounded TỔNG CỘNG with no "Làm tròn" row. A tổng typed in "Hoặc tự điền tổng muốn làm tròn tới" is stored as `tay:<difference>` (typed − tổng at that moment) and refused when it is half the tổng away or more.
+**Why:** Hughie asked for both on 03/12. Storing the typed number itself would freeze the price: a cửa added later would cost nothing. Storing the difference keeps it moving with the đơn, as the xuống/lên rules do. The half-tổng guard catches a dropped or extra zero before it reaches a đại lý's append-only sổ nợ.
+**Trade-offs:**
+- After a later edit (cửa, VAT) a typed tổng is no longer round; the family types it again. The rules re-round by themselves.
+- Without VAT the phiếu also drops "Cộng tiền hàng" on a rounded đơn, since that row would show the difference. With VAT the Cộng tiền hàng + VAT rows still add up to the unrounded number.
+- The báo giá xlsx, the hợp đồng and the CRM screens keep the "Làm tròn" row.
+**Rejected:** storing the typed tổng as the đơn's fixed value (a cửa added later would be free); a fixed limit such as 1.000.000đ (too tight on big ĐL đơn, too loose on small ones).
+**What would change it:** the family wanting the báo giá/hợp đồng clean too, or needing discounts larger than half a đơn.
+**Owner:** Hughie

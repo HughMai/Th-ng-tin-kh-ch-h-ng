@@ -2260,7 +2260,8 @@ def _vat_toggle(checked: bool = False) -> str:
 
 def _lam_tron_form(action: str, cong: int, apply_vat: bool, current, hint: str = "") -> str:
     """Làm tròn tổng tiền: one select whose every xuống / lên option shows the
-    tổng it gives, so nobody does the arithmetic. Shared by báo giá and đơn hàng."""
+    tổng it gives, so nobody does the arithmetic, or a tổng typed by hand
+    (app._lam_tron_tay; it wins over the select). Shared by báo giá and đơn hàng."""
     current = pricing.lam_tron_hop_le(current)
     raw = pricing.tong_tien(cong, apply_vat)[2]
     # One option per distinct tổng. The rule re-applies when cửa change, so for
@@ -2279,8 +2280,14 @@ def _lam_tron_form(action: str, cong: int, apply_vat: bool, current, hint: str =
         ten = pricing.LAM_TRON_BUOC[int(mode.split(":")[1])]
         opts.append(f'<option value="{mode}"{" selected" if mode == current else ""}>'
                     f'{"Xuống" if huong == "xuong" else "Lên"} {fmt_vnd(tong)} ({ten})</option>')
+    if current.startswith("tay:"):  # listed, so saving the form again keeps it
+        opts.append(f'<option value="{current}" selected>'
+                    f'Tự điền {fmt_vnd(pricing.tong_tien(cong, apply_vat, current)[2])}</option>')
     return (f'<form method="post" action="{action}" class="mt-2">'
             f'<select name="lam_tron" aria-label="Làm tròn tổng tiền">{"".join(opts)}</select>'
+            '<label for="lam_tron_tay">Hoặc tự điền tổng muốn làm tròn tới</label>'
+            '<input id="lam_tron_tay" name="lam_tron_tay" inputmode="numeric" '
+            'oninput="fmtMoney(this)" placeholder="VD: 11.500.000">'
             f'{hint}<button class="btn done mt-2">Lưu làm tròn</button></form>')
 
 
@@ -3555,11 +3562,11 @@ def invoice_page(o: dict, items: list, company: dict, today: str, qr: bool = Fal
     con_lai = max(0, tong_tien - paid)
     # Đơn không xuất VAT: drop the tax row entirely rather than printing "0đ" —
     # a 0đ VAT line on a customer-facing hóa đơn invites the wrong question.
-    summary = [("Cộng tiền hàng:", tong_cong, "")]
+    # Làm tròn stays off the paper (Hughie, 03/12/2026): TỔNG CỘNG is already
+    # rounded, and without VAT a Cộng tiền hàng row would only show the difference.
+    summary = [("Cộng tiền hàng:", tong_cong, "")] if apply_vat or not lam else []
     if apply_vat:
         summary.append(("Thuế VAT (10%):", vat, ""))
-    if lam:
-        summary.append(("Làm tròn:", lam, ""))
     summary.append(("TỔNG CỘNG:", tong_tien, "inv-total"))
     if paid:
         summary += [("Đã thanh toán:", paid, ""), ("CÒN LẠI:", con_lai, "inv-due")]
@@ -3704,11 +3711,10 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
         vat, lam, tong_don = pricing.tong_tien(tong_cong, apply_vat, o.get("lam_tron"))
         total += tong_don
         paid += o.get("paid_vnd") or 0
-        summary = [("Cộng tiền hàng:", tong_cong, "")]
+        # làm tròn off the paper, as on the đơn's own phiếu (invoice_page)
+        summary = [("Cộng tiền hàng:", tong_cong, "")] if apply_vat or not lam else []
         if apply_vat:
             summary.append(("Thuế VAT (10%):", vat, ""))
-        if lam:
-            summary.append(("Làm tròn:", lam, ""))
         summary.append((f"Tổng đơn #{o['id']}:", tong_don, "inv-due"))
         addr = o.get("address") or ""
         where = (f" — Đ/c lắp đặt: {esc(addr)}"  # a pasted Maps link doesn't belong on paper
@@ -3773,13 +3779,12 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
     none yet; a đại lý's from sổ nợ, store.doc_paid) and Còn lại the rest —
     record the cọc before printing."""
     tong_cong = sum(i["thanh_tien"] for i in items)
-    vat, lam, tong_tien = pricing.tong_tien(tong_cong, apply_vat, lam_tron)
+    vat, _, tong_tien = pricing.tong_tien(tong_cong, apply_vat, lam_tron)
     con_lai = max(0, tong_tien - paid)
-    summary = [("Cộng tiền hàng:", tong_cong, "")] if apply_vat or lam else []
+    # làm tròn off the paper, as on the phiếu tính tiền (invoice_page)
+    summary = [("Cộng tiền hàng:", tong_cong, "")] if apply_vat else []
     if apply_vat:
         summary.append(("Thuế VAT (10%):", vat, ""))
-    if lam:
-        summary.append(("Làm tròn:", lam, ""))
     summary += [("TỔNG CỘNG:", tong_tien, "inv-total"),
                 ("Đặt trước:", paid, ""),
                 ("CÒN LẠI:", con_lai, "inv-due")]
