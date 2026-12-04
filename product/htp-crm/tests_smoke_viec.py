@@ -154,6 +154,16 @@ assert client.get(f"/viec/{store.reminders_due(today)[0]['id']}").status_code ==
 assert client.get("/viec/99999").status_code == 404
 print("11. việc page renders, linked from the card OK")
 
+# ---- 11b. Chép cho thợ: the việc as text to paste to the thợ, on card + page ----
+import html as _html
+want = "\n".join(["Việc: Kiểm tra remote", "Khách: Anh Tư", "SĐT: 0907000111",
+                  "Đ/c: Kho 5 Võ Văn Kiệt", "Bản đồ: " + app.views.maps_url("Kho 5 Võ Văn Kiệt"),
+                  f"Hẹn: {datetime.date.fromisoformat(today):%d/%m} lúc 07:30"])
+for where in (page, _viec_col(client.get("/").text)):
+    copies = [_html.unescape(c.split('"')[0]) for c in where.split('data-copy="')[1:]]
+    assert want in copies, copies
+print("11b. Chép cho thợ text on card + việc page OK")
+
 # ---- 12. sửa: ngày giờ / địa chỉ / nội dung; the khách form comes back here ------
 r = client.post(f"/viec/{vid}", data={"viec": "Thay remote 2 nút", "address": "Kho 7 Võ Văn Kiệt",
                                        "due_date": _in(2), "due_time": "13:45"}, follow_redirects=False)

@@ -717,6 +717,20 @@ def _viec_form(today: str) -> str:
 </form></details>"""
 
 
+def viec_copy_button(v: dict, cls: str = "done") -> str:
+    """Chép cho thợ: the việc as plain text to paste into Zalo for whoever goes
+    to check it. No money: the thợ needs what, who, where and when."""
+    d = v["due_date"]
+    lines = [f'Việc: {v["note"]}', f'Khách: {v["customer_name"]}', f'SĐT: {v["phone"] or "—"}']
+    if v.get("address"):
+        lines += [f'Đ/c: {v["address"]}', f'Bản đồ: {maps_url(v["address"])}']
+    lines.append(f'Hẹn: {d[8:10]}/{d[5:7]} lúc {v["due_time"]}')
+    text = esc("\n".join(lines))
+    return (f'<button type="button" class="btn {cls}" data-copy="{text}" '
+            "onclick=\"navigator.clipboard.writeText(this.dataset.copy)"
+            ".then(()=>this.textContent='Đã chép ✓')\">Chép cho thợ</button>")
+
+
 def viec_detail_page(v: dict, o: dict | None, items: list) -> str:
     """One việc: who / where / when, sửa việc, and its money. The money is the
     việc's đơn hàng (Tính tiền), so lines, thanh toán and hóa đơn stay on the đơn
@@ -740,6 +754,7 @@ def viec_detail_page(v: dict, o: dict | None, items: list) -> str:
   <div class="sub">{esc(v["phone"] or "—")}{f' · Đ/c: {esc(v["address"])}' if v.get("address") else ""}</div>
   {contact_buttons(v["phone"], v["zalo_phone"] or "", customer_id=v["customer_id"])}
   <div class="row"><a class="btn done" href="/khach/{v["customer_id"]}/sua?next=/viec/{v["id"]}">Sửa thông tin khách</a>{maps_button(v.get("address"))}</div>
+  <div class="row">{viec_copy_button(v, "done grow")}</div>
 </div>
 <div class="card"><div class="sub strong">Tiền</div>{tien}</div>
 <form method="post" action="/viec/{v["id"]}" class="card">
@@ -848,7 +863,7 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
   <div class="sub">{esc(r["note"])}{f' — Đ/c: {esc(r["address"])}' if r.get("address") else ' — <b>chưa có địa chỉ</b>'}</div>{don}
   {contact_buttons(r["phone"], r["zalo_phone"], customer_id=r["customer_id"])}
   <div class="row"><a class="btn done" href="/viec/{r["id"]}">Sửa · Tính tiền</a>{maps_button(r.get("address"))}</div>
-  <div class="row">{_post_btn(f'/nhac/{r["id"]}/xong', "Xong", next_url="/", data_ajax="remove")}</div>""")
+  <div class="row">{viec_copy_button(r, "done grow")}{_post_btn(f'/nhac/{r["id"]}/xong', "Xong", next_url="/", data_ajax="remove")}</div>""")
     col("Việc đã hẹn", "brand", viec_cards)
 
     # Next to it, the week ahead: when (Ngày mai / thứ + ngày · còn N ngày) and
