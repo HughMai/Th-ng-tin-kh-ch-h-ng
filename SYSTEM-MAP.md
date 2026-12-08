@@ -132,7 +132,7 @@ sequenceDiagram
     
     Note over CRM: Hughie calls customer -> inputs measurements in wizard
     CRM->>CRM: Computes Báo Giá (KH retail formulas)
-    CRM->>Customer: Sends PDF/Excel Báo Giá (Signature; VietQR for the 30% tạm ứng + thông tin chuyển khoản only when "Kèm mã QR chuyển khoản" is ticked → /bao-gia/{id}/xuat?qr=1)
+    CRM->>Customer: Sends PDF/Excel Báo Giá (/bao-gia/{id}/xuat = xlsx, ?pdf=1 = PDF via WeasyPrint; Signature; VietQR for the 30% tạm ứng + thông tin chuyển khoản only when "Kèm mã QR chuyển khoản" is ticked → ?qr=1; không-VAT documents say "Giá chưa bao gồm thuế VAT.")
     
     Customer->>CRM: Confirms order -> One-tap "Chốt"
     CRM->>CRM: Converts to Đơn Hàng (locks Báo Giá)

@@ -132,8 +132,8 @@ def _xlsx_has_vat(qid):
     data, _ = baogia.build_baogia_xlsx(q, store.get_customer(q["customer_id"]),
                                        store.quote_items_for(qid), {"name": "HTP", "tagline": "t"})
     wb = load_workbook(_io.BytesIO(data))
-    return any(isinstance(c, str) and "VAT" in c
-               for row in wb.active.iter_rows(values_only=True) for c in row)
+    # The tax row, not baogia.CHUA_VAT — a không-VAT sheet says "…chưa bao gồm thuế VAT."
+    return any(c == "THUẾ VAT" for row in wb.active.iter_rows(values_only=True) for c in row)
 sync_cid, sync_qid, _ = make_quote(apply_vat=True, name="Sync Test")
 sync_oid = store.create_order_from_quote(sync_qid)
 assert _xlsx_has_vat(sync_qid), "báo giá xlsx must start with a VAT row"

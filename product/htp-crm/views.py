@@ -2472,12 +2472,15 @@ def quote_build_page(quote: dict, items: list) -> str:
    f'{_line.format(name="Còn lại", val=fmt_vnd(tong_tien - dep))}</div>'
    if dep and items and not locked else ""}
 </div>"""
-        # One tick for both documents the khách gets: no JS, the box rides along as ?qr=1.
+        # One tick for every document the khách gets: no JS, the box rides along as ?qr=1.
+        # The PDF button adds pdf=1 (a submit button sends its own name=value).
         export_btn = (f'<form method="get" class="mt-2">'
                       f'<label class="pick-row"><input type="checkbox" name="qr" value="1">'
-                      f'Kèm mã QR chuyển khoản</label>'
-                      f'<button class="btn copy w-full mt-2" '
+                      f'Kèm mã QR chuyển khoản</label><div class="row">'
+                      f'<button class="btn copy" '
                       f'formaction="/bao-gia/{quote["id"]}/xuat">Xuất Báo Giá (Excel)</button>'
+                      f'<button class="btn copy" name="pdf" value="1" '
+                      f'formaction="/bao-gia/{quote["id"]}/xuat">Xuất Báo Giá (PDF)</button></div>'
                       f'<button class="btn done w-full mt-2" '
                       f'formaction="/bao-gia/{quote["id"]}/bien-nhan">In Biên Nhận</button></form>'
                       f'<a class="btn done w-full mt-2" '
@@ -3394,6 +3397,7 @@ def _doc_head(company: dict) -> str:
 
 _DOC_COL_CLASSES = ("c-pic", "c-name", "c-mau", "c-dvt", "c-mm", "c-mm", "c-sl", "c-m2",
                     "c-gia", "c-tien")
+_CHUA_VAT = f'<div class="inv-words">{baogia.CHUA_VAT}</div>'  # under the bằng chữ, không VAT
 
 
 def _doc_cols(pic: bool) -> str:
@@ -3514,12 +3518,12 @@ def _inv_signature_html(company: dict) -> str:
             f'src="data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}">')
 
 
-def _inv_pay(company: dict, amount: int, paid: int, memo: str) -> str:
+def _inv_pay(company: dict, amount: int, paid: int, memo: str, label: str = "") -> str:
     """VietQR + THÔNG TIN CHUYỂN KHOẢN asking for ``amount`` (what is still
     owed), under the totals of a hóa đơn / biên nhận opened with ?qr=1. The
     typed block is the QR's twin, since some viewers drop images (same as the
     báo giá xlsx). Empty without a bank account; paid in full, the QR goes and
-    the block says so."""
+    the block says so. ``label`` names the amount (the báo giá's 'Tạm ứng 30%:')."""
     if not company.get("bank_account"):
         return ""
 
@@ -3535,7 +3539,7 @@ def _inv_pay(company: dict, amount: int, paid: int, memo: str) -> str:
         qr = (f'<figure class="inv-qr"><img alt="Mã QR chuyển khoản" width="112" height="112" '
               f'src="data:image/png;base64,{base64.b64encode(png.getvalue()).decode()}">'
               f'<figcaption>{cap}</figcaption></figure>')
-        amount_lines = (field("Còn lại:" if paid else "Số tiền:", fmt_vnd(amount))
+        amount_lines = (field(label or ("Còn lại:" if paid else "Số tiền:"), fmt_vnd(amount))
                         + field("Nội dung CK:", memo))
     else:
         amount_lines = '<div class="inv-paid">Đã thanh toán đủ</div>'
@@ -3608,6 +3612,7 @@ def invoice_page(o: dict, items: list, company: dict, today: str, qr: bool = Fal
   <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
   {_doc_table(items, summary)}
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(tong_tien))})</div>
+  {"" if apply_vat else _CHUA_VAT}
   {_inv_pay(company, con_lai, paid, baogia.ck_memo(so, o.get("phone"))) if qr else ""}
   <div class="bn-sign">
     <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
@@ -3720,6 +3725,9 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
     total = paid = 0
     sections = []
     pic = any(doc_draw.spec_for(i) for _, items in blocks for i in items)  # one column set for every table
+    # "Giá chưa bao gồm thuế VAT." once under the bằng chữ when no đơn printed
+    # has VAT; mixed, under each không-VAT đơn's own table instead.
+    khong_vat = sum(not o.get("apply_vat", 1) for o, _ in blocks)
     for o, items in blocks:
         tong_cong = sum(i["thanh_tien"] for i in items)
         apply_vat = bool(o.get("apply_vat", 1))
@@ -3737,7 +3745,8 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
         sections.append(
             f'<div class="inv-don">Đơn hàng #{o["id"]} — '
             f'{esc(PRODUCT_LABELS.get(o["product"], "sản phẩm").capitalize())} — '
-            f'{_install_text(o)}{where}</div>{_doc_table(items, summary, pic)}')
+            f'{_install_text(o)}{where}</div>{_doc_table(items, summary, pic)}'
+            + (_CHUA_VAT if not apply_vat and khong_vat < len(blocks) else ""))
     grand = [(f"TỔNG CỘNG ({len(blocks)} đơn):", total, "inv-total")]
     if dl_balance is None:
         due = max(0, total - paid)
@@ -3767,6 +3776,7 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
   {"".join(sections)}
   <div class="inv-scroll"><table class="inv-tbl doc">{_doc_cols(pic)}<tbody class="doc-sum">{_doc_sum(grand, pic)}</tbody></table></div>
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(total))})</div>
+  {_CHUA_VAT if khong_vat == len(blocks) else ""}
   {_inv_pay(company, due, paid, baogia.ck_memo(so, c.get("phone"))) if qr else ""}
   <div class="bn-sign">
     <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
@@ -3812,8 +3822,6 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
     right = (field("Số:", esc(so))
              + field("Ngày nhận:", fmt_date(ngay_nhan))
              + field("Ngày giao:", '<span class="bn-fill"></span>'))
-    # The paper book wrote "chưa có VAT" on không-VAT jobs; keep saying so.
-    vat_note = "" if apply_vat else '<div class="inv-words">Giá chưa bao gồm thuế VAT.</div>'
     y, m, d = today.split("-")
     return f"""
 <div class="inv bn">
@@ -3823,7 +3831,7 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
   <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
   {_doc_table(items, summary)}
   <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(tong_tien))})</div>
-  {vat_note}
+  {"" if apply_vat else _CHUA_VAT}
   {_inv_pay(company, con_lai, paid, baogia.ck_memo(so, customer.get("phone"))) if qr else ""}
   <div class="bn-sign">
     <div></div><div class="bn-date">Ngày {d} tháng {m} năm {y}</div>
@@ -3834,6 +3842,62 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
   </div>
 </div>
 {_doc_actions("", qr, "Tải PDF biên nhận", back_url, back_label)}
+</div>"""
+
+
+def bao_gia_page(quote: dict, customer: dict, items: list, company: dict, so: str,
+                 today: str, qr: bool = False) -> str:
+    """The báo giá for Xuất Báo Giá (PDF): the xlsx's sections
+    (baogia.build_baogia_xlsx) on the biên nhận's sheet — BẢNG BÁO GIÁ, Kính
+    gửi + Số báo giá / Ngày lập / Hiệu lực, lời chào, the table closing on Cộng
+    tiền hàng / Thuế VAT / Làm tròn / TỔNG CỘNG, bằng chữ, CAM KẾT & ĐIỀU
+    KHOẢN, with ?qr=1 the VietQR for the 30% tạm ứng, then Khách hàng +
+    Người báo giá. ``items`` are the báo giá's document rows (app._quote_lines).
+    Only ever printed, so no buttons under it."""
+    apply_vat = bool(quote.get("apply_vat", 1))
+    tong_cong = sum(i["thanh_tien"] for i in items)
+    vat, lam, tong_tien = pricing.tong_tien(tong_cong, apply_vat, quote.get("lam_tron"))
+    summary = [("Cộng tiền hàng:", tong_cong, "")]
+    if apply_vat:
+        summary.append(("Thuế VAT (10%):", vat, ""))
+    if lam:  # the báo giá shows its làm tròn, as the xlsx does
+        summary.append(("Làm tròn:", lam, ""))
+    summary.append(("TỔNG CỘNG:", tong_tien, "inv-total"))
+    phone = quote.get("phone") or customer.get("phone") or "—"
+
+    def field(label, value):
+        return f'<div><b>{label}</b> {esc(value)}</div>'
+    left = (field("Kính gửi:", (quote.get("customer_name") or customer.get("name") or "—").upper())
+            + field("Địa chỉ:", customer.get("address") or "—")
+            + field("Điện thoại:", phone))
+    right = (field("Số báo giá:", so) + field("Ngày lập:", fmt_date(today))
+             + field("Hiệu lực:", baogia._HIEU_LUC))
+    terms = "".join(f"<li><b>{esc(label)}</b> {esc(text)}</li>" for label, text in baogia._DIEU_KHOAN)
+    tam_ung = round(tong_tien * baogia._DEPOSIT_PCT)
+    pay = (_inv_pay(company, tam_ung, 0, baogia.ck_memo(so, phone),
+                    f"Tạm ứng {round(baogia._DEPOSIT_PCT * 100)}%:")
+           if qr and tam_ung > 0 else "")
+    y, m, d = today.split("-")
+    return f"""
+<div class="inv bn bg">
+<div class="inv-sheet">
+  {_doc_head(company)}
+  <div class="inv-title">BẢNG BÁO GIÁ</div>
+  <div class="inv-meta"><div>{left}</div><div>{right}</div></div>
+  <p class="bg-chao">{esc(baogia._LOI_CHAO)}</p>
+  {_doc_table(items, summary)}
+  <div class="inv-words">(Bằng chữ: {esc(baogia.doc_so_tien(tong_tien))})</div>
+  {"" if apply_vat else _CHUA_VAT}
+  <div class="bg-foot"><div class="bg-terms"><div class="inv-bank-h">CAM KẾT &amp; ĐIỀU KHOẢN</div>
+    <ul>{terms}</ul></div>{pay}</div>
+  <div class="bg-sign"><div class="bn-sign">
+    <div></div><div class="bn-date">Cần Thơ, ngày {d} tháng {m} năm {y}</div>
+    <div><b>KHÁCH HÀNG</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
+      <div class="inv-sign-name"></div></div>
+    <div><b>NGƯỜI BÁO GIÁ</b><div class="inv-sign-hint">(Ký, ghi rõ họ tên)</div>
+      <div class="inv-sign-name">{_inv_signature_html(company)}{esc(company.get("signer") or "")}</div></div>
+  </div></div>
+</div>
 </div>"""
 
 

@@ -449,6 +449,19 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .inv-bank{flex:1 1 220px;font-size:var(--fs-xs);line-height:1.65}
 .inv-bank-h{font-weight:700;color:var(--brand);font-size:var(--fs-sm);margin-bottom:2px}
 .inv-paid{font-weight:700;color:var(--ok-text)}
+/* Báo giá PDF: lời chào above the table; under it cam kết & điều khoản with the
+   ?qr=1 chuyển khoản beside them, and a wider date line ("Cần Thơ, ngày …") over
+   Người báo giá — all so a typical job keeps its signatures on page 1. */
+.bg-chao{font-style:italic;margin:var(--sp-2) 0 0}
+.bg-foot{display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:var(--sp-4);break-inside:avoid}
+.bg-foot>*{flex:1 1 300px}
+.bg-terms{margin-top:var(--sp-3);font-size:var(--fs-xs);line-height:1.5}
+.bg-terms ul{margin:0;padding-left:1.2em}
+.bg .bn-sign{grid-template-columns:repeat(2,minmax(0,300px))}
+.bg .bn-date{white-space:nowrap}
+/* WeasyPrint splits a grid between its rows even with break-inside:avoid on it,
+   which left the date on page 1 and the signatures on page 2; a block it won't. */
+.bg-sign{break-inside:avoid}
 /* Hóa đơn of every đơn of a khách: one heading per đơn above its table. */
 .inv-don{margin-top:var(--sp-5);font-weight:700;color:var(--brand);break-after:avoid}
 /* "Chọn đơn để in" above it: one 48px row per đơn, the whole row taps. */
@@ -531,6 +544,15 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
   .bn .inv-tbl th,.bn .inv-tbl td{padding-top:4px;padding-bottom:4px}
   .bn .inv-tbl .doc-pic{padding:2px}
   .bn .bn-sign{margin-top:var(--sp-3)}
+  /* The báo giá carries more than a biên nhận (lời chào, điều khoản): one size
+     smaller type — the xlsx prints scaled to ~75% — so 1–2 cửa stay on one page.
+     It is only ever printed by WeasyPrint (no browser header to dodge), so its
+     pages get a real 10mm top and bottom: nothing runs to the paper edge, and a
+     page 2 doesn't start at it. The -10mm undoes .wrap's top padding on page 1. */
+  .bg{--fs-xs:11.5px;--fs-sm:13px;--fs-2xl:24px;page:bg;margin-top:-10mm}
+  @page bg{margin:10mm 0}
+  .bg .inv-sign-name{min-height:84px}
+  .bg .bn-sign .inv-sign-img{max-height:64px}
 }
 
 /* ---- utilities (absorb inline styles) ---- */

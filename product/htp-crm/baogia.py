@@ -95,6 +95,9 @@ _DIEU_KHOAN = (  # the CRM báo giá's terms, unchanged
 _LOI_CHAO = ("Hưng Thành Phát trân trọng cảm ơn sự quan tâm của Quý khách đến sản phẩm của "
              "xưởng chúng tôi. Căn cứ yêu cầu kỹ thuật và kích thước Quý khách đưa ra, chúng "
              "tôi xin gửi bảng báo giá như sau:")
+# Under the bằng chữ of every không-VAT document: báo giá (xlsx + PDF), phiếu
+# tính tiền, biên nhận — the paper book wrote "chưa có VAT" on those jobs.
+CHUA_VAT = "Giá chưa bao gồm thuế VAT."
 
 
 def dvt(name: str) -> str:
@@ -592,6 +595,10 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict,
     put(f"A{row}:J{row}", bang_chu, italic=True, h="right", wrap=True, box=False)
     height(row, _row_h(_lines(bang_chu, span("ABCDEFGHIJ"), _SZ)))
     row += 1
+    if not apply_vat:
+        put(f"A{row}:J{row}", CHUA_VAT, italic=True, h="right", box=False)
+        height(row, 19)
+        row += 1
     height(row, 6)
     row += 1
 

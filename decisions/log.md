@@ -2771,3 +2771,15 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** storing the typed tổng as the đơn's fixed value (a cửa added later would be free); a fixed limit such as 1.000.000đ (too tight on big ĐL đơn, too loose on small ones).
 **What would change it:** the family wanting the báo giá/hợp đồng clean too, or needing discounts larger than half a đơn.
 **Owner:** Hughie
+
+## 2026-12-08 — The báo giá PDF is the biên nhận's HTML sheet printed by WeasyPrint, not a converted xlsx (CRM, live)
+**Context:** Hughie asked for "Xuất Báo Giá (PDF)" beside the Excel export, and "Giá chưa bao gồm thuế VAT." on everything without VAT.
+**Decision:**
+- `/bao-gia/{id}/xuat?pdf=1` renders `views.bao_gia_page` (the xlsx's sections on the shared `_doc_table` / `_doc_head` sheet) through the existing `_doc_response` → WeasyPrint path.
+- The không-VAT line is printed on the báo giá xlsx + PDF, the phiếu tính tiền and the biên nhận (one constant, `baogia.CHUA_VAT`). The hợp đồng kinh tế stays verbatim.
+- The báo giá prints one type size smaller with real 10mm page margins, so 1–2 cửa fit on one A4 and a longer one breaks cleanly.
+**Why:** WeasyPrint and the doc sheet are already in the image and tested. Turning the xlsx into a PDF needs LibreOffice in the container (hundreds of MB). WeasyPrint has no fit-to-page or `zoom` (checked on 65.1), so the page has to fit by layout.
+**Trade-offs:** the PDF's đơn giá is thành tiền ÷ m², as on the biên nhận, so the xlsx and the PDF can differ in that column for a cửa Úc under 8 m² (flat 600k); thành tiền and the tổng agree. Unlike the xlsx, a báo giá with 3+ cửa, or 2 cửa with the QR or with VAT + làm tròn, runs to a second page.
+**Rejected:** LibreOffice xlsx→PDF (image size, a second layout to keep in step); a separate HTML preview page for the báo giá (the button downloads straight away, as Excel does).
+**What would change it:** the family wanting every báo giá on one page whatever its length (then smaller drawings, or a fit loop that re-renders smaller); fixing the PDF font path so the PDFs print in Be Vietnam Pro.
+**Owner:** Hughie

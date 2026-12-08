@@ -1620,7 +1620,8 @@ async def quote_set_accessories(request: Request, quote_id: int):
 @app.get("/bao-gia/{quote_id}/xuat")
 def quote_export(request: Request, quote_id: int):
     """Download the báo giá as an .xlsx laid out like the family's Google-Sheet
-    quote (door lines → phụ kiện → Tổng cộng / VAT 10% / Tổng tiền)."""
+    quote (door lines → phụ kiện → Tổng cộng / VAT 10% / Tổng tiền) — or, with
+    ?pdf=1 (Xuất Báo Giá (PDF)), as a PDF of the same sections."""
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
@@ -1632,8 +1633,16 @@ def quote_export(request: Request, quote_id: int):
     if not items and not q.get("accessories"):
         raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để xuất")
     customer = store.get_customer(q["customer_id"])
-    data, filename = baogia.build_baogia_xlsx(q, customer, items, COMPANY,
-                                              qr=request.query_params.get("qr") == "1")
+    qr = request.query_params.get("qr") == "1"
+    if request.query_params.get("pdf"):
+        so = store.bao_gia_so(quote_id, q.get("sent_date"))
+        body = views.bao_gia_page(q, customer or {}, _quote_lines(q, items), COMPANY, so,
+                                  store.today_vn(), qr=qr)
+        # "BAO GIA": this báo giá's biên nhận PDF is already '<KHÁCH> - <số>.pdf'.
+        return _doc_response(request, f"Báo giá {so}", body,
+                             q.get("customer_name") or (customer or {}).get("name") or "",
+                             f"BAO GIA {so}")
+    data, filename = baogia.build_baogia_xlsx(q, customer, items, COMPANY, qr=qr)
     return Response(
         content=data,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -2088,6 +2097,17 @@ def customer_invoice(request: Request, customer_id: int):
 # thanh toán), so the báo giá route hands over to it instead of printing stale
 # numbers.
 
+def _quote_lines(q: dict, items: list) -> list:
+    """A báo giá as document rows: each cửa with its phụ kiện right under it,
+    then the báo giá's own phụ kiện / chi phí khác — the same rows chốt
+    snapshots onto the đơn hàng (store.snapshot_order_items_from_quote)."""
+    return pricing.with_phu_kien(items) + [
+        {"product": "khac", "description": p["name"], "so_luong": p["qty"],
+         "don_gia": p["unit_cost"], "thanh_tien": p["total"]}
+        for p in pricing.phukien_line_items(q.get("accessories") or "", items,
+                                            q["customer_type"])]
+
+
 @app.get("/bao-gia/{quote_id}/bien-nhan", response_class=HTMLResponse)
 def quote_bien_nhan(request: Request, quote_id: int):
     if r := _guard(request):
@@ -2098,15 +2118,7 @@ def quote_bien_nhan(request: Request, quote_id: int):
     if q.get("order_id"):
         qs = f"?{request.url.query}" if request.url.query else ""  # keeps ?pdf=1
         return RedirectResponse(f"/don-hang/{q['order_id']}/bien-nhan{qs}", status_code=303)
-    items = store.quote_items_for(quote_id)
-    # Each cửa's phụ kiện right under it, then the báo giá's own phụ kiện /
-    # chi phí khác — the same rows chốt snapshots onto the đơn hàng
-    # (store.snapshot_order_items_from_quote).
-    lines = pricing.with_phu_kien(items) + [
-        {"product": "khac", "description": p["name"], "so_luong": p["qty"],
-         "don_gia": p["unit_cost"], "thanh_tien": p["total"]}
-        for p in pricing.phukien_line_items(q.get("accessories") or "", items,
-                                            q["customer_type"])]
+    lines = _quote_lines(q, store.quote_items_for(quote_id))
     if not lines:
         raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để in biên nhận")
     so = store.bao_gia_so(quote_id, q.get("sent_date"))
