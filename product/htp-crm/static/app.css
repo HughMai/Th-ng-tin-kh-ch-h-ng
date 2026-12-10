@@ -458,7 +458,6 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .bg-terms{margin-top:var(--sp-3);font-size:var(--fs-xs);line-height:1.5}
 .bg-terms ul{margin:0;padding-left:1.2em}
 .bg .bn-sign{grid-template-columns:repeat(2,minmax(0,300px))}
-.bg .bn-date{white-space:nowrap}
 /* WeasyPrint splits a grid between its rows even with break-inside:avoid on it,
    which left the date on page 1 and the signatures on page 2; a block it won't. */
 .bg-sign{break-inside:avoid}
@@ -551,6 +550,9 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
      page 2 doesn't start at it. The -10mm undoes .wrap's top padding on page 1. */
   .bg{--fs-xs:11.5px;--fs-sm:13px;--fs-2xl:24px;page:bg;margin-top:-10mm}
   @page bg{margin:10mm 0}
+  /* Paper only: on a phone the báo giá is on screen first, and an unwrapped date
+     there made the page 454px wide, so the browser zoomed it all out. */
+  .bg .bn-date{white-space:nowrap}
   .bg .inv-sign-name{min-height:84px}
   .bg .bn-sign .inv-sign-img{max-height:64px}
 }

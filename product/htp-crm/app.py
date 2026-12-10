@@ -1620,8 +1620,7 @@ async def quote_set_accessories(request: Request, quote_id: int):
 @app.get("/bao-gia/{quote_id}/xuat")
 def quote_export(request: Request, quote_id: int):
     """Download the báo giá as an .xlsx laid out like the family's Google-Sheet
-    quote (door lines → phụ kiện → Tổng cộng / VAT 10% / Tổng tiền) — or, with
-    ?pdf=1 (Xuất Báo Giá (PDF)), as a PDF of the same sections."""
+    quote (door lines → phụ kiện → Tổng cộng / VAT 10% / Tổng tiền)."""
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
@@ -1634,20 +1633,34 @@ def quote_export(request: Request, quote_id: int):
         raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để xuất")
     customer = store.get_customer(q["customer_id"])
     qr = request.query_params.get("qr") == "1"
-    if request.query_params.get("pdf"):
-        so = store.bao_gia_so(quote_id, q.get("sent_date"))
-        body = views.bao_gia_page(q, customer or {}, _quote_lines(q, items), COMPANY, so,
-                                  store.today_vn(), qr=qr)
-        # "BAO GIA": this báo giá's biên nhận PDF is already '<KHÁCH> - <số>.pdf'.
-        return _doc_response(request, f"Báo giá {so}", body,
-                             q.get("customer_name") or (customer or {}).get("name") or "",
-                             f"BAO GIA {so}")
     data, filename = baogia.build_baogia_xlsx(q, customer, items, COMPANY, qr=qr)
     return Response(
         content=data,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.get("/bao-gia/{quote_id}/pdf", response_class=HTMLResponse)
+def quote_pdf(request: Request, quote_id: int):
+    """Xuất Báo Giá (PDF): the báo giá on screen with Tải PDF under it, or with
+    ?pdf=1 the PDF itself — the biên nhận's way, so a phone shares the PDF
+    (app.js data-share-pdf) instead of a straight download it can't handle."""
+    if r := _guard(request):
+        return r
+    q = store.get_quote(quote_id)
+    if not q:
+        raise HTTPException(status_code=404)
+    lines = _quote_lines(q, store.quote_items_for(quote_id))
+    if not lines:
+        raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để xuất")
+    so = store.bao_gia_so(quote_id, q.get("sent_date"))
+    customer = store.get_customer(q["customer_id"]) or {}
+    body = views.bao_gia_page(q, customer, lines, COMPANY, so, store.today_vn(),
+                              qr=request.query_params.get("qr") == "1")
+    # "BAO GIA": this báo giá's biên nhận PDF is already '<KHÁCH> - <số>.pdf'.
+    return _doc_response(request, f"Báo giá {so}", body,
+                         q.get("customer_name") or customer.get("name") or "", f"BAO GIA {so}")
 
 
 @app.get("/bao-gia/{quote_id}", response_class=HTMLResponse)

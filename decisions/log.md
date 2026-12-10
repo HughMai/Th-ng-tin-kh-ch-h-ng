@@ -2783,3 +2783,15 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** LibreOffice xlsx→PDF (image size, a second layout to keep in step); a separate HTML preview page for the báo giá (the button downloads straight away, as Excel does).
 **What would change it:** the family wanting every báo giá on one page whatever its length (then smaller drawings, or a fit loop that re-renders smaller); fixing the PDF font path so the PDFs print in Be Vietnam Pro.
 **Owner:** Hughie
+
+## 2026-12-10 — Xuất Báo Giá (PDF) opens the báo giá on screen first, as the biên nhận does (CRM)
+
+**Context:** Hughie: "the xuất báo giá pdf button is not working on the phone, make it similar to biên nhận on the phone." The 12-08 entry above rejected a preview page so the button would download straight away, as Excel does. On a phone a straight PDF download has no share sheet (iPhone, above all from the Home Screen); the biên nhận's `<a data-share-pdf>` gets one through `app.js`.
+**Decision:**
+- New `/bao-gia/{id}/pdf`, built like `/bao-gia/{id}/bien-nhan`. It shows the báo giá with the biên nhận's buttons under it (`views._doc_actions`): Thêm/Bỏ mã QR, Tải PDF báo giá, ← Về báo giá. `?pdf=1` is the PDF, unchanged, through `_doc_response`. `/xuat` goes back to xlsx only.
+- The báo giá's `white-space:nowrap` on "Cần Thơ, ngày …" now applies only in print. On screen it made the page 454px wide on a 390px phone, so the browser zoomed the whole báo giá out.
+**Why:** this is the path the family already uses on the biên nhận and phiếu tính tiền, with no new JS.
+**Trade-offs:** on a computer the PDF now takes one more click, the same as the biên nhận. The PDF isn't made until the page has loaded (the phone fetches it while showing "Đang tạo PDF…").
+**Rejected:** making the form button itself share the PDF. The tap would have to wait on a WeasyPrint render, and share() only works straight from a tap, so the báo giá page would have to render a PDF on every load, for every tick of the QR box.
+**What would change it:** iOS letting a web app share a file after an async fetch; then the button could share directly.
+**Owner:** Hughie

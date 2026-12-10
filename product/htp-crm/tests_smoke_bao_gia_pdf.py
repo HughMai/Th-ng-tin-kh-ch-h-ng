@@ -1,8 +1,11 @@
 """Smoke test: Xuất Báo Giá (PDF) + "Giá chưa bao gồm thuế VAT." (Hughie, 08/12/2026).
 
 1. The báo giá page offers Xuất Báo Giá (PDF) beside (Excel) in the same GET
-   form: the button sends pdf=1, the "Kèm mã QR" tick rides along as qr=1.
-2. /bao-gia/{id}/xuat?pdf=1 prints the xlsx's sections on the biên nhận's
+   form, the "Kèm mã QR" tick riding along as qr=1. It opens /bao-gia/{id}/pdf:
+   the báo giá on screen with the biên nhận's buttons under it, so on a phone
+   Tải PDF opens the share sheet (Hughie, 10/12/2026: the straight download
+   didn't work there).
+2. /bao-gia/{id}/pdf?pdf=1 prints the xlsx's sections on the biên nhận's
    sheet — BẢNG BÁO GIÁ, Kính gửi / Số báo giá / Ngày lập / Hiệu lực, lời chào,
    the table + Cộng tiền hàng / VAT / Làm tròn / TỔNG CỘNG, bằng chữ, cam kết &
    điều khoản, Khách hàng + Người báo giá — named '<KHÁCH> - BAO GIA <số>.pdf'.
@@ -105,16 +108,26 @@ phone = store.get_customer(cid)["phone"]
 # ---- 1. PDF button beside Excel, same form ------------------------------------------
 page = client.get(f"/bao-gia/{qid}").text
 excel = f'formaction="/bao-gia/{qid}/xuat">Xuất Báo Giá (Excel)</button>'
-pdf = f'<button class="btn copy" name="pdf" value="1" formaction="/bao-gia/{qid}/xuat">Xuất Báo Giá (PDF)</button>'
+pdf = f'<button class="btn copy" formaction="/bao-gia/{qid}/pdf">Xuất Báo Giá (PDF)</button>'
 assert excel in page and pdf in page, "both export buttons on the báo giá"
 assert page.index(excel) < page.index(pdf) < page.index("</form>", page.index(pdf)), "PDF after Excel, in the QR form"
-print("1. Xuất Báo Giá (PDF) beside (Excel), in the Kèm mã QR form OK")
+r = client.get(f"/bao-gia/{qid}/pdf")
+assert r.status_code == 200 and r.headers["content-type"].startswith("text/html"), r.status_code
+actions = ('<div class="row no-print mt-3">\n  <a class="btn done" href="?qr=1">Thêm mã QR chuyển khoản</a>\n</div>\n'
+           '<div class="row no-print">\n  <a class="btn copy" href="?pdf=1" download data-share-pdf>Tải PDF báo giá</a>\n'
+           f'  <a class="btn done" href="/bao-gia/{qid}">← Về báo giá</a>\n</div>')
+assert "BẢNG BÁO GIÁ" in r.text and actions in r.text, "the báo giá on screen, the biên nhận's buttons under it"
+r = client.get(f"/bao-gia/{qid}/pdf?qr=1")
+assert ('href="?qr=1&amp;pdf=1" download data-share-pdf>Tải PDF báo giá</a>' in r.text
+        and "Bỏ mã QR chuyển khoản" in r.text), "the QR tick carries to the page and its PDF"
+print("1. Xuất Báo Giá (PDF) beside (Excel), in the Kèm mã QR form; it opens the báo giá with "
+      "Thêm mã QR / Tải PDF (share sheet on a phone) / ← Về báo giá OK")
 
 # ---- 2. the báo giá as a PDF, không VAT --------------------------------------------
-r = client.get(f"/bao-gia/{qid}/xuat?pdf=1")
+r = client.get(f"/bao-gia/{qid}/pdf?pdf=1")
 assert r.headers["content-disposition"] == f'attachment; filename="CHI LAN - BAO GIA {so}.pdf"', \
     r.headers["content-disposition"]
-html = pdf_page(f"/bao-gia/{qid}/xuat?pdf=1")
+html = pdf_page(f"/bao-gia/{qid}/pdf?pdf=1")
 for needle in ("BẢNG BÁO GIÁ", "<b>Kính gửi:</b> CHỊ LAN", "<b>Địa chỉ:</b> 12 Trần Phú",
                f"<b>Điện thoại:</b> {phone}", f"<b>Số báo giá:</b> {so}",
                f"<b>Ngày lập:</b> {views.fmt_date(store.today_vn())}",
@@ -126,13 +139,13 @@ for needle in ("BẢNG BÁO GIÁ", "<b>Kính gửi:</b> CHỊ LAN", "<b>Địa c
                f'{BANK["signer"]}</div></div>', '"static/logo-htp-door.webp"'):
     assert needle in html, f"báo giá PDF missing {needle!r}"
 assert html.count(baogia.CHUA_VAT) == 1 and "Thuế VAT" not in html, "không VAT: the note, no tax row"
-for needle in ("Mã QR chuyển khoản", "THÔNG TIN CHUYỂN KHOẢN", "CÒN LẠI", "Tải PDF", "Làm tròn"):
+for needle in ("Mã QR chuyển khoản", "THÔNG TIN CHUYỂN KHOẢN", "CÒN LẠI", "Làm tròn"):
     assert needle not in html, f"báo giá PDF must not carry {needle!r}"
 print(f"2. ?pdf=1: the xlsx's sections + the không-VAT note, '<KHÁCH> - BAO GIA <số>.pdf' "
       f"({'real PDF' if _real else 'PDF stubbed, no pango'}) OK")
 
 # ---- 3. ?qr=1: VietQR for the 30% tạm ứng + its typed twin --------------------------
-html = pdf_page(f"/bao-gia/{qid}/xuat?qr=1&pdf=1")
+html = pdf_page(f"/bao-gia/{qid}/pdf?qr=1&pdf=1")
 tam_ung = round(tong * 0.30)
 memo = f"{so.replace('-', '')} 0901234567"
 png = baogia._qr_png(baogia.vietqr_payload(BANK["bank_bin"], BANK["bank_account"], tam_ung, memo))
@@ -146,7 +159,7 @@ store.set_quote_vat(qid, True)
 store.set_quote_lam_tron(qid, "len:1000000")
 vat, lam, tong_tien = pricing.tong_tien(tong, True, "len:1000000")
 assert vat and lam, "the test numbers must exercise both rows"
-html = pdf_page(f"/bao-gia/{qid}/xuat?pdf=1")
+html = pdf_page(f"/bao-gia/{qid}/pdf?pdf=1")
 for needle in (money_row("Thuế VAT (10%):", vat), money_row("Làm tròn:", lam),
                money_row("TỔNG CỘNG:", tong_tien), f"(Bằng chữ: {baogia.doc_so_tien(tong_tien)})"):
     assert needle in html, f"VAT báo giá PDF missing {needle!r}"
@@ -186,11 +199,11 @@ print("7. khách phiếu: note per không-VAT đơn when mixed, once when all, n
 
 # ---- 8. phụ kiện only prints (no Hình minh họa); nothing -> 400, unknown -> 404 -------
 pk_only = store.create_quote_header(cid, accessories="Bình Tích Điện x1")
-html = pdf_page(f"/bao-gia/{pk_only}/xuat?pdf=1")
+html = pdf_page(f"/bao-gia/{pk_only}/pdf?pdf=1")
 assert "I. PHỤ KIỆN" in html and "Hình minh họa" not in html, "phụ-kiện-only báo giá"
 empty = store.create_quote_header(cid)
-assert client.get(f"/bao-gia/{empty}/xuat?pdf=1").status_code == 400
-assert client.get("/bao-gia/99999/xuat?pdf=1").status_code == 404
+assert client.get(f"/bao-gia/{empty}/pdf?pdf=1").status_code == 400
+assert client.get("/bao-gia/99999/pdf?pdf=1").status_code == 404
 print("8. phụ kiện only prints; empty báo giá 400, unknown 404 OK")
 
 print("\nAll báo giá PDF smoke tests passed.")

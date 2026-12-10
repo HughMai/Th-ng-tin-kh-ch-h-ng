@@ -2473,14 +2473,13 @@ def quote_build_page(quote: dict, items: list) -> str:
    if dep and items and not locked else ""}
 </div>"""
         # One tick for every document the khách gets: no JS, the box rides along as ?qr=1.
-        # The PDF button adds pdf=1 (a submit button sends its own name=value).
         export_btn = (f'<form method="get" class="mt-2">'
                       f'<label class="pick-row"><input type="checkbox" name="qr" value="1">'
                       f'Kèm mã QR chuyển khoản</label><div class="row">'
                       f'<button class="btn copy" '
                       f'formaction="/bao-gia/{quote["id"]}/xuat">Xuất Báo Giá (Excel)</button>'
-                      f'<button class="btn copy" name="pdf" value="1" '
-                      f'formaction="/bao-gia/{quote["id"]}/xuat">Xuất Báo Giá (PDF)</button></div>'
+                      f'<button class="btn copy" '
+                      f'formaction="/bao-gia/{quote["id"]}/pdf">Xuất Báo Giá (PDF)</button></div>'
                       f'<button class="btn done w-full mt-2" '
                       f'formaction="/bao-gia/{quote["id"]}/bien-nhan">In Biên Nhận</button></form>'
                       f'<a class="btn done w-full mt-2" '
@@ -3853,7 +3852,7 @@ def bao_gia_page(quote: dict, customer: dict, items: list, company: dict, so: st
     tiền hàng / Thuế VAT / Làm tròn / TỔNG CỘNG, bằng chữ, CAM KẾT & ĐIỀU
     KHOẢN, with ?qr=1 the VietQR for the 30% tạm ứng, then Khách hàng +
     Người báo giá. ``items`` are the báo giá's document rows (app._quote_lines).
-    Only ever printed, so no buttons under it."""
+    On screen first with Tải PDF under it, as the biên nhận."""
     apply_vat = bool(quote.get("apply_vat", 1))
     tong_cong = sum(i["thanh_tien"] for i in items)
     vat, lam, tong_tien = pricing.tong_tien(tong_cong, apply_vat, quote.get("lam_tron"))
@@ -3898,6 +3897,7 @@ def bao_gia_page(quote: dict, customer: dict, items: list, company: dict, so: st
       <div class="inv-sign-name">{_inv_signature_html(company)}{esc(company.get("signer") or "")}</div></div>
   </div></div>
 </div>
+{_doc_actions("", qr, "Tải PDF báo giá", f"/bao-gia/{quote['id']}", "Về báo giá")}
 </div>"""
 
 
