@@ -512,24 +512,43 @@ def with_phu_kien(items: list) -> list:
     return out
 
 
-def so_xuong_keo(ngang_mm: int, cao_mm: int, khoa: str = "") -> dict:
+def so_xuong_ngang_options(ngang_mm: int, khoa: str | None = None) -> tuple[int, ...]:
+    """Offer the adjacent whole-tấc widths per cánh when two cánh need a choice."""
+    ngang_duoi = ngang_mm // 200 * 200
+    if khoa or ngang_mm == ngang_duoi:
+        return (ngang_mm,)
+    return (ngang_duoi, ngang_duoi + 200) if ngang_duoi else (200,)
+
+
+def so_xuong_keo(ngang_mm: int, cao_mm: int, khoa: str | None = None, *,
+                 mang_treo: bool = False, ngang_lam: int | None = None) -> dict:
     """One bộ cửa kéo split into the four xưởng books (Hughie, 24/11/2026).
     Trong khóa phải/trái = 1 cánh; no khóa = 2 cánh.
-      Sổ lá:  ngang(tấc)×2 − 4×cánh lá, cut cao − 100mm.
-      Sổ U:   ngang(tấc)×2 − 2×cánh cây, cut cao − 50mm.
+    For 2 cánh between 200mm steps, the workshop picks ngang làm for lá/U.
+    Xuân Ô Môn at 2920mm can use 2800 or 3000mm for two equal cánh.
+      Sổ lá:  ngang làm(tấc)×2 − 4×cánh lá, cut cao − 100mm.
+      Sổ U:   ngang làm(tấc)×2 − 2×cánh cây, cut cao − 50mm (máng treo: cao − 70mm).
       Sổ ray máng, two numbers per cánh:
-        ray_1 = (ngang×2.5 + 600 for 1 cánh / 1400 for 2 cánh) ÷ cánh
-        ray_2 = ngang ÷ cánh − 0.1×(ray_1 − 500)
+        ray_1 = (ngang đo×2.5 + 600 for 1 cánh / 1400 for 2 cánh) ÷ cánh
+          For 2 cánh máng treo, ray_1 = (ngang làm×2.5 + 1300) ÷ 2 (Hughie, 11/12/2026).
+        ray_2 = ngang đo ÷ cánh − 0.1×(ray_1 − 500)
     Checked against the xưởng's own books: Hiệu Côn Đảo 1500 → 26 lá, 28 U,
     4350 + 1115; Vũ Cái Răng 1600 → 4600 + 1190; Pháo 1100 → 3350 + 815;
     A. Khánh 6000 (2 cánh) → 112 lá, 116 U; Anh Phúc 4400 (2 cánh) → 6200."""
     canh = 1 if khoa else 2
-    # shortcut: a ngang off the 5cm step gives half a lá/U — rounded UP so the xưởng never runs short; confirm with the thợ.
-    tac2 = -(-ngang_mm // 50)  # ngang in tấc × 2
-    ray_1 = round((ngang_mm * 2.5 + (600 if canh == 1 else 1400)) / canh)
+    if ngang_lam is None:
+        ngang_lam = ngang_mm
+    if ngang_lam not in so_xuong_ngang_options(ngang_mm, khoa):
+        raise ValueError("Chọn ngang làm cho cửa hai cánh")
+    tac2 = -(-ngang_lam // 50)  # round fractional lá/U up for 1 cánh
+    if canh == 2 and mang_treo:
+        ray_1 = round((ngang_lam * 2.5 + 1300) / 2)
+    else:
+        ray_bu = 600 if canh == 1 else 1400
+        ray_1 = round((ngang_mm * 2.5 + ray_bu) / canh)
     return {
-        "canh": canh,
+        "canh": canh, "ngang_lam": ngang_lam,
         "la": max(0, tac2 - 4 * canh), "la_cao": cao_mm - 100,
-        "u": max(0, tac2 - 2 * canh), "u_cao": cao_mm - 50,
+        "u": max(0, tac2 - 2 * canh), "u_cao": cao_mm - (70 if mang_treo else 50),
         "ray_1": ray_1, "ray_2": round(ngang_mm / canh - 0.1 * (ray_1 - 500)),
     }

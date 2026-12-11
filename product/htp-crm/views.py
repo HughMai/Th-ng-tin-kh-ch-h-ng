@@ -25,7 +25,7 @@ import baogia
 import doc_draw
 import pricing
 from pricing import DOOR_CONFIG, _PRICES_DL, _PRICES_KH
-from store import bao_gia_so
+from store import bao_gia_so, strip_diacritics
 
 
 def esc(x) -> str:
@@ -3633,33 +3633,80 @@ def _mau_part(mau_sac: str, tag: str) -> str:
     return ""
 
 
-def so_xuong_page(o: dict, items: list, today: str) -> str:
+_MANG_TREO_NOTE = re.compile(r"\b(?:(khong(?:\s+(?:lam|dung|lap|co|gan))?|bo)\s+)?mang\s+treo\b")
+
+
+def _so_xuong_ngang_form(o: dict, doors: list, choices: dict) -> str:
+    fields = []
+    for number, i in enumerate(doors, 1):
+        if i["id"] not in choices:
+            continue
+        options, chosen = choices[i["id"]]
+        field = f'ngang_lam_{i["id"]}'
+        widths = []
+        if chosen is None:
+            widths.append('<option value="" disabled selected>Chọn ngang làm</option>')
+        for width in options:
+            selected = " selected" if width == chosen else ""
+            mm = f"{width:,}".replace(",", ".")
+            widths.append(f'<option value="{width}"{selected}>{mm} mm</option>')
+        sl = max(1, i.get("so_luong") or 1)
+        bo = f" · {sl} bộ" if sl > 1 else ""
+        mau = f'<div id="{field}_mau" class="sub">{esc(i["mau_sac"])}</div>' if i.get("mau_sac") else ""
+        described_by = f' aria-describedby="{field}_mau"' if mau else ""
+        fields.append(f'<label for="{field}">Cửa {number} · {i["ngang_mm"]} × {i["cao_mm"]} mm{bo}</label>'
+                      f'{mau}<select id="{field}" name="{field}"{described_by} required>{"".join(widths)}</select>')
+    return f"""
+<form class="card no-print sx-width-form" method="get" action="/don-hang/{o['id']}/so-xuong">
+  <div class="name">Chọn ngang làm</div>
+  <div class="sub">{esc(o['customer_name'])} · Đơn #{o['id']}</div>
+  {"".join(fields)}
+  <button class="btn big mt-3">Xem sổ xưởng</button>
+</form>
+<div class="row no-print"><a class="btn done" href="/don-hang/{o['id']}">← Về đơn hàng</a></div>"""
+
+
+def so_xuong_page(o: dict, items: list, today: str, *, choices: dict,
+                  show_picker: bool, query: str) -> str:
     """Sổ xưởng cửa kéo (Hughie, 24/11/2026): one A4 cut along the dashes into
     four strips, each pasted into its xưởng book — sổ cửa (lắp ráp), sổ lá (cán
     lá), sổ ray máng (cắt ray), sổ U (cán U). Lines follow the books' own
     handwriting; the numbers come from pricing.so_xuong_keo."""
     doors = [i for i in items if i.get("product") == "cua_keo"
              and i.get("ngang_mm") and i.get("cao_mm")]
+    if show_picker:
+        return _so_xuong_ngang_form(o, doors, choices)
+    mang_treo_phu_kien = {
+        i["parent_id"] for i in items if i.get("parent_id")
+        and re.search(r"\bmang\s+treo\b", strip_diacritics(i.get("description")))
+    }
     cua, la, ray, u = [], [], [], []
     for i in doors:
-        s = pricing.so_xuong_keo(i["ngang_mm"], i["cao_mm"], i.get("khoa"))
         ngang, cao, sl = i["ngang_mm"], i["cao_mm"], max(1, i.get("so_luong") or 1)
+        note = _MANG_TREO_NOTE.search(strip_diacritics(i.get("ghi_chu")))
+        mang_treo = not note.group(1) if note else i.get("id") in mang_treo_phu_kien
+        width = choices[i["id"]][1] if i["id"] in choices else None
+        s = pricing.so_xuong_keo(ngang, cao, i.get("khoa"), mang_treo=mang_treo, ngang_lam=width)
+        mang = " · Máng treo" if mang_treo else ""
+        son = "<p>Sơn tĩnh điện</p>" if i.get("mau") == "1.4ly" else ""
         bo = f" × {sl} bộ" if sl > 1 else ""
         tk = f"TK {i['khoa']}" if i.get("khoa") else ""
+        ngang_lam = s["ngang_lam"]
+        chia_canh = (f"<p>Ngang làm {ngang_lam} mm · 2 cánh × {ngang_lam // 2} mm</p>"
+                     if s["canh"] == 2 and ngang_lam else "")
         co_la = i.get("cong_nghe") == "Có lá"
         mau_u = _mau_part(i.get("mau_sac"), "U") or "…"
-        cua.append(f'<div class="sx-door"><p><b>{tk}</b> {ngang} x {cao}{bo}</p>'
-                   f'<p>{esc(i.get("mau_sac") or "")}{"" if co_la else " · 0 lá"}</p></div>')
+        cua.append(f'<div class="sx-door"><p><b>{tk}</b> {ngang} x {cao}{bo}{mang}</p>'
+                   f'{chia_canh}<p>{esc(i.get("mau_sac") or "")}{"" if co_la else " · 0 lá"}</p>{son}</div>')
         if co_la:
             tong = f" × {sl} = {s['la'] * sl} lá" if sl > 1 else ""
             la.append(f'<div class="sx-door"><p>Lá {esc(_mau_part(i.get("mau_sac"), "Lá") or "…")}: '
-                      f'{s["la_cao"]} = <b>{s["la"]} lá</b>{tong}</p></div>')
-        son = "Sơn " if i.get("mau") == "1.4ly" else ""  # 1.4 ly U is sơn tĩnh điện
+                      f'{s["la_cao"]} = <b>{s["la"]} lá</b>{tong}</p>{son}</div>')
         tong = f" × {sl} = {s['u'] * sl} cây" if sl > 1 else ""
-        u.append(f'<div class="sx-door"><p>{son}U {esc(mau_u)} · {esc(i.get("mau") or "")}: '
-                 f'{s["u_cao"]} = <b>{s["u"]} cây</b>{tong}</p></div>')
+        u.append(f'<div class="sx-door"><p>U {esc(mau_u)} · {esc(i.get("mau") or "")}: '
+                 f'{s["u_cao"]} = <b>{s["u"]} cây</b>{tong}</p>{son}</div>')
         ray.append(f'<div class="sx-door"><p><b>{s["ray_1"]} + {s["ray_2"]}</b> · ngang {ngang}{bo}</p>'
-                   f'<p>{tk or "2 cánh"} · cao {cao}</p></div>')
+                   f'<p>{tk or "2 cánh"} · cao {cao}{mang}</p>{son}</div>')
 
     head = (f'<div class="sx-name">{esc(o["customer_name"])}</div>'
             f'<div class="sx-meta">Đơn #{o["id"]} · {fmt_date(today)}</div>')
@@ -3674,10 +3721,12 @@ def so_xuong_page(o: dict, items: list, today: str) -> str:
              + box("Sổ ray máng", ray, "")
              + box("Sổ U · cán U", u, "")
              + '</div>') if doors else '<div class="card">Đơn này không có cửa kéo.</div>'
+    edit = (f'<div class="row no-print"><a class="btn done" href="?chon=1{esc(query)}">Đổi ngang làm</a></div>'
+            if choices else "")
     return f"""
-<div class="sx">{sheet}
+<div class="sx">{edit}{sheet}
 <div class="row no-print mt-3">
-  <a class="btn copy" href="?pdf=1" download data-share-pdf>Tải PDF sổ xưởng</a>
+  <a class="btn copy" href="?pdf=1{esc(query)}" download data-share-pdf>Tải PDF sổ xưởng</a>
   <a class="btn done" href="/don-hang/{o["id"]}">← Về đơn hàng</a>
 </div>
 </div>"""

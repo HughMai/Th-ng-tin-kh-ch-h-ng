@@ -2070,7 +2070,26 @@ def order_so_xuong(request: Request, order_id: int):
     o = store.get_order(order_id)
     if not o:
         raise HTTPException(status_code=404)
-    body = views.so_xuong_page(o, store.order_items_for(order_id), store.today_vn())
+    items = store.order_items_for(order_id)
+    choices = {}
+    for i in items:
+        ngang = i["ngang_mm"]
+        if i["product"] != "cua_keo" or not ngang or not i["cao_mm"]:
+            continue
+        options = pricing.so_xuong_ngang_options(ngang, i.get("khoa"))
+        if options == (ngang,):
+            continue
+        values = request.query_params.getlist(f"ngang_lam_{i['id']}")
+        chosen = next((width for width in options if values == [str(width)]), None)
+        choices[i["id"]] = (options, chosen)
+    query = "".join(f"&ngang_lam_{item_id}={chosen}"
+                    for item_id, (_, chosen) in choices.items() if chosen is not None)
+    show_picker = bool(choices) and (request.query_params.get("chon") == "1"
+                                     or any(chosen is None for _, chosen in choices.values()))
+    if show_picker and request.query_params.get("pdf"):
+        return RedirectResponse(f"/don-hang/{order_id}/so-xuong?chon=1{query}", status_code=303)
+    body = views.so_xuong_page(o, items, store.today_vn(), choices=choices,
+                               show_picker=show_picker, query=query)
     return _doc_response(request, f"Sổ xưởng #{order_id}", body, o["customer_name"],
                          f"SO XUONG DH{order_id}")
 

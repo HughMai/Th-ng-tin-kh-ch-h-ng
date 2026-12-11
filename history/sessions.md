@@ -1887,3 +1887,33 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 - **Deployed (07:18 UTC):** `/opt/backup-local.sh` first (both DBs to Telegram). Only this session's hunks went up, replayed onto copies of the live `app.py` / `views.py` / `static/app.css`, with the live hashes rechecked just before the upload. The other undeployed work in the local files stays local. Backups `*.bak-2026-12-10-bgpdf-phone` in `/opt/htp-crm` (app.css's at the root). Only `app` was rebuilt. Checks: the 3 files on disk and in the container match the built copies (sha256); `/health` 200; `/bao-gia/1/pdf` and `?pdf=1` without a session → 303 /login; no errors in the logs.
 - **Files:** `product/htp-crm/{app.py,views.py,static/app.css,tests_smoke_bao_gia_pdf.py}`, `SYSTEM-MAP.md`, `decisions/log.md`, this log. Committed on `htp-crm/zalo-work-bot` (not pushed), with only this session's hunks.
 - **Left / open:** on a computer the PDF now takes one more click (the page, then Tải PDF), as on the biên nhận. Not tried on a real phone: the share path is the biên nhận's, unchanged.
+
+## 2026-12-11 — CRM sổ xưởng cửa kéo for máng treo and equal cánh
+
+- **Tags** `#htp-crm` `#cua-keo` `#so-xuong`
+- Xuân Ô Môn at 2920 × 2650 mm uses a 2800 mm working width for two 1400 mm cánh. The slips show 48 lá at 2550 mm, 52 U at 2580 mm, and ray máng 4150 + 1095 mm. The 1.4 ly slips say “Sơn tĩnh điện”.
+- Máng treo is read from each door's ghi chú or linked phụ kiện. U uses cao − 70 mm for máng treo. The working width defaults to the lower 200 mm step for 2 cánh. Ray uses the measured width, with a +1000 mm allowance for 2 cánh máng treo inferred from the Xuân Ô Môn example.
+- **Verified** All 58 local CRM smoke scripts passed. The real WeasyPrint PDF for the sample fits on one A4, with the expected values in all four slips.
+- **Files** `product/htp-crm/{pricing.py,views.py,tests_smoke_so_xuong.py}` and this log. The changes are local.
+
+## 2026-12-11 — Pick ngang làm before printing the cửa kéo sổ xưởng
+
+- **Tags** `#htp-crm` `#cua-keo` `#so-xuong`
+- Hughie confirmed the +1000 mm ray allowance for 2 cánh máng treo and left the choice of ngang làm to the workshop. The print page asks for each 2 cánh line between 200 mm steps. Both the preview and PDF use the chosen width for the lá and U counts and the measured width for the ray lengths.
+- **Verified** All 58 CRM smoke scripts passed. Edge at 390 × 844 accepted both selections through the preview, and the 1280 px preview fit. Both Xuân Ô Môn PDFs had the expected counts and 4150 + 1095 mm on a single A4.
+- **Files** `product/htp-crm/{app.py,pricing.py,views.py,static/app.css,tests_smoke_so_xuong.py}`, `SYSTEM-MAP.md`, `decisions/log.md` and this log. The changes are local.
+
+## 2026-12-11 — Calculate the 2 cánh máng treo long ray from ngang làm
+
+- **Tags** `#htp-crm` `#cua-keo` `#so-xuong`
+- Hughie clarified that ray dài is `(ngang làm × 2.5 + 1300) / 2`. With Xuân Ô Môn measured at 2920 mm, the 2800 choice prints 4150 + 1095 mm, and the 3000 choice prints 4400 + 1070 mm.
+- **Verified** All 58 CRM smoke scripts passed. Both choices were checked in the rendered A4 PDFs.
+- **Files** `product/htp-crm/{pricing.py,tests_smoke_so_xuong.py}`, `decisions/log.md` and this log. The changes are local.
+
+## 2026-12-11 — Deploy cửa kéo workshop printing
+
+- **Tags** `#htp-crm` `#cua-keo` `#so-xuong` `#deploy`
+- **Live** Applied the workshop changes to the verified VPS versions of `app.py`, `pricing.py`, `views.py` and `static/app.css`. Rebuilt and restarted the CRM app. The Zalo and hóa đơn bot container IDs matched the pre-deploy IDs.
+- **Verified** All 58 local smoke scripts and the isolated commit-tree workshop smoke passed. The new image rendered both Xuân Ô Môn PDFs with a temporary database. The live app passed the public health check and the authenticated selector, preview and PDF checks on an existing order.
+- **Rollback** `/root/deploy-backups/htp-sx-20261211.dFvNp7` contains the prior source and both verified database snapshots. The prior image is tagged `htp-crm-app:rollback-sx-20261211-dFvNp7`.
+- **Commit** The workshop code, regression test, system map, decisions and this log are grouped together in the release commit.

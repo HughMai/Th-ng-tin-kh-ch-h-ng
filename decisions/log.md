@@ -2795,3 +2795,13 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** making the form button itself share the PDF. The tap would have to wait on a WeasyPrint render, and share() only works straight from a tap, so the báo giá page would have to render a PDF on every load, for every tick of the QR box.
 **What would change it:** iOS letting a web app share a file after an async fetch; then the button could share directly.
 **Owner:** Hughie
+
+## 2026-12-11 — The workshop picks ngang làm for each 2 cánh line
+
+Hughie confirmed that the person printing picks the width for lá and U when the measured width falls between 200 mm steps. Xuân Ô Môn at 2920 mm can use 2800 mm for 48 lá and 52 U, or 3000 mm for 52 lá and 56 U. The chosen width goes with the preview and PDF link. A width already on a step prints directly.
+
+Hughie confirmed the formula for 2 cánh máng treo. The long ray is `(measured width × 2.5 + 1000) / 2`, and the short ray uses the existing formula with that result. Both Xuân Ô Môn choices yield 4150 + 1095 mm.
+
+## 2026-12-11 — Ray dài for 2 cánh máng treo uses ngang làm
+
+Hughie corrected the long-ray formula to `(ngang làm × 2.5 + 1300) / 2`. The short ray uses the measured width and the calculated long ray. For Xuân Ô Môn at 2920 mm measured, choosing 2800 produces 4150 + 1095 mm, and choosing 3000 produces 4400 + 1070 mm.

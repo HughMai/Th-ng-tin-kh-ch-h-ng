@@ -38,7 +38,25 @@ khanh = pricing.so_xuong_keo(6000, 2400, "")  # A. Khánh #145 — no khóa = 2 
 assert (khanh["canh"], khanh["la"], khanh["la_cao"], khanh["u"]) == (2, 112, 2300, 116), khanh
 phuc = pricing.so_xuong_keo(4400, 2700, None)  # Anh Phúc — 2 cánh adds 1400
 assert (phuc["ray_1"], phuc["ray_2"]) == (6200, 1630), phuc
-assert pricing.so_xuong_keo(3920, 2810)["la"] == 71, "half a lá rounds up"
+xuan = pricing.so_xuong_keo(2920, 2650, mang_treo=True, ngang_lam=2800)
+assert (xuan["ngang_lam"], xuan["la"], xuan["u"]) == (2800, 48, 52), xuan
+assert (xuan["la_cao"], xuan["u_cao"]) == (2550, 2580), xuan
+assert (xuan["ray_1"], xuan["ray_2"]) == (4150, 1095), xuan
+xuan_ba_met = pricing.so_xuong_keo(2920, 2650, mang_treo=True, ngang_lam=3000)
+assert (xuan_ba_met["ngang_lam"], xuan_ba_met["la"], xuan_ba_met["u"]) == (3000, 52, 56), xuan_ba_met
+assert (xuan_ba_met["ray_1"], xuan_ba_met["ray_2"]) == (4400, 1070), xuan_ba_met
+xuan_ray_thuong = pricing.so_xuong_keo(2920, 2650, ngang_lam=2800)
+assert (xuan_ray_thuong["ray_1"], xuan_ray_thuong["ray_2"]) == (4350, 1075), xuan_ray_thuong
+ba_met = pricing.so_xuong_keo(3000, 2650)
+assert (ba_met["ngang_lam"], ba_met["la"], ba_met["u"]) == (3000, 52, 56), ba_met
+assert pricing.so_xuong_keo(1520, 2810, "phải")["la"] == 27, "1 cánh rounds up a fractional lá"
+assert pricing.so_xuong_ngang_options(2920) == (2800, 3000)
+try:
+    pricing.so_xuong_keo(2920, 2650)
+except ValueError:
+    pass
+else:
+    raise AssertionError("2 cánh between steps needs an explicit width")
 print("1. sổ xưởng formulas match the books OK")
 
 # 2. backfill lifts the khóa the family typed into ghi chú ----------------------
@@ -112,15 +130,69 @@ for want in ("Khách Sổ Xưởng",
              "Lá xanh: 2300 = <b>112 lá</b>", "U xanh · 6zem: 2350 = <b>116 cây</b>",
              "<b>8200 + 2230</b> · ngang 6000", "2 cánh · cao 2400",
              # Vũ Cái Răng ×2: không lá + 1.4 ly sơn tĩnh điện
-             "U: Kem · Nhíp: Trắng · 0 lá", "Sơn U kem · 1.4ly: 2100 = <b>30 cây</b> × 2 = 60 cây",
+             "U: Kem · Nhíp: Trắng · 0 lá", "U kem · 1.4ly: 2100 = <b>30 cây</b> × 2 = 60 cây",
              "<b>4600 + 1190</b> · ngang 1600 × 2 bộ", "TK trái · cao 2150"):
     assert want in sheet, f"sổ xưởng missing {want!r}"
 assert sheet.count(" lá</b>") == 2, "không lá door must stay off sổ lá"
+assert sheet.count("<p>Sơn tĩnh điện</p>") == 3, "1.4ly finish on each applicable slip"
 assert "KV 380" not in sheet, "cửa cuốn must not reach the sổ xưởng"
+assert "Chọn ngang làm" not in sheet and 'href="?pdf=1"' in sheet, "exact widths print directly"
 print("6. sổ xưởng A4 sheet OK")
 
 # 7. a đơn without cửa kéo says so ----------------------------------------------------
 oid3 = store.create_order(cid, "cua_cuon", "Phí vận chuyển", 500_000)
 assert "không có cửa kéo" in client.get(f"/don-hang/{oid3}/so-xuong").text
 print("7. no cửa kéo → message OK")
+
+# 8. Choose each two-cánh width before printing the slips -----------------------
+xuan_cid = store.create_customer("Xuân Ô Môn", "0901000147", "KH")
+xuan_oid = store.create_order(xuan_cid, "cua_keo", "Cửa kéo", 0)
+xuan_id = store.add_order_item(xuan_oid, product="cua_keo", cong_nghe="Có lá", mau="1.4ly",
+                               ngang_mm=2920, cao_mm=2650, ghi_chu="Lá kín, MÁNG TREO",
+                               mau_sac="U: Xám · Nhíp: Xám · Lá: Xám")
+xuan_path = f"/don-hang/{xuan_oid}/so-xuong"
+xuan_field = f"ngang_lam_{xuan_id}"
+picker = client.get(xuan_path).text
+assert f'name="{xuan_field}"' in picker and 'value="" disabled selected' in picker
+assert '<option value="2800">2.800 mm</option>' in picker
+assert '<option value="3000">3.000 mm</option>' in picker
+assert 'class="sx-grid"' not in picker and "Tải PDF sổ xưởng" not in picker
+for invalid in ({}, {xuan_field: 2900}, {xuan_field: [2800, 3000]}):
+    r = client.get(xuan_path, params={"pdf": 1, **invalid}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"{xuan_path}?chon=1"
+
+for width, la, u, ray in ((2800, 48, 52, "4150 + 1095"), (3000, 52, 56, "4400 + 1070")):
+    sheet = client.get(xuan_path, params={xuan_field: width}).text
+    assert "Xuân Ô Môn" in sheet and "2920 x 2650 · Máng treo" in sheet
+    assert f"Ngang làm {width} mm · 2 cánh × {width // 2} mm" in sheet
+    assert f"Lá xám: 2550 = <b>{la} lá</b>" in sheet and f"U xám · 1.4ly: 2580 = <b>{u} cây</b>" in sheet
+    assert f"<b>{ray}</b> · ngang 2920" in sheet
+    assert sheet.count("<p>Sơn tĩnh điện</p>") == 4
+    assert f'href="?pdf=1&amp;{xuan_field}={width}"' in sheet
+    assert f'href="?chon=1&amp;{xuan_field}={width}"' in sheet
+    edit = client.get(xuan_path, params={"chon": 1, xuan_field: width}).text
+    assert f'<option value="{width}" selected>' in edit and 'class="sx-grid"' not in edit
+assert store.get_order_item(xuan_id)["ngang_mm"] == 2920, "only the print uses the chosen width"
+
+many_path = f"/don-hang/{oid2}/so-xuong"
+pair = [store.add_order_item(oid2, product="cua_keo", cong_nghe="Có lá", mau="6zem",
+                             ngang_mm=w, cao_mm=2400) for w in (2920, 3950)]
+fields = [f"ngang_lam_{item_id}" for item_id in pair]
+r = client.get(many_path, params={"pdf": 1, fields[0]: 3000, fields[1]: 3000}, follow_redirects=False)
+assert r.status_code == 303 and r.headers["location"] == f"{many_path}?chon=1&{fields[0]}=3000"
+sheet = client.get(many_path, params={fields[0]: 3000, fields[1]: 3800}).text
+assert "Ngang làm 3000 mm · 2 cánh × 1500 mm" in sheet
+assert "Ngang làm 3800 mm · 2 cánh × 1900 mm" in sheet
+print("8. Operator chooses ngang làm per door and the print keeps each choice OK")
+
+# 9. Máng treo comes from the door's note or its own phụ kiện -------------------
+door_id = store.add_order_item(oid2, product="cua_keo", cong_nghe="Không lá", mau="6zem",
+                               ngang_mm=1500, cao_mm=2300, khoa="phải", mau_sac="U: Trắng")
+store.add_order_item(oid2, product="cua_keo", cong_nghe="Không lá", mau="8zem",
+                     ngang_mm=1500, cao_mm=2300, khoa="trái", ghi_chu="Không dùng máng treo",
+                     mau_sac="U: Kem")
+store.set_order_item_phu_kien(door_id, [{"ten": "Máng treo", "sl": 1, "gia": 0}])
+sheet = client.get(many_path, params={fields[0]: 3000, fields[1]: 3800}).text
+assert "U trắng · 6zem: 2230" in sheet and "U kem · 8zem: 2250" in sheet
+print("9. Máng treo height and sơn tĩnh điện on the workshop sheet OK")
 print("\nALL SỔ XƯỞNG SMOKE TESTS PASSED")

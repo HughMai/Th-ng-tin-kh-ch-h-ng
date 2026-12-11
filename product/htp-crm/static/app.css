@@ -494,6 +494,7 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .bn-date{font-style:italic;margin-bottom:var(--sp-1)}
 .bn-sign .inv-sign-img{max-height:80px;width:auto}
 /* Sổ xưởng cửa kéo: one A4, four strips cut along the dashes for the xưởng books */
+.sx-width-form select{min-height:48px;font-variant-numeric:tabular-nums}
 .sx-grid{display:flex;flex-wrap:wrap;background:var(--surface)}
 .sx-box{width:100%;box-sizing:border-box;border:1px dashed var(--ink-faint);padding:var(--sp-4);
   font-size:var(--fs-lg);line-height:1.5;font-variant-numeric:tabular-nums;break-inside:avoid}
