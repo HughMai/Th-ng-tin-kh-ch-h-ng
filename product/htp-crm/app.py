@@ -1633,7 +1633,9 @@ def quote_export(request: Request, quote_id: int):
         raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để xuất")
     customer = store.get_customer(q["customer_id"])
     qr = request.query_params.get("qr") == "1"
-    data, filename = baogia.build_baogia_xlsx(q, customer, items, COMPANY, qr=qr)
+    paid, payments = _quote_paid(q)
+    data, filename = baogia.build_baogia_xlsx(q, customer, items, COMPANY, qr=qr,
+                                              paid=paid, payments=payments)
     return Response(
         content=data,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -1656,8 +1658,10 @@ def quote_pdf(request: Request, quote_id: int):
         raise HTTPException(status_code=400, detail="Chưa có hạng mục nào để xuất")
     so = store.bao_gia_so(quote_id, q.get("sent_date"))
     customer = store.get_customer(q["customer_id"]) or {}
+    paid, payments = _quote_paid(q)
     body = views.bao_gia_page(q, customer, lines, COMPANY, so, store.today_vn(),
-                              qr=request.query_params.get("qr") == "1")
+                              qr=request.query_params.get("qr") == "1",
+                              paid=paid, payments=payments)
     # "BAO GIA": this báo giá's biên nhận PDF is already '<KHÁCH> - <số>.pdf'.
     return _doc_response(request, f"Báo giá {so}", body,
                          q.get("customer_name") or customer.get("name") or "", f"BAO GIA {so}")
@@ -2060,6 +2064,7 @@ def order_invoice(request: Request, order_id: int):
         raise HTTPException(status_code=404)
     items = store.order_items_for(order_id)
     o["paid_vnd"] = store.doc_paid(o)  # a đại lý's from sổ nợ
+    o["payments"] = store.doc_payments(o)
     body = views.invoice_page(o, items, COMPANY, store.today_vn(),
                               qr=request.query_params.get("qr") == "1")
     return _doc_response(request, f"Phiếu tính tiền #{order_id}", body, o["customer_name"], f"DH{order_id}")
@@ -2114,6 +2119,8 @@ def customer_invoice(request: Request, customer_id: int):
     else:
         picked = {o["id"] for o in orders if c["type"] == "DL" or o["balance_vnd"] > 0} or ids
     blocks = [(o, store.order_items_for(o["id"])) for o in orders if o["id"] in picked]
+    for o, _ in blocks:
+        o["payments"] = store.doc_payments(o)
     body = views.customer_invoice_page(
         c, blocks, COMPANY, store.today_vn(),
         dl_balance=store.dealer_balance(customer_id) if c["type"] == "DL" else None,
@@ -2140,6 +2147,14 @@ def _quote_lines(q: dict, items: list) -> list:
          "don_gia": p["unit_cost"], "thanh_tien": p["total"]}
         for p in pricing.phukien_line_items(q.get("accessories") or "", items,
                                             q["customer_type"])]
+
+
+def _quote_paid(q: dict) -> tuple:
+    """(đã thanh toán, dated khoản) a báo giá prints: after chốt its đơn's, the same as
+    the đơn's biên nhận (store.doc_paid / doc_payments); before, the cọc typed on it,
+    which has no ngày."""
+    o = store.get_order(q["order_id"]) if q.get("order_id") else None
+    return (store.doc_paid(o), store.doc_payments(o)) if o else (q.get("deposit_vnd") or 0, [])
 
 
 @app.get("/bao-gia/{quote_id}/bien-nhan", response_class=HTMLResponse)
@@ -2184,7 +2199,8 @@ def order_bien_nhan(request: Request, order_id: int):
                          "address": o.get("address")},
         items=store.order_items_for(order_id), apply_vat=bool(o.get("apply_vat", 1)),
         lam_tron=o.get("lam_tron") or "",
-        paid=store.doc_paid(o), ngay_nhan=q["sent_date"] if q else o["chot_date"],
+        paid=store.doc_paid(o), payments=store.doc_payments(o),
+        ngay_nhan=q["sent_date"] if q else o["chot_date"],
         today=store.today_vn(), company=COMPANY,
         back_url=f"/don-hang/{order_id}", back_label="Về đơn hàng",
         qr=request.query_params.get("qr") == "1")

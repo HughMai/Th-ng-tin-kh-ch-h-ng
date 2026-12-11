@@ -77,7 +77,8 @@ print("2b. ?qr=1 adds the VietQR for the whole amount; PDF link keeps it OK")
 # ---- after a cọc: Đã thanh toán / CÒN LẠI ---------------------------------------
 store.add_order_payment(oid, "coc", 1_000_000)
 html = client.get(f"/don-hang/{oid}/hoa-don").text
-assert "Đã thanh toán:" in html and "CÒN LẠI:" in html
+assert (f'Đã thanh toán <span class="doc-pay">(cọc 1.000.000đ ngày {views.fmt_date(store.today_vn())})</span>:'
+        in html and "CÒN LẠI:" in html), "Đã thanh toán carries the cọc's ngày"
 assert views.fmt_vnd(o["value_vnd"] - 1_000_000) in html
 html = client.get(f"/don-hang/{oid}/hoa-don?qr=1").text
 assert f"<b>Còn lại:</b> {views.fmt_vnd(o['value_vnd'] - 1_000_000)}" in html

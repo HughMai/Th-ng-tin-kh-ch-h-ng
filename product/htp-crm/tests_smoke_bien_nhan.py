@@ -177,18 +177,20 @@ assert drawings == 1, "the cửa cuốn line gets its hình minh họa"
 assert len(wb.active._images) == 1 + has_sig + drawings, \
     "báo giá carries the logo (+ signature) + one drawing per cửa, no VietQR"
 
-# ---- báo giá Excel with the QR tick: VietQR for the 30% tạm ứng + its typed twin -----
+# ---- báo giá Excel with the QR tick: VietQR for what the cọc left + its typed twin -----
+# (with no cọc yet it asks for the 30% tạm ứng: tests_smoke_ngay_thanh_toan.py)
 wb = load_workbook(io.BytesIO(client.get(f"/bao-gia/{qid}/xuat?qr=1").content))
 cells = " ".join(str(c.value) for row in wb.active.iter_rows() for c in row if c.value)
-tam_ung = round(tong_tien * 0.30)
+con_lai = tong_tien - 4_000_000
 for needle in ("THÔNG TIN CHUYỂN KHOẢN", BANK["bank_account"], BANK["bank_holder"].upper(),
-               f"Tạm ứng 30%: {views.fmt_vnd(tam_ung)}", f"Nội dung CK: {memo}", "Quét mã thanh toán"):
+               f"Còn lại: {views.fmt_vnd(con_lai)}", f"Nội dung CK: {memo}", "Quét mã thanh toán"):
     assert needle in cells, f"báo giá ?qr=1 missing {needle!r}"
+assert "Tạm ứng" not in cells, "the cọc is in: no 30% tạm ứng asked again"
 assert len(wb.active._images) == 2 + has_sig + drawings, "+ the VietQR"
-want = baogia.vietqr_payload(BANK["bank_bin"], BANK["bank_account"], tam_ung, memo)
+want = baogia.vietqr_payload(BANK["bank_bin"], BANK["bank_account"], con_lai, memo)
 reads = [scan(img._data()) for img in wb.active._images]
 assert reads[0] is None or want in reads, f"no image in the báo giá scans as the VietQR: {reads}"
-print("7b. báo giá ?qr=1: VietQR for Tạm ứng 30% + thông tin chuyển khoản in cells OK")
+print("7b. báo giá ?qr=1 after a cọc: VietQR for Còn lại + thông tin chuyển khoản in cells OK")
 
 # ---- chốt: the báo giá hands over to the đơn hàng, same Số and Ngày nhận ---------
 oid = store.create_order_from_quote(qid)
@@ -197,7 +199,9 @@ assert r.status_code == 303 and r.headers["location"] == f"/don-hang/{oid}/bien-
 store.add_order_payment(oid, "thanh_toan", 1_000_000)  # paid more after chốt
 html = client.get(f"/don-hang/{oid}/bien-nhan").text
 assert so in html and f"<b>Ngày nhận:</b> {views.fmt_date(q['sent_date'])}" in html
-assert money_row("Đặt trước:", 5_000_000) in html, "cọc + later payments"
+d = views.fmt_date(store.today_vn())  # the báo giá's cọc came over at chốt, today
+assert money_row(f'Đặt trước <span class="doc-pay">(cọc 4.000.000đ ngày {d}; 1.000.000đ ngày {d})</span>:',
+                 5_000_000) in html, "cọc + later payments, each dated"
 assert money_row("CÒN LẠI:", tong_tien - 5_000_000) in html
 assert f'href="/don-hang/{oid}/bien-nhan"' in client.get(f"/don-hang/{oid}").text
 hoa_don = client.get(f"/don-hang/{oid}/hoa-don").text

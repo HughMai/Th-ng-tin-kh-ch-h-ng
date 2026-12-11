@@ -3427,6 +3427,14 @@ def _doc_sum(summary: list, pic: bool = True) -> str:
                    f'<td class="num">{fmt_vnd(value)}</td></tr>' for label, value, cls in summary)
 
 
+def _dated(label: str, paid: int, payments: list) -> str:
+    """A Đã thanh toán / Đặt trước row's label with each khoản dated in it: 'Đặt trước
+    (cọc 14.000.000đ ngày 30/11/2026; 40.000.000đ ngày 11/12/2026):' (baogia.pay_note);
+    "" when there is no such list."""
+    note = baogia.pay_note(paid, payments)
+    return f'{label} <span class="doc-pay">({esc(note)})</span>:' if note else ""
+
+
 def _doc_table(items: list, summary: list, pic: bool | None = None) -> str:
     """The table every customer document shares with the báo giá xlsx — the
     nhôm kính quote layout Hughie picked (18/11/2026): (1) Hình minh họa ·
@@ -3591,7 +3599,8 @@ def invoice_page(o: dict, items: list, company: dict, today: str, qr: bool = Fal
         summary.append(("Thuế VAT (10%):", vat, ""))
     summary.append(("TỔNG CỘNG:", tong_tien, "inv-total"))
     if paid:
-        summary += [("Đã thanh toán:", paid, ""), ("CÒN LẠI:", con_lai, "inv-due")]
+        summary += [(_dated("Đã thanh toán", paid, o.get("payments") or []) or "Đã thanh toán:", paid, ""),
+                    ("CÒN LẠI:", con_lai, "inv-due")]
 
     # ── Customer block ───────────────────────────────────────────────────
     year = (o.get("chot_date") or today)[:4]
@@ -3796,6 +3805,8 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
         if apply_vat:
             summary.append(("Thuế VAT (10%):", vat, ""))
         summary.append((f"Tổng đơn #{o['id']}:", tong_don, "inv-due"))
+        if lbl := _dated("Đã thanh toán", o.get("paid_vnd") or 0, o.get("payments") or []):
+            summary.append((lbl, o["paid_vnd"], ""))  # each đơn's own khoản, dated
         addr = o.get("address") or ""
         where = (f" — Đ/c lắp đặt: {esc(addr)}"  # a pasted Maps link doesn't belong on paper
                  if addr and addr != o.get("customer_address") and maps_url(addr) != addr else "")
@@ -3848,7 +3859,8 @@ def customer_invoice_page(c: dict, blocks: list, company: dict, today: str,
 
 def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, paid: int,
                    ngay_nhan: str, today: str, company: dict, back_url: str,
-                   back_label: str, lam_tron: str = "", qr: bool = False) -> str:
+                   back_label: str, lam_tron: str = "", qr: bool = False,
+                   payments: list = ()) -> str:
     """Printable biên nhận — the family's paper receipt book: logo beside the
     CÔNG TY TNHH SX - TM - DV / HƯNG THÀNH PHÁT / BẢO HÀNH 01 NĂM header, all
     centred → Nhận của → the báo giá table (_doc_table, closing on Tổng cộng /
@@ -3858,8 +3870,8 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
 
     Ngày nhận is the báo giá's date and Ngày giao prints as a dotted line to
     fill in by hand. Đặt trước is every cọc / thanh toán on record (0đ when
-    none yet; a đại lý's from sổ nợ, store.doc_paid) and Còn lại the rest —
-    record the cọc before printing."""
+    none yet; a đại lý's from sổ nợ, store.doc_paid), each khoản dated in its label
+    (``payments``, _dated), and Còn lại the rest — record the cọc before printing."""
     tong_cong = sum(i["thanh_tien"] for i in items)
     vat, _, tong_tien = pricing.tong_tien(tong_cong, apply_vat, lam_tron)
     con_lai = max(0, tong_tien - paid)
@@ -3868,7 +3880,7 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
     if apply_vat:
         summary.append(("Thuế VAT (10%):", vat, ""))
     summary += [("TỔNG CỘNG:", tong_tien, "inv-total"),
-                ("Đặt trước:", paid, ""),
+                (_dated("Đặt trước", paid, payments) or "Đặt trước:", paid, ""),
                 ("CÒN LẠI:", con_lai, "inv-due")]
 
     def field(label: str, value_html: str) -> str:
@@ -3903,13 +3915,15 @@ def bien_nhan_page(*, so: str, customer: dict, items: list, apply_vat: bool, pai
 
 
 def bao_gia_page(quote: dict, customer: dict, items: list, company: dict, so: str,
-                 today: str, qr: bool = False) -> str:
+                 today: str, qr: bool = False, paid: int = 0, payments: list = ()) -> str:
     """The báo giá for Xuất Báo Giá (PDF): the xlsx's sections
     (baogia.build_baogia_xlsx) on the biên nhận's sheet — BẢNG BÁO GIÁ, Kính
     gửi + Số báo giá / Ngày lập / Hiệu lực, lời chào, the table closing on Cộng
-    tiền hàng / Thuế VAT / Làm tròn / TỔNG CỘNG, bằng chữ, CAM KẾT & ĐIỀU
-    KHOẢN, with ?qr=1 the VietQR for the 30% tạm ứng, then Khách hàng +
-    Người báo giá. ``items`` are the báo giá's document rows (app._quote_lines).
+    tiền hàng / Thuế VAT / Làm tròn / TỔNG CỘNG, then once money is in (``paid``,
+    the đơn's after chốt) Đã thanh toán with each khoản dated / CÒN LẠI as on
+    the biên nhận, bằng chữ, CAM KẾT & ĐIỀU KHOẢN, with ?qr=1 the VietQR for the
+    30% tạm ứng (Còn lại once money is in), then Khách hàng + Người báo giá.
+    ``items`` are the báo giá's document rows (app._quote_lines).
     On screen first with Tải PDF under it, as the biên nhận."""
     apply_vat = bool(quote.get("apply_vat", 1))
     tong_cong = sum(i["thanh_tien"] for i in items)
@@ -3920,6 +3934,10 @@ def bao_gia_page(quote: dict, customer: dict, items: list, company: dict, so: st
     if lam:  # the báo giá shows its làm tròn, as the xlsx does
         summary.append(("Làm tròn:", lam, ""))
     summary.append(("TỔNG CỘNG:", tong_tien, "inv-total"))
+    con_lai = max(0, tong_tien - paid)
+    if paid:
+        summary += [(_dated("Đã thanh toán", paid, payments) or "Đã thanh toán:", paid, ""),
+                    ("CÒN LẠI:", con_lai, "inv-due")]
     phone = quote.get("phone") or customer.get("phone") or "—"
 
     def field(label, value):
@@ -3930,10 +3948,13 @@ def bao_gia_page(quote: dict, customer: dict, items: list, company: dict, so: st
     right = (field("Số báo giá:", so) + field("Ngày lập:", fmt_date(today))
              + field("Hiệu lực:", baogia._HIEU_LUC))
     terms = "".join(f"<li><b>{esc(label)}</b> {esc(text)}</li>" for label, text in baogia._DIEU_KHOAN)
-    tam_ung = round(tong_tien * baogia._DEPOSIT_PCT)
-    pay = (_inv_pay(company, tam_ung, 0, baogia.ck_memo(so, phone),
-                    f"Tạm ứng {round(baogia._DEPOSIT_PCT * 100)}%:")
-           if qr and tam_ung > 0 else "")
+    memo = baogia.ck_memo(so, phone)
+    if paid:  # the 30% tạm ứng is in: the QR asks for Còn lại, as on the biên nhận
+        pay = _inv_pay(company, con_lai, paid, memo) if qr else ""
+    else:
+        tam_ung = round(tong_tien * baogia._DEPOSIT_PCT)
+        pay = (_inv_pay(company, tam_ung, 0, memo, f"Tạm ứng {round(baogia._DEPOSIT_PCT * 100)}%:")
+               if qr and tam_ung > 0 else "")
     y, m, d = today.split("-")
     return f"""
 <div class="inv bn bg">

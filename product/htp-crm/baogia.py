@@ -302,6 +302,20 @@ def ck_memo(ma: str, phone: str) -> str:
     return f'{_ascii_upper(ma).replace("-", "")} {digits}'.strip()[:25]
 
 
+def pay_note(paid: int, payments) -> str:
+    """'cọc 14.000.000đ ngày 30/11/2026; 40.000.000đ ngày 11/12/2026': each cọc / thanh
+    toán with its ngày (store.doc_payments), printed beside a document's Đã thanh toán
+    so nobody can argue later what came in when (Hughie, 11/12/2026). Inside that row,
+    not rows of its own: a full A4 biên nhận stays one page. "" when they don't add up
+    to ``paid`` (a đại lý's sổ nợ money that names no đơn): no list beats one that
+    doesn't match the total."""
+    if not payments or sum(p["amount_vnd"] for p in payments) != paid:
+        return ""
+    return "; ".join(f'{"cọc " if p["kind"] == "coc" else ""}{p["amount_vnd"]:,}đ ngày '
+                     f'{"/".join(reversed(p["pay_date"][:10].split("-")))}'.replace(",", ".")
+                     for p in payments)
+
+
 def _qr_png(payload: str) -> io.BytesIO:
     """VietQR payload -> PNG bytes, ready to drop into the sheet. The Pillow
     factory is pinned explicitly: qrcode silently falls back to a pure-python
@@ -345,12 +359,14 @@ def _signature_png(path: str, max_w: int = 200, max_h: int = 104):
 
 
 def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict,
-                      qr: bool = False) -> tuple[bytes, str]:
+                      qr: bool = False, paid: int = 0, payments=()) -> tuple[bytes, str]:
     """Return (xlsx_bytes, filename) for a báo giá. ``quote`` is a store.get_quote
     row (carries customer_name / customer_type / accessories), ``items`` are its
     quote_items, ``company`` is {name, tagline, phone, address, email, website,
     signer, signature, bank_*}; a missing field is simply left off the sheet.
-    ``qr`` adds the VietQR for the 30% tạm ứng + thông tin chuyển khoản.
+    ``qr`` adds the VietQR for the 30% tạm ứng + thông tin chuyển khoản. Once
+    money is in (``paid``, the đơn's after chốt; ``payments`` dated, pay_note)
+    Đã thanh toán / Còn lại close the totals and the QR asks for Còn lại.
 
     Every value is written as a number, not a formula: nothing on the VPS can
     calculate a sheet, and Zalo / phone previews never do."""
@@ -590,6 +606,15 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict,
     put(f"J{row}", tong_tien, size=14, bold=True, color=_RED, h="right", fmt=_VND, fill=_TINT)
     height(row, 25)
     row += 1
+    con_lai = max(0, tong_tien - paid)
+    if paid:
+        note = pay_note(paid, payments)
+        for label, value in ((rich(("ĐÃ THANH TOÁN", True), (f" ({note})", False)) if note
+                              else "ĐÃ THANH TOÁN", paid), ("CÒN LẠI", con_lai)):
+            put(f"A{row}:I{row}", label, bold=True, h="left")
+            put(f"J{row}", value, bold=True, h="right", fmt=_VND)
+            height(row, 21)
+            row += 1
     # A large total spells out to ~90 chars; a merged band never auto-fits.
     bang_chu = f"(Bằng chữ: {doc_so_tien(tong_tien)})"
     put(f"A{row}:J{row}", bang_chu, italic=True, h="right", wrap=True, box=False)
@@ -616,8 +641,10 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict,
     # tạm ứng, the code in A beside its typed twin in B–F. The QR is a floating
     # image, and Google Sheets mobile and Zalo's file preview drop those, so the
     # account details must be plain cells too.
-    tam_ung = round(tong_tien * _DEPOSIT_PCT)
-    if qr and company.get("bank_account") and tam_ung > 0:
+    # Once money is in, the 30% tạm ứng is paid: ask for Còn lại, as the biên nhận does.
+    ask, ask_label = ((con_lai, "Còn lại:") if paid
+                      else (round(tong_tien * _DEPOSIT_PCT), f"Tạm ứng {int(_DEPOSIT_PCT * 100)}%:"))
+    if qr and company.get("bank_account") and ask > 0:
         memo = ck_memo(so, phone)
         height(row, 8)
         row += 1
@@ -628,7 +655,7 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict,
         for label, value in (("Ngân hàng:", company.get("bank_name")),
                              ("Số tài khoản:", company["bank_account"]),
                              ("Chủ tài khoản:", (company.get("bank_holder") or "").upper()),
-                             (f"Tạm ứng {int(_DEPOSIT_PCT * 100)}%:", f"{tam_ung:,}".replace(",", ".") + "đ"),
+                             (ask_label, f"{ask:,}".replace(",", ".") + "đ"),
                              ("Nội dung CK:", memo)):
             if value:
                 put(f"B{row}:F{row}", rich((label, True), (f" {value}", False)), h="left", box=False)
@@ -641,7 +668,7 @@ def build_baogia_xlsx(quote: dict, customer: dict, items: list, company: dict,
         rows_px = sum(ws.row_dimensions[r].height for r in range(top, row)) * 4 / 3
         side = int(min(a_px, rows_px) - 8)
         image(_qr_png(vietqr_payload(company.get("bank_bin") or "", company["bank_account"],
-                                     tam_ung, memo)),
+                                     ask, memo)),
               side, side, 0, (a_px - side) // 2, top - 1, int(rows_px - side) // 2)
         row += 1
 

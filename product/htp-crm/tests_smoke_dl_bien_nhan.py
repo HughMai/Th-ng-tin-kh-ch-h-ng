@@ -43,8 +43,9 @@ NK = {"loai_cua": "nhom_kinh", "cong_nghe": "Nhôm Việt", "mau": "Cửa sổ 1
 
 
 def row(html: str, label: str) -> str:
-    """The amount a document's summary row prints, e.g. row(html, 'CÒN LẠI')."""
-    m = re.search(rf'{re.escape(label)}:</th><td class="num">([\d.]+)đ', html)
+    """The amount a document's summary row prints, e.g. row(html, 'CÒN LẠI'); Đặt trước /
+    Đã thanh toán may carry each khoản dated in its label (views._dated)."""
+    m = re.search(rf'{re.escape(label)}(?: <span class="doc-pay">[^<]*</span>)?:</th><td class="num">([\d.]+)đ', html)
     assert m, f"no {label} row"
     return m.group(1)
 

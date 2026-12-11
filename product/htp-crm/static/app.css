@@ -421,6 +421,9 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 .inv-tbl .doc-sum .inv-total th,.inv-tbl .doc-sum .inv-total td{background:var(--brand-soft);
  color:var(--danger-text);font-size:var(--fs-base)}
 .inv-tbl .doc-sum .inv-due th,.inv-tbl .doc-sum .inv-due td{color:var(--brand)}
+/* Each cọc / thanh toán dated inside the Đã thanh toán label (views._dated): small enough that
+   two khoản stay on the row's one line, so a full A4 biên nhận doesn't grow a page. */
+.inv-tbl .doc-sum .doc-pay{font-weight:400;font-size:var(--fs-xs);white-space:normal}
 /* Phone: the table scrolls sideways, which would leave the totals off-screen.
    Label at the left, amount pinned to the right edge of the scroll box. */
 @media (max-width: 599px){

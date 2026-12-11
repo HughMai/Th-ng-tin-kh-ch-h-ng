@@ -1675,6 +1675,15 @@ def recompute_order_value(order_id: int, ledger_note: str = "") -> None:
         sync_quote_from_order(order_id)
 
 
+# A đơn's price cut after chốt goes into sổ nợ as a 'payment' under one of these notes
+# (the ledger_note its callers pass above): it lowers what the đại lý owes, yet no money
+# came in, so Đã thu, báo cáo, Sổ Thu Chi (/api/thu) and "trả lần cuối" leave it out
+# (05/12/2026: 21.017.000đ of VAT / làm tròn cuts had been read as tiền thu).
+DIEU_CHINH_NOTES = ("Sửa hạng mục đơn hàng #", "Điều chỉnh VAT đơn hàng #", "Làm tròn đơn hàng #")
+_TIEN_VAO = ("e.entry_type = 'payment' AND NOT ("
+             + " OR ".join(f"COALESCE(e.note, '') LIKE '{p}%'" for p in DIEU_CHINH_NOTES) + ")")
+
+
 def sync_quote_from_order(order_id: int) -> None:
     """Mirror a đơn hàng's hạng mục back onto its báo giá, so the two never
     drift (Hughie, 02/12/2026: đơn #138 was re-measured to 3.5tr while BG-0141
@@ -2749,6 +2758,25 @@ def doc_paid(o: dict) -> int:
             if r["id"] == o["id"]:
                 return r["v"] - share[r["id"]]
     return o.get("paid_vnd") or 0
+
+
+def doc_payments(o: dict) -> list:
+    """Each cọc / thanh toán on a đơn with its ngày, oldest first, for the dated list in
+    Đã thanh toán on its documents (Hughie, 11/12/2026: A.Bé Sáu ô môn's cọc 14tr then
+    40tr, each dated, so nobody can argue it later). Its own payments, plus a đại lý's
+    sổ nợ money that names it; a price cut (DIEU_CHINH_NOTES) is no money. A sổ nợ line
+    is a cọc when its nội dung says so. [{kind, amount_vnd, pay_date}]."""
+    with _connect() as db:
+        rows = [dict(r) for r in db.execute(
+            "SELECT kind, amount_vnd, pay_date FROM order_payments WHERE order_id = ? "
+            "ORDER BY pay_date, id", (o["id"],))]
+        if o.get("customer_type") == "DL":
+            rows += [{"kind": "coc" if strip_diacritics(r["note"]).startswith("coc") else "thanh_toan",
+                      "amount_vnd": r["amount_vnd"], "pay_date": r["entry_date"]}
+                     for r in db.execute(
+                         "SELECT note, amount_vnd, entry_date FROM debt_entries e "
+                         f"WHERE e.order_id = ? AND {_TIEN_VAO} ORDER BY entry_date, id", (o["id"],))]
+    return sorted(rows, key=lambda p: p["pay_date"])
 
 
 def with_dl_share(orders: list) -> list:

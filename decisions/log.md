@@ -2809,3 +2809,7 @@ Hughie corrected the long-ray formula to `(ngang làm × 2.5 + 1300) / 2`. The s
 ## 2026-12-11 — Explicit ray type on cửa kéo
 
 Each cửa kéo can be set to Ray thường or Máng treo in the intake, quote and order forms. Save the choice in `quote_items.ray_mang` and `order_items.ray_mang` and carry it across chốt and later order edits. An explicit choice takes precedence in the workshop calculation. “Theo ghi chú/phụ kiện” stores NULL and uses the existing door-level detection, including for rows saved before the selector was added.
+
+## 2026-12-11 — Each cọc and thanh toán dated inside the Đã thanh toán row
+
+Customer documents list every khoản with its ngày inside the Đặt trước / Đã thanh toán label ("cọc 14.000.000đ ngày 30/11/2026; 40.000.000đ ngày 11/12/2026") in small type, not as rows of their own: separate rows pushed a full A4 biên nhận onto a second page. Two khoản fit on one line; three or more wrap inside the row. When the dated khoản don't add up to the total, for example a đại lý payment in sổ nợ that names no đơn, the document shows no list, because a list that disagrees with the total invites the argument it is meant to prevent. Price cuts after chốt are not money and stay out. A sổ nợ line counts as a cọc when its nội dung starts with "Cọc". Once money is in, the báo giá shows Đã thanh toán / Còn lại, and its VietQR asks for Còn lại instead of the 30% tạm ứng.
