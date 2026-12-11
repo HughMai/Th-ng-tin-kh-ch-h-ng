@@ -950,7 +950,7 @@ def intake_submit(request: Request, name: str = Form(...), phone: str = Form(...
         priced.append((product, cong_nghe, mau, (u.get("mau_sac") or "").strip(),
                        (u.get("ghi_chu") or "").strip(), ngang, cao,
                        thanh_tien * so_luong, is_manual, so_luong, phu_kien,
-                       str(u.get("khoa") or "")))
+                       str(u.get("khoa") or ""), str(u.get("ray_mang") or "")))
     # Anything the family typed on step 3 is a real báo giá, even with no cửa —
     # a job with only chi phí khác (công tháo lắp, thay lá, vận chuyển) is
     # ordinary work. Gating solely on `priced` silently dropped those lines,
@@ -962,10 +962,10 @@ def intake_submit(request: Request, name: str = Form(...), phone: str = Form(...
         qid = store.create_quote_header(cid, accessories, deposit_vnd, install_date, quote_note,
                                         apply_vat=apply_vat == "1")
         for (product, cong_nghe, mau, mau_sac, ghi_chu, ngang, cao,
-             thanh_tien, is_manual, so_luong, phu_kien, khoa) in priced:
+             thanh_tien, is_manual, so_luong, phu_kien, khoa, ray_mang) in priced:
             store.add_quote_item(qid, product, cong_nghe, mau, ngang, cao,
                                  thanh_tien, is_manual, mau_sac, ghi_chu, so_luong,
-                                 phu_kien=phu_kien, khoa=khoa)
+                                 phu_kien=phu_kien, khoa=khoa, ray_mang=ray_mang)
         return RedirectResponse(f"/bao-gia/{qid}", status_code=303)
     return RedirectResponse(f"/khach/{cid}", status_code=303)
 
@@ -1469,7 +1469,7 @@ def quote_item_new(request: Request, quote_id: int, loai_cua: str = Form(...),
                    manual: str = Form(""), so_luong: str = Form("1"),
                    pk_ten: list[str] = Form([]), pk_sl: list[str] = Form([]),
                    pk_gia: list[str] = Form([]), khoa: str = Form(""), thanh_tien_tay: str = Form(""),
-                   mau_sac: str = Form("")):
+                   mau_sac: str = Form(""), ray_mang: str | None = Form(None)):
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
@@ -1483,7 +1483,7 @@ def quote_item_new(request: Request, quote_id: int, loai_cua: str = Form(...),
                                               thanh_tien_tay)
     store.add_quote_item(quote_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm, thanh_tien, is_manual,
                          mau_sac=mau_sac.strip(), ghi_chu=ghi_chu, so_luong=sl,
-                         phu_kien=_phu_kien_from_lists(pk_ten, pk_sl, pk_gia), khoa=khoa)
+                         phu_kien=_phu_kien_from_lists(pk_ten, pk_sl, pk_gia), khoa=khoa, ray_mang=ray_mang)
     return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
 
 
@@ -1509,7 +1509,7 @@ def quote_item_edit(request: Request, quote_id: int, item_id: int, loai_cua: str
                     manual: str = Form(""), so_luong: str = Form("1"),
                     pk_ten: list[str] = Form([]), pk_sl: list[str] = Form([]),
                     pk_gia: list[str] = Form([]), khoa: str = Form(""), thanh_tien_tay: str = Form(""),
-                    mau_sac: str = Form("")):
+                    mau_sac: str = Form(""), ray_mang: str | None = Form(None)):
     if r := _guard(request):
         return r
     q = store.get_quote(quote_id)
@@ -1524,7 +1524,7 @@ def quote_item_edit(request: Request, quote_id: int, item_id: int, loai_cua: str
                                               thanh_tien_tay)
     store.update_quote_item(item_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm, thanh_tien, is_manual,
                             mau_sac=mau_sac.strip(), ghi_chu=ghi_chu, so_luong=sl,
-                            phu_kien=_phu_kien_from_lists(pk_ten, pk_sl, pk_gia), khoa=khoa)
+                            phu_kien=_phu_kien_from_lists(pk_ten, pk_sl, pk_gia), khoa=khoa, ray_mang=ray_mang)
     return RedirectResponse(f"/bao-gia/{quote_id}", status_code=303)
 
 
@@ -1969,7 +1969,8 @@ def order_item_door_new(request: Request, order_id: int, loai_cua: str = Form(..
                         manual: str = Form(""), so_luong: str = Form("1"),
                         mau_sac: str = Form(""), pk_ten: list[str] = Form([]),
                         pk_sl: list[str] = Form([]), pk_gia: list[str] = Form([]),
-                        khoa: str = Form(""), thanh_tien_tay: str = Form("")):
+                        khoa: str = Form(""), thanh_tien_tay: str = Form(""),
+                        ray_mang: str | None = Form(None)):
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
@@ -1984,7 +1985,7 @@ def order_item_door_new(request: Request, order_id: int, loai_cua: str = Form(..
                                    ngang_mm=ngang_mm, cao_mm=cao_mm, thanh_tien=thanh_tien,
                                    so_luong=sl, don_gia=thanh_tien // sl,
                                    is_manual_price=is_manual, ghi_chu=ghi_chu,
-                                   mau_sac=mau_sac.strip(), khoa=khoa)
+                                   mau_sac=mau_sac.strip(), khoa=khoa, ray_mang=ray_mang)
     store.set_order_item_phu_kien(item_id, _phu_kien_from_lists(pk_ten, pk_sl, pk_gia))
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 
@@ -2010,7 +2011,8 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
                          manual: str = Form(""), so_luong: str = Form("1"),
                          mau_sac: str = Form(""), pk_ten: list[str] = Form([]),
                          pk_sl: list[str] = Form([]), pk_gia: list[str] = Form([]),
-                         khoa: str = Form(""), thanh_tien_tay: str = Form("")):
+                         khoa: str = Form(""), thanh_tien_tay: str = Form(""),
+                         ray_mang: str | None = Form(None)):
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
@@ -2024,7 +2026,7 @@ def order_item_door_edit(request: Request, order_id: int, item_id: int, loai_cua
                                               thanh_tien_tay)
     store.update_order_item_door(item_id, loai_cua, cong_nghe, mau, ngang_mm, cao_mm,
                                  thanh_tien, is_manual, ghi_chu=ghi_chu, so_luong=sl,
-                                 mau_sac=mau_sac, khoa=khoa)
+                                 mau_sac=mau_sac, khoa=khoa, ray_mang=ray_mang)
     store.set_order_item_phu_kien(item_id, _phu_kien_from_lists(pk_ten, pk_sl, pk_gia))
     return RedirectResponse(f"/don-hang/{order_id}", status_code=303)
 

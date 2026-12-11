@@ -2805,3 +2805,7 @@ Hughie confirmed the formula for 2 cánh máng treo. The long ray is `(measured 
 ## 2026-12-11 — Ray dài for 2 cánh máng treo uses ngang làm
 
 Hughie corrected the long-ray formula to `(ngang làm × 2.5 + 1300) / 2`. The short ray uses the measured width and the calculated long ray. For Xuân Ô Môn at 2920 mm measured, choosing 2800 produces 4150 + 1095 mm, and choosing 3000 produces 4400 + 1070 mm.
+
+## 2026-12-11 — Explicit ray type on cửa kéo
+
+Each cửa kéo can be set to Ray thường or Máng treo in the intake, quote and order forms. Save the choice in `quote_items.ray_mang` and `order_items.ray_mang` and carry it across chốt and later order edits. An explicit choice takes precedence in the workshop calculation. “Theo ghi chú/phụ kiện” stores NULL and uses the existing door-level detection, including for rows saved before the selector was added.

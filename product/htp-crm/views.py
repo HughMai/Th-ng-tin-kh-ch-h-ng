@@ -542,6 +542,7 @@ def bo_cua_html(items: list) -> str:
     rows = []
     for i in items:
         mau_sac = f' · {esc(i["mau_sac"])}' if i.get("mau_sac") else ""
+        ray_mang = f' · {esc(i["ray_mang"])}' if i.get("ray_mang") else ""
         kich = (f' — {i["ngang_mm"]}×{i["cao_mm"]}mm'
                 if i.get("ngang_mm") and i.get("cao_mm") else "")
         qty = f' ×{i["so_luong"]}' if i.get("so_luong", 1) > 1 else ""
@@ -550,7 +551,7 @@ def bo_cua_html(items: list) -> str:
         child = i.get("parent_id") is not None
         rows.append(
             f'<div class="sub between{" pk-sub" if child else ""}">'
-            f'<span>{"+ " if child else ""}{esc(_door_desc(i))}{kich}{mau_sac}{qty}</span>'
+            f'<span>{"+ " if child else ""}{esc(_door_desc(i))}{kich}{mau_sac}{ray_mang}{qty}</span>'
             f'<b class="amt">{_pk_amt(i["thanh_tien"]) if child else fmt_vnd(i["thanh_tien"])}</b></div>'
             f'{note}'
         )
@@ -1579,6 +1580,7 @@ function serializeWizard(){
       cong_nghe:cnEl?cnEl.value:'',
       mau:mEl?mEl.value:'',
       khoa:(unitField(b,'khoa')||{}).value||'',
+      ray_mang:(unitField(b,'ray_mang')||{}).value||'',
       mau_sac:unitColorText(b),
       ghi_chu:unitField(b,'ghi_chu').value.trim(),
       ngang:parseInt(b.querySelector('.u-ngang').value)||0,
@@ -2363,6 +2365,7 @@ def quote_build_page(quote: dict, items: list) -> str:
   <div class="name">{esc(PRODUCT_LABELS.get(i["product"], "").capitalize())}
    {f'<span class="chip">×{i["so_luong"]}</span>' if (i.get("so_luong") or 1) > 1 else ""}</div>
   <div class="sub">{esc(i["cong_nghe"] or "")} {esc(i["mau"] or "")} — {i["ngang_mm"]}×{i["cao_mm"]}mm
+   {f' · {esc(i["ray_mang"])}' if i.get("ray_mang") else ""}
    {"(thành tiền tay)" if i["is_manual_price"] == pricing.MANUAL_TOTAL
     else "(nhập tay)" if i["is_manual_price"] else ""}</div>
   {f'<div class="sub" style="opacity:.7">Ghi chú: {esc(i["ghi_chu"])}</div>' if i.get("ghi_chu") else ""}
@@ -2757,6 +2760,7 @@ document.addEventListener('DOMContentLoaded', updatePreview);
     cong_nghe: {json.dumps(item["cong_nghe"] or "", ensure_ascii=False)},
     mau: {json.dumps(item["mau"] or "", ensure_ascii=False)},
     khoa: {json.dumps(item.get("khoa") or "", ensure_ascii=False)},
+    ray_mang: {json.dumps(item.get("ray_mang") or pricing.RAY_MANG_AUTO, ensure_ascii=False)},
     ngang: {item["ngang_mm"]}, cao: {item["cao_mm"]}, so_luong: {_sl},
     is_manual: {1 if item["is_manual_price"] else 0}, dongia: {_dongia}, tay: {_tay}
   }});
@@ -3683,11 +3687,16 @@ def so_xuong_page(o: dict, items: list, today: str, *, choices: dict,
     cua, la, ray, u = [], [], [], []
     for i in doors:
         ngang, cao, sl = i["ngang_mm"], i["cao_mm"], max(1, i.get("so_luong") or 1)
-        note = _MANG_TREO_NOTE.search(strip_diacritics(i.get("ghi_chu")))
-        mang_treo = not note.group(1) if note else i.get("id") in mang_treo_phu_kien
+        ray_mang = i.get("ray_mang")
+        if not ray_mang:
+            note = _MANG_TREO_NOTE.search(strip_diacritics(i.get("ghi_chu")))
+            inferred = not note.group(1) if note else i.get("id") in mang_treo_phu_kien
+            if inferred:
+                ray_mang = pricing.RAY_MANG_TREO
         width = choices[i["id"]][1] if i["id"] in choices else None
-        s = pricing.so_xuong_keo(ngang, cao, i.get("khoa"), mang_treo=mang_treo, ngang_lam=width)
-        mang = " · Máng treo" if mang_treo else ""
+        s = pricing.so_xuong_keo(ngang, cao, i.get("khoa"),
+                                  mang_treo=ray_mang == pricing.RAY_MANG_TREO, ngang_lam=width)
+        mang = f" · {esc(ray_mang)}" if ray_mang else ""
         son = "<p>Sơn tĩnh điện</p>" if i.get("mau") == "1.4ly" else ""
         bo = f" × {sl} bộ" if sl > 1 else ""
         tk = f"TK {i['khoa']}" if i.get("khoa") else ""

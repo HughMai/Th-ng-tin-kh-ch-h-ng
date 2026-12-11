@@ -63,6 +63,10 @@ for _row in (row for g in _NK_MAU.values() for row in g.values()):
     if _mau not in _NK_CU.setdefault(_cn, [""]):
         _NK_CU[_cn].append(_mau)
 
+RAY_MANG_TREO = "Máng treo"
+RAY_MANG_OPTIONS = ("Ray thường", RAY_MANG_TREO)
+RAY_MANG_AUTO = "Theo ghi chú/phụ kiện"
+
 DOOR_CONFIG = {
     "cua_cuon": {
         "label": "Cửa Cuốn",
@@ -92,6 +96,8 @@ DOOR_CONFIG = {
             # Not priced: picks số cánh for the sổ xưởng (so_xuong_keo) — có khóa = 1 cánh.
             {"key": "khoa", "label": "Trong khóa (trống = 2 cánh)", "type": "select",
              "options": ["", "phải", "trái"]},
+            {"key": "ray_mang", "label": "Loại ray máng", "type": "select",
+             "options": [RAY_MANG_AUTO, *RAY_MANG_OPTIONS]},
         ],
     },
     # Lines saved before 24/11/2026 keep their old Phân loại / mẫu ("Nhôm Việt" /

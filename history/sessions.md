@@ -1917,3 +1917,11 @@ Whenever completing a significant feature, refactor, deploy, or venture decision
 - **Verified** All 58 local smoke scripts and the isolated commit-tree workshop smoke passed. The new image rendered both Xuân Ô Môn PDFs with a temporary database. The live app passed the public health check and the authenticated selector, preview and PDF checks on an existing order.
 - **Rollback** `/root/deploy-backups/htp-sx-20261211.dFvNp7` contains the prior source and both verified database snapshots. The prior image is tagged `htp-crm-app:rollback-sx-20261211-dFvNp7`.
 - **Commit** The workshop code, regression test, system map, decisions and this log are grouped together in the release commit.
+
+## 2026-12-11 — Deploy the cửa kéo ray type selector
+
+- **Tags** `#htp-crm` `#cua-keo` `#so-xuong` `#deploy`
+- **Live** Added Loại ray máng to the intake, quote and order forms. Ray thường and Máng treo are saved per cửa and take precedence in the sổ xưởng. Automatic mode uses the existing door note or linked phụ kiện. Chốt and order-to-quote sync copy the field.
+- **Verified** All 58 CRM smoke scripts passed. Edge at 390 × 844 verified save, reopen and wizard serialization. The production backup copy migrated twice with all 238 quote items and 315 order items intact. The built image passed both form-to-PDF flows. The live health check and authenticated Sửa cửa selector passed.
+- **Rollback** `/root/deploy-backups/htp-ray-20261211.4hbNDf` holds the original four runtime files and both database snapshots. The previous image is tagged `htp-crm-app:rollback-ray-20261211-4hbNDf`.
+- **Commit** The four runtime files, two regression scripts and related repository records are grouped in the selector commit.

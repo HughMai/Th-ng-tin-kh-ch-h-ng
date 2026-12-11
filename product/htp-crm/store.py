@@ -584,6 +584,8 @@ def _migrate_quote_items_columns(db: sqlite3.Connection) -> None:
     if "khoa" not in existing:
         db.execute("ALTER TABLE quote_items ADD COLUMN khoa TEXT")
         _backfill_khoa(db, "quote_items")
+    if "ray_mang" not in existing:
+        db.execute("ALTER TABLE quote_items ADD COLUMN ray_mang TEXT")
 
 
 # "Trong khóa phải", "tk;phải", "Lá kín. Trong khoá trái" — how the family typed
@@ -629,6 +631,7 @@ def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
             so_luong        INTEGER NOT NULL DEFAULT 1,
             phu_kien        TEXT,
             khoa            TEXT,
+            ray_mang        TEXT,
             thanh_tien      INTEGER NOT NULL,
             is_manual_price INTEGER NOT NULL DEFAULT 0,
             sort_order      INTEGER NOT NULL DEFAULT 0
@@ -637,9 +640,9 @@ def _migrate_quote_items_product_check(db: sqlite3.Connection) -> None:
     )
     db.execute(
         "INSERT INTO quote_items (id, quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-        "mau_sac, ghi_chu, so_luong, phu_kien, khoa, thanh_tien, is_manual_price, sort_order) "
+        "mau_sac, ghi_chu, so_luong, phu_kien, khoa, ray_mang, thanh_tien, is_manual_price, sort_order) "
         "SELECT id, quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-        "mau_sac, ghi_chu, so_luong, phu_kien, khoa, thanh_tien, is_manual_price, sort_order "
+        "mau_sac, ghi_chu, so_luong, phu_kien, khoa, ray_mang, thanh_tien, is_manual_price, sort_order "
         "FROM quote_items_old"
     )
     db.execute("DROP TABLE quote_items_old")
@@ -662,6 +665,8 @@ def _migrate_order_items_columns(db: sqlite3.Connection) -> None:
     if "khoa" not in existing:  # cửa kéo trong khóa 'phải'/'trái' (1 cánh); NULL = 2 cánh
         db.execute("ALTER TABLE order_items ADD COLUMN khoa TEXT")
         _backfill_khoa(db, "order_items")
+    if "ray_mang" not in existing:
+        db.execute("ALTER TABLE order_items ADD COLUMN ray_mang TEXT")
 
 
 def _migrate_debt_entries_columns(db: sqlite3.Connection) -> None:
@@ -1126,7 +1131,7 @@ def create_quote_header(customer_id: int, accessories: str = "", deposit_vnd: Op
 def add_quote_item(quote_id: int, product: str, cong_nghe: str, mau: str,
                    ngang_mm: int, cao_mm: int, thanh_tien: int, is_manual_price: bool,
                    mau_sac: str = "", ghi_chu: str = "", so_luong: int = 1,
-                   phu_kien: list = None, khoa: str = "") -> int:
+                   phu_kien: list = None, khoa: str = "", *, ray_mang: str | None = None) -> int:
     """``thanh_tien`` is the LINE total (đơn giá một cửa × so_luong) — callers
     price one door and multiply, so every SUM(thanh_tien) total stays right
     without knowing about quantities. ``phu_kien`` = this cửa's phụ kiện lines
@@ -1139,11 +1144,11 @@ def add_quote_item(quote_id: int, product: str, cong_nghe: str, mau: str,
         ).fetchone()["n"]
         cur = db.execute(
             "INSERT INTO quote_items (quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-            "mau_sac, ghi_chu, so_luong, phu_kien, khoa, thanh_tien, is_manual_price, sort_order) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "mau_sac, ghi_chu, so_luong, phu_kien, khoa, ray_mang, thanh_tien, is_manual_price, sort_order) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (quote_id, product, cong_nghe or None, mau or None, ngang_mm, cao_mm,
              (mau_sac or None), (ghi_chu or "").strip() or None, max(1, so_luong),
-             pricing.encode_phu_kien(phu_kien), _khoa(product, khoa), thanh_tien,
+             pricing.encode_phu_kien(phu_kien), _khoa(product, khoa), _ray_mang(product, ray_mang), thanh_tien,
              int(is_manual_price), next_sort),
         )
         item_id = cur.lastrowid
@@ -1155,6 +1160,12 @@ def _khoa(product: str, khoa: str) -> Optional[str]:
     """Trong khóa only means something on a cửa kéo, and only 'phải'/'trái'."""
     k = (khoa or "").strip().lower()
     return k if product == "cua_keo" and k in ("phải", "trái") else None
+
+
+def _ray_mang(product: str, ray_mang: str | None) -> str | None:
+    """A cửa kéo's explicit ray type. NULL uses the note or phụ kiện on print."""
+    value = (ray_mang or "").strip()
+    return value if product == "cua_keo" and value in pricing.RAY_MANG_OPTIONS else None
 
 
 _CAP_FIELDS = ("mau_sac", "ghi_chu", "description")
@@ -1180,7 +1191,7 @@ def get_quote_item(item_id: int) -> Optional[dict]:
 def update_quote_item(item_id: int, product: str, cong_nghe: str, mau: str,
                       ngang_mm: int, cao_mm: int, thanh_tien: int, is_manual_price: bool,
                       mau_sac: str = "", ghi_chu: str = "", so_luong: int = 1,
-                      phu_kien: list = None, khoa: str = "") -> None:
+                      phu_kien: list = None, khoa: str = "", *, ray_mang: str | None = None) -> None:
     """Edit an already-added bộ cửa (wrong kích thước, đổi màu, đổi số lượng…).
     The form always posts every field, so a blank màu clears it. ``phu_kien``
     replaces the cửa's lines — the form always posts the whole list."""
@@ -1192,11 +1203,12 @@ def update_quote_item(item_id: int, product: str, cong_nghe: str, mau: str,
         db.execute(
             "UPDATE quote_items SET product=?, cong_nghe=?, mau=?, ngang_mm=?, cao_mm=?, "
             "so_luong=?, thanh_tien=?, is_manual_price=?, mau_sac=?, ghi_chu=?, phu_kien=?, "
-            "khoa=? WHERE id=?",
+            "khoa=?, ray_mang=CASE WHEN ? THEN ray_mang ELSE ? END WHERE id=?",
             (product, cong_nghe or None, mau or None, ngang_mm, cao_mm, max(1, so_luong),
              thanh_tien, int(is_manual_price), (mau_sac or "").strip() or None,
              (ghi_chu or "").strip() or None,
-             pricing.encode_phu_kien(phu_kien), _khoa(product, khoa), item_id),
+             pricing.encode_phu_kien(phu_kien), _khoa(product, khoa),
+             product == "cua_keo" and ray_mang is None, _ray_mang(product, ray_mang), item_id),
         )
     recompute_quote_derived_fields(quote_id)
 
@@ -1526,7 +1538,7 @@ def add_order_item(order_id: int, description: str = "", thanh_tien: int = 0, so
                    don_gia: Optional[int] = None, product: str = "khac", cong_nghe: str = "",
                    mau: str = "", ngang_mm: Optional[int] = None, cao_mm: Optional[int] = None,
                    mau_sac: str = "", is_manual_price: bool = True, ghi_chu: str = "",
-                   khoa: str = "", sync_so_no: bool = True) -> int:
+                   khoa: str = "", sync_so_no: bool = True, *, ray_mang: str | None = None) -> int:
     with _connect() as db:
         next_sort = db.execute(
             "SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM order_items WHERE order_id = ?",
@@ -1535,11 +1547,11 @@ def add_order_item(order_id: int, description: str = "", thanh_tien: int = 0, so
         cur = db.execute(
             "INSERT INTO order_items (order_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
             "mau_sac, ghi_chu, description, so_luong, don_gia, thanh_tien, is_manual_price, "
-            "sort_order, khoa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "sort_order, khoa, ray_mang) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (order_id, product, cong_nghe or None, mau or None, ngang_mm, cao_mm,
              mau_sac or None, (ghi_chu or "").strip() or None, (description or "").strip() or None,
              so_luong, don_gia, thanh_tien, int(is_manual_price), next_sort,
-             _khoa(product, khoa)),
+             _khoa(product, khoa), _ray_mang(product, ray_mang)),
         )
         item_id = cur.lastrowid
     recompute_order_value(order_id, f"Sửa hạng mục đơn hàng #{order_id}" if sync_so_no else "")
@@ -1555,7 +1567,7 @@ def get_order_item(item_id: int) -> Optional[dict]:
 def update_order_item_door(item_id: int, product: str, cong_nghe: str, mau: str,
                            ngang_mm: int, cao_mm: int, thanh_tien: int,
                            is_manual_price: bool, ghi_chu: str = "", so_luong: int = 1,
-                           mau_sac: str = "", khoa: str = "") -> bool:
+                           mau_sac: str = "", khoa: str = "", *, ray_mang: str | None = None) -> bool:
     """Re-spec a door line on an đơn hàng with the full calculator (loại cửa,
     mẫu, kích thước → giá), mirroring update_quote_item for order_items. A line
     can be several identical doors (a đại lý ordering 5 of the same), so don_gia
@@ -1572,11 +1584,12 @@ def update_order_item_door(item_id: int, product: str, cong_nghe: str, mau: str,
         db.execute(
             "UPDATE order_items SET product=?, cong_nghe=?, mau=?, ngang_mm=?, cao_mm=?, "
             "mau_sac=?, ghi_chu=?, description=NULL, so_luong=?, don_gia=?, thanh_tien=?, "
-            "is_manual_price=?, khoa=? WHERE id=?",
+            "is_manual_price=?, khoa=?, ray_mang=CASE WHEN ? THEN ray_mang ELSE ? END WHERE id=?",
             (product, cong_nghe or None, mau or None, ngang_mm, cao_mm,
              (mau_sac or "").strip() or None,
              (ghi_chu or "").strip() or None, so_luong, thanh_tien // so_luong, thanh_tien,
-             int(is_manual_price), _khoa(product, khoa), item_id),
+             int(is_manual_price), _khoa(product, khoa), product == "cua_keo" and ray_mang is None,
+             _ray_mang(product, ray_mang), item_id),
         )
     recompute_order_value(order_id, f"Sửa hạng mục đơn hàng #{order_id}")
     return True
@@ -1713,12 +1726,12 @@ def sync_quote_from_order(order_id: int) -> None:
                   for k in kids.get(r["id"], [])]
             db.execute(
                 "INSERT INTO quote_items (quote_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-                "mau_sac, ghi_chu, so_luong, phu_kien, khoa, thanh_tien, is_manual_price, sort_order) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "mau_sac, ghi_chu, so_luong, phu_kien, khoa, ray_mang, thanh_tien, is_manual_price, sort_order) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (qid, r["product"],
                  (r["description"] or r["cong_nghe"]) if r["product"] == "khac" else r["cong_nghe"],
                  r["mau"], r["ngang_mm"], r["cao_mm"], r["mau_sac"], r["ghi_chu"],
-                 max(1, r["so_luong"] or 1), pricing.encode_phu_kien(pk), r["khoa"],
+                 max(1, r["so_luong"] or 1), pricing.encode_phu_kien(pk), r["khoa"], r["ray_mang"],
                  r["thanh_tien"], int(r["is_manual_price"] or 0), sort),
             )
         db.execute("UPDATE quotes SET accessories = ?, apply_vat = ?, lam_tron = ? WHERE id = ?",
@@ -1750,12 +1763,12 @@ def snapshot_order_items_from_quote(order_id: int, quote_id: int) -> None:
             sl = max(1, it.get("so_luong") or 1)
             cur = db.execute(
                 "INSERT INTO order_items (order_id, product, cong_nghe, mau, ngang_mm, cao_mm, "
-                "mau_sac, ghi_chu, so_luong, don_gia, thanh_tien, is_manual_price, sort_order, khoa) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "mau_sac, ghi_chu, so_luong, don_gia, thanh_tien, is_manual_price, sort_order, khoa, ray_mang) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (order_id, it["product"], it["cong_nghe"], it["mau"], it["ngang_mm"],
                  it["cao_mm"], it["mau_sac"], it["ghi_chu"], sl,
                  it["thanh_tien"] // sl, it["thanh_tien"], it["is_manual_price"], sort,
-                 it.get("khoa")),
+                 it.get("khoa"), it.get("ray_mang")),
             )
             _insert_phu_kien(db, order_id, cur.lastrowid, sort, pricing.phu_kien_of(it))
             sort += 1

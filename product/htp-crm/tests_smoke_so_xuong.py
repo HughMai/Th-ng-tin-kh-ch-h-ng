@@ -80,13 +80,15 @@ assert r.status_code == 303, f"login failed: {r.status_code}"
 
 # 3. wizard → báo giá → đơn carries khoa; junk / non-cửa-kéo khoa is dropped --------
 units = [{"product": "cua_keo", "cong_nghe": "Có lá", "mau": "6zem", "khoa": "phải",
+          "ray_mang": "Ray thường",
           "mau_sac": "U: Xanh · Nhíp: Ghi · Lá: Xanh", "ngang": 1500, "cao": 2290},
          {"product": "cua_keo", "cong_nghe": "Có lá", "mau": "6zem", "khoa": "giữa",
+          "ray_mang": "khác",
           "mau_sac": "U: Xanh · Nhíp: Trắng · Lá: Xanh", "ngang": 6000, "cao": 2400},
          {"product": "cua_keo", "cong_nghe": "Không lá", "mau": "1.4ly", "khoa": "trái",
           "mau_sac": "U: kem · Nhíp: trắng", "ngang": 1600, "cao": 2150, "so_luong": 2},
          {"product": "cua_cuon", "cong_nghe": "Cửa cuốn công nghệ Đức", "mau": "KV 380",
-          "khoa": "phải", "ngang": 3000, "cao": 2200}]
+          "khoa": "phải", "ray_mang": "Máng treo", "ngang": 3000, "cao": 2200}]
 r = client.post("/khach/tiep-nhan", data={"name": "Khách Sổ Xưởng", "phone": "0901000146",
                                           "units": json.dumps(units, ensure_ascii=False)},
                 follow_redirects=False)
@@ -94,12 +96,14 @@ assert r.status_code == 303, f"intake returned {r.status_code}"
 qid = int(r.headers["location"].rsplit("/", 1)[1])
 assert [i["khoa"] for i in store.quote_items_for(qid)] == ["phải", None, "trái", None], \
     "only phải/trái on a cửa kéo may be stored"
+assert [i["ray_mang"] for i in store.quote_items_for(qid)] == ["Ray thường", None, None, None]
 q = store.get_quote(qid)
 oid2 = store.create_order(q["customer_id"], "cua_keo", "Cửa kéo", 0)
 store.snapshot_order_items_from_quote(oid2, qid)
 doors = [i for i in store.order_items_for(oid2) if i["product"] != "khac"]
 assert [i["khoa"] for i in doors] == ["phải", None, "trái", None], "chốt must copy khoa"
-print("3. wizard khoa → báo giá → đơn hàng OK")
+assert [i["ray_mang"] for i in doors] == ["Ray thường", None, None, None], "chốt must copy ray_mang"
+print("3. wizard khoa and ray_mang → báo giá → đơn hàng OK")
 
 # 4. Sửa cửa prefills and saves khoa; clearing it makes the door 2 cánh again --------
 khanh_id = doors[1]["id"]
@@ -195,4 +199,38 @@ store.set_order_item_phu_kien(door_id, [{"ten": "Máng treo", "sl": 1, "gia": 0}
 sheet = client.get(many_path, params={fields[0]: 3000, fields[1]: 3800}).text
 assert "U trắng · 6zem: 2230" in sheet and "U kem · 8zem: 2250" in sheet
 print("9. Máng treo height and sơn tĩnh điện on the workshop sheet OK")
+
+# 10. Ray type is editable per door and overrides its legacy ghi chú -------------
+ray_spec = {"loai_cua": "cua_keo", "cong_nghe": "Có lá", "mau": "1.4ly",
+            "ngang": "2920", "cao": "2650", "mau_sac": "U: Xám · Nhíp: Xám · Lá: Xám"}
+quote_path = f"/bao-gia/{qid}/hang-muc"
+r = client.post(f"{quote_path}/moi", data={**ray_spec, "ray_mang": "Máng treo"}, follow_redirects=False)
+assert r.status_code == 303
+quote_door = store.quote_items_for(qid)[-1]
+assert quote_door["ray_mang"] == "Máng treo"
+quote_edit = f'{quote_path}/{quote_door["id"]}/sua'
+form = client.get(quote_edit).text
+assert 'name="ray_mang"' in form and 'ray_mang: "Máng treo"' in form
+assert client.post(quote_edit, data={**ray_spec, "ray_mang": "Ray thường"}, follow_redirects=False).status_code == 303
+assert store.get_quote_item(quote_door["id"])["ray_mang"] == "Ray thường"
+
+order_path = f"/don-hang/{xuan_oid}/hang-muc"
+edit_path = f"{order_path}/{xuan_id}/sua-cua"
+form = client.get(edit_path).text
+assert 'name="ray_mang"' in form and 'ray_mang: "Theo ghi chú/phụ kiện"' in form
+for mode, note, cut_u, ray in (("Ray thường", "Máng treo", 2600, "4350 + 1075"),
+                               ("Máng treo", "Không dùng máng treo", 2580, "4150 + 1095")):
+    r = client.post(edit_path, data={**ray_spec, "ray_mang": mode, "ghi_chu": note}, follow_redirects=False)
+    assert r.status_code == 303 and store.get_order_item(xuan_id)["ray_mang"] == mode
+    assert f'ray_mang: "{mode}"' in client.get(edit_path).text
+    sheet = client.get(xuan_path, params={xuan_field: 2800}).text
+    assert f"2920 x 2650 · {mode}" in sheet and f"<b>{ray}</b>" in sheet
+    assert f"U xám · 1.4ly: {cut_u} = <b>52 cây</b>" in sheet
+r = client.post(edit_path, data=ray_spec, follow_redirects=False)
+assert r.status_code == 303 and store.get_order_item(xuan_id)["ray_mang"] == "Máng treo"
+r = client.post(edit_path, data={**ray_spec, "ray_mang": pricing.RAY_MANG_AUTO}, follow_redirects=False)
+assert r.status_code == 303 and store.get_order_item(xuan_id)["ray_mang"] is None
+r = client.post(f"{order_path}/cua-moi", data={**ray_spec, "ray_mang": "Máng treo"}, follow_redirects=False)
+assert r.status_code == 303 and store.order_items_for(xuan_oid)[-1]["ray_mang"] == "Máng treo"
+print("10. Quote and order forms save ray type, which controls the workshop print OK")
 print("\nALL SỔ XƯỞNG SMOKE TESTS PASSED")

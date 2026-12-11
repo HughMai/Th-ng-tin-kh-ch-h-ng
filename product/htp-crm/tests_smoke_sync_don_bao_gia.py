@@ -44,7 +44,7 @@ def in_sync(oid: int, qid: int) -> dict:
 cid = store.create_customer("Anh Sáu", "1234567802", "KH")
 qid = store.create_quote_header(cid, accessories="Công tháo lắp x1 =300000", apply_vat=False)
 store.add_quote_item(qid, "cua_keo", "Không lá", "6zem", 3850, 2600, 5_005_000, True,
-                     mau_sac="U: Xanh · Nhíp: Ghi",
+                     mau_sac="U: Xanh · Nhíp: Ghi", ray_mang="Máng treo",
                      phu_kien=[{"ten": "Khóa", "sl": 1, "gia": 200_000}])
 assert client.post(f"/bao-gia/{qid}/trang-thai", data={"trang_thai": "won"},
                    follow_redirects=False).status_code == 303
@@ -54,12 +54,14 @@ in_sync(oid, qid)
 
 # ---- 1. re-measured cửa on the đơn -----------------------------------------------
 door = next(i for i in store.order_items_for(oid) if i["product"] == "cua_keo")
+assert door["ray_mang"] == "Máng treo"
 store.update_order_item_door(door["id"], "cua_keo", "Không lá", "6zem", 3150, 2600,
-                             3_500_000, True, mau_sac="U: Xanh · Nhíp: Ghi")
+                             3_500_000, True, mau_sac="U: Xanh · Nhíp: Ghi", ray_mang="Ray thường")
 store.set_order_item_phu_kien(door["id"], [{"ten": "Khóa", "sl": 2, "gia": 150_000}])
 q = in_sync(oid, qid)
 [it] = store.quote_items_for(qid)
 assert (it["ngang_mm"], it["thanh_tien"], it["mau_sac"]) == (3150, 3_500_000, "U: Xanh · Nhíp: Ghi"), it
+assert it["ray_mang"] == "Ray thường"
 assert pricing.phu_kien_of(it) == [{"ten": "Khóa", "sl": 2, "gia": 150_000, "thanh_tien": 300_000}]
 assert q["value_vnd"] == 3_500_000 + 300_000 + 300_000, q["value_vnd"]
 print("1. sửa cửa on the đơn -> báo giá follows OK")
