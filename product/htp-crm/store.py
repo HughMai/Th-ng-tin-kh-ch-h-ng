@@ -339,35 +339,10 @@ def configure(db_path: str) -> None:
             """
         )
         db.execute("CREATE INDEX IF NOT EXISTS idx_touches_customer ON touches(customer_id, created_at)")
-        # Numbered work list last sent to the Zalo group bot ("1. Cô Lan...").
-        # "xong <N>" resolves against the row for today's date + that number.
-        # Overwritten on every send (morning digest, manual re-send, "viec")
-        # so a reply always resolves against the freshest message in the group.
-        db.execute(
-            """
-            CREATE TABLE IF NOT EXISTS bot_digest (
-                digest_date TEXT NOT NULL,
-                item_no     INTEGER NOT NULL,
-                order_id    INTEGER NOT NULL REFERENCES orders(id),
-                PRIMARY KEY (digest_date, item_no)
-            )
-            """
-        )
-        # Sub-numbering inside a job ("3.2" = hạng mục 2 of job 3), so a big đơn
-        # can be ticked off one cửa at a time. A sibling table rather than extra
-        # columns on bot_digest: SQLite can't widen a primary key in place, and
-        # bare "xong 3" must keep resolving through bot_digest exactly as before.
-        db.execute(
-            """
-            CREATE TABLE IF NOT EXISTS bot_digest_items (
-                digest_date   TEXT NOT NULL,
-                item_no       INTEGER NOT NULL,
-                sub_no        INTEGER NOT NULL,
-                order_item_id INTEGER NOT NULL REFERENCES order_items(id),
-                PRIMARY KEY (digest_date, item_no, sub_no)
-            )
-            """
-        )
+        # The numbered list last sent to the Zalo group lived here until 05/12, when
+        # "xong <N>" moved to the đơn's own id (app._XONG_RE): nothing reads it now.
+        db.execute("DROP TABLE IF EXISTS bot_digest_items")
+        db.execute("DROP TABLE IF EXISTS bot_digest")
         # Backfill khách-chính stage for rows that predate the split: anyone with
         # an order or a won quote is a converted customer. Idempotent + safe to
         # run every startup — it only promotes lead -> customer, never demotes.
@@ -428,10 +403,33 @@ def configure(db_path: str) -> None:
     # connections and would deadlock against an uncommitted write lock.
     _backfill_order_items()
     _backfill_order_deposits()
+    _lam_tron_tay_goc()  # before the recompute, which re-prices every đơn through tong_tien
     _recompute_order_values_with_vat()
 
 
 init_db = configure
+
+
+def _lam_tron_tay_goc() -> None:
+    """'tay:<difference>' (03/12) becomes 'tay:<tổng>@<gốc>' (05/12): the tổng each báo
+    giá / đơn shows now, tied to the total it shows it for, so a later hạng mục change
+    stops carrying the difference onto other lines (pricing.tong_tien). A difference
+    that wasn't applying (half the tổng or more) is dropped. Converted rows carry the
+    '@', so this is idempotent, safe to run every startup (same contract as the backfills)."""
+    with _connect() as db:
+        for table, cong_sql in (
+            ("quotes", "SELECT COALESCE(value_vnd, 0) FROM quotes WHERE id = ?"),
+            ("orders", "SELECT COALESCE(SUM(thanh_tien), 0) FROM order_items WHERE order_id = ?"),
+        ):
+            for r in db.execute(f"SELECT id, apply_vat, lam_tron FROM {table} "
+                                "WHERE lam_tron LIKE 'tay:%' AND lam_tron NOT LIKE '%@%'").fetchall():
+                goc = pricing.tong_tien(db.execute(cong_sql, (r["id"],)).fetchone()[0],
+                                        bool(r["apply_vat"]))[2]
+                lech = r["lam_tron"][4:]
+                lech = int(lech) if lech.removeprefix("-").isdecimal() else 0
+                db.execute(f"UPDATE {table} SET lam_tron = ? WHERE id = ?",
+                           (f"tay:{goc + lech}@{goc}" if lech and abs(lech) * 2 < goc else None,
+                            r["id"]))
 
 
 def _backfill_order_deposits() -> None:
@@ -752,6 +750,9 @@ def update_customer(customer_id: int, name: str, phone: str, type_: str, source:
         ok = cur.rowcount > 0
     if ok and (old["type"] == "DL") != (type_ == "DL"):  # KH ↔ ĐL = the other bảng giá
         reprice_open_quotes(customer_id)
+        if type_ == "DL":  # what the khách lẻ still owed moves into the sổ nợ, oldest đơn first
+            for o in reversed(orders_for_customer(customer_id)):
+                ghi_so_no(o["id"])
     return ok
 
 
@@ -1421,7 +1422,7 @@ def create_order(customer_id: int, product: str, description: str = "",
         # đơn hàng is billable. The chốt path snapshot below DELETE-then-replaces
         # this with the quote's real lines — no duplicates.
         add_order_item(order_id, description=description.strip() or "Đơn hàng",
-                       thanh_tien=value_vnd)
+                       thanh_tien=value_vnd, sync_so_no=False)  # chốt / the sổ cũ import charge it
     promote_customer(customer_id)  # an order ⇒ khách chính (covers seed + chốt paths)
     return order_id
 
@@ -1526,8 +1527,6 @@ def set_order_item_phu_kien(item_id: int, lines: list) -> bool:
             [(x["ten"], x["sl"], x["gia"]) for x in new]:
         return True
     with _connect() as db:
-        db.execute("DELETE FROM bot_digest_items WHERE order_item_id IN "
-                   "(SELECT id FROM order_items WHERE parent_id = ?)", (item_id,))
         db.execute("DELETE FROM order_items WHERE parent_id = ?", (item_id,))
         _insert_phu_kien(db, r["order_id"], item_id, r["sort_order"], new)
     recompute_order_value(r["order_id"], f"Sửa hạng mục đơn hàng #{r['order_id']}")
@@ -1622,8 +1621,6 @@ def delete_order_item(item_id: int) -> None:
         if not r:
             return
         order_id = r["order_id"]
-        db.execute("DELETE FROM bot_digest_items WHERE order_item_id IN "
-                   "(SELECT id FROM order_items WHERE id = ? OR parent_id = ?)", (item_id, item_id))
         db.execute("DELETE FROM order_items WHERE id = ? OR parent_id = ?", (item_id, item_id))
     recompute_order_value(order_id, f"Sửa hạng mục đơn hàng #{order_id}")
 
@@ -1646,8 +1643,9 @@ def recompute_order_value(order_id: int, ledger_note: str = "") -> None:
     ``ledger_note`` marks a change after chốt (hạng mục, VAT, làm tròn): a đại lý
     đơn in sổ nợ was charged its old value, so the difference goes on the ledger
     as an offsetting entry under that note — the ledger is append-only, like a
-    paper sổ nợ. Chốt and the startup backfills pass none: chốt charges the full
-    value itself."""
+    paper sổ nợ. A đại lý đơn not in its sổ yet (a việc's Tính tiền, chốt while
+    the khách was KH) goes in whole (ghi_so_no). Chốt and the startup backfills
+    pass none: chốt charges the full value itself."""
     with _connect() as db:
         r = db.execute(
             "SELECT COUNT(*) AS n, COALESCE(SUM(i.thanh_tien), 0) AS total, "
@@ -1672,6 +1670,7 @@ def recompute_order_value(order_id: int, ledger_note: str = "") -> None:
         add_debt_entry(dl["customer_id"], "charge" if delta > 0 else "payment", abs(delta),
                        note=ledger_note, order_id=order_id)
     if ledger_note:  # a change after chốt — the locked báo giá follows the đơn
+        ghi_so_no(order_id)
         sync_quote_from_order(order_id)
 
 
@@ -1944,9 +1943,6 @@ def delete_order(order_id: int) -> bool:
         db.execute("UPDATE touches SET order_id = NULL WHERE order_id = ?", (order_id,))
         db.execute("UPDATE debt_entries SET order_id = NULL WHERE order_id = ?", (order_id,))
         db.execute("UPDATE reminders SET order_id = NULL WHERE order_id = ?", (order_id,))  # việc → Tính tiền again
-        db.execute("DELETE FROM bot_digest WHERE order_id = ?", (order_id,))
-        db.execute("DELETE FROM bot_digest_items WHERE order_item_id IN "
-                   "(SELECT id FROM order_items WHERE order_id = ?)", (order_id,))
         db.execute("DELETE FROM service_calls WHERE order_id = ?", (order_id,))
         db.execute("DELETE FROM order_payments WHERE order_id = ?", (order_id,))
         db.execute("DELETE FROM order_items WHERE order_id = ?", (order_id,))
@@ -2163,9 +2159,8 @@ def orders_install_upcoming(today: str = "", days: int = 7) -> list:
 
 def items_to_make(order_id: int) -> list:
     """Hạng mục of an order still to be produced, in the order they're printed.
-    Single source of truth for the group's sub-numbering: the digest renders
-    this list and save_digest() numbers the same list, so "3.2" can never point
-    at a different cửa than the one written on line 3.2 of the message."""
+    The group numbers hạng mục by their place in order_items_for (made ones too),
+    so "138.2" stays the same cửa however many are ticked off before it."""
     with _connect() as db:
         rows = db.execute(
             "SELECT * FROM order_items WHERE order_id = ? AND made_at IS NULL "
@@ -2173,49 +2168,6 @@ def items_to_make(order_id: int) -> list:
             (order_id,),
         ).fetchall()
     return [_item(r) for r in rows]
-
-
-def save_digest(digest_date: str, order_ids: list) -> None:
-    """Overwrite today's numbered list — every send (morning, manual, "viec")
-    replaces it so "xong <N>" always resolves against the latest message. Each
-    job's un-made hạng mục are numbered alongside it (1-based, matching the
-    printed 【N】.M lines) for "xong <N>.<M>"."""
-    with _connect() as db:
-        db.execute("DELETE FROM bot_digest WHERE digest_date = ?", (digest_date,))
-        db.execute("DELETE FROM bot_digest_items WHERE digest_date = ?", (digest_date,))
-        db.executemany(
-            "INSERT INTO bot_digest (digest_date, item_no, order_id) VALUES (?, ?, ?)",
-            [(digest_date, i, order_id) for i, order_id in enumerate(order_ids, 1)],
-        )
-    subs = []
-    for item_no, order_id in enumerate(order_ids, 1):
-        for sub_no, item in enumerate(items_to_make(order_id), 1):
-            subs.append((digest_date, item_no, sub_no, item["id"]))
-    with _connect() as db:
-        db.executemany(
-            "INSERT INTO bot_digest_items (digest_date, item_no, sub_no, order_item_id) "
-            "VALUES (?, ?, ?, ?)",
-            subs,
-        )
-
-
-def get_digest_order(digest_date: str, item_no: int) -> Optional[int]:
-    with _connect() as db:
-        row = db.execute(
-            "SELECT order_id FROM bot_digest WHERE digest_date = ? AND item_no = ?",
-            (digest_date, item_no),
-        ).fetchone()
-    return row["order_id"] if row else None
-
-
-def get_digest_item(digest_date: str, item_no: int, sub_no: int) -> Optional[dict]:
-    with _connect() as db:
-        row = db.execute(
-            "SELECT i.* FROM bot_digest_items d JOIN order_items i ON i.id = d.order_item_id "
-            "WHERE d.digest_date = ? AND d.item_no = ? AND d.sub_no = ?",
-            (digest_date, item_no, sub_no),
-        ).fetchone()
-    return _item(row) if row else None
 
 
 def set_item_made(item_id: int, made: bool = True) -> bool:
@@ -2581,6 +2533,35 @@ def add_debt_entry(customer_id: int, entry_type: str, amount_vnd: int,
         return cur.lastrowid
 
 
+def ghi_so_no(order_id: int) -> None:
+    """Every đại lý đơn counts in its sổ nợ (Hughie, 05/12/2026: "always count to sổ
+    nợ, even if change status from khách lẻ to đại lý"). A đơn no sổ nợ line names
+    yet is charged what it still owes: its value less what was thu on it while the
+    khách was KH. One statement, so a double tap can't charge it twice."""
+    with _connect() as db:
+        db.execute(
+            "INSERT INTO debt_entries (customer_id, entry_type, amount_vnd, entry_date, note, order_id) "
+            "SELECT customer_id, 'charge', owed, ?, ?, id FROM (SELECT o.id, o.customer_id, "
+            "COALESCE(o.value_vnd, 0) - (SELECT COALESCE(SUM(p.amount_vnd), 0) FROM order_payments p "
+            "WHERE p.order_id = o.id) AS owed FROM orders o JOIN customers c ON c.id = o.customer_id "
+            f"WHERE o.id = ? AND c.type = 'DL' AND NOT {_IN_SO_NO}) WHERE owed > 0",
+            (today_vn(), f"Đơn hàng #{order_id}", order_id))
+
+
+def settle_dl_order(order_id: int, method: str = "", note: str = "", entry_date: str = "") -> int:
+    """Đã thu đủ on one đại lý đơn (Hughie, 05/12/2026: "tick it as thanh toán, don't
+    mix with other đơn hàng"): the sổ nợ takes a payment naming this đơn for exactly
+    what it still owes (doc_paid), so it reads paid and no other đơn moves. "Trả hết
+    sổ nợ" on Công nợ stays the way to settle the whole sổ. Returns the amount."""
+    ghi_so_no(order_id)
+    o = get_order(order_id)
+    bal = (o["value_vnd"] or 0) - doc_paid(o)
+    if bal > 0:
+        add_debt_entry(o["customer_id"], "payment", bal, entry_date,
+                       note=note.strip() or "Thanh toán đủ", order_id=order_id, method=method)
+    return max(bal, 0)
+
+
 def settle_dealer(customer_id: int, method: str = "", note: str = "",
                   entry_date: str = "") -> int:
     """One-click "Đã thanh toán" for a đại lý: record a payment for the full
@@ -2626,10 +2607,10 @@ def dealer_balances() -> list:
     """All dealers with a positive balance, biggest first (the /cong-no list)."""
     with _connect() as db:
         rows = db.execute(
-            """
+            f"""
             SELECT c.id, c.name, c.phone, c.zalo_phone,
                    SUM(CASE WHEN e.entry_type='charge' THEN e.amount_vnd ELSE -e.amount_vnd END) AS balance,
-                   MAX(CASE WHEN e.entry_type='payment' THEN e.entry_date END) AS last_payment,
+                   MAX(CASE WHEN {_TIEN_VAO} THEN e.entry_date END) AS last_payment,
                    MIN(CASE WHEN e.entry_type='charge' THEN e.entry_date END) AS first_charge
             FROM customers c JOIN debt_entries e ON e.customer_id = c.id
             WHERE c.type = 'DL'
@@ -2685,11 +2666,11 @@ def settlements(day: str = "") -> list:
             "  AND COALESCE(o.value_vnd, 0) - (SELECT COALESCE(SUM(amount_vnd), 0) "
             "        FROM order_payments p WHERE p.order_id = o.id) <= 0"
         ).fetchall()
-        dl = db.execute(
+        dl = db.execute(  # order_id + product: which đơn a đại lý's money paid
             "SELECT e.customer_id AS ref, c.name, 'DL' AS kind, e.amount_vnd, "
-            "e.entry_date AS pay_date, e.method, e.note "
+            "e.entry_date AS pay_date, e.method, e.note, e.order_id, o.product "
             "FROM debt_entries e JOIN customers c ON c.id = e.customer_id "
-            "WHERE e.entry_type = 'payment'"
+            f"LEFT JOIN orders o ON o.id = e.order_id WHERE {_TIEN_VAO}"
         ).fetchall()
     rows = [dict(r) for r in kh] + [dict(r) for r in dl]
     if day:
@@ -2724,7 +2705,7 @@ def dealer_balance(customer_id: int) -> int:
 
 
 # A đại lý đơn is in sổ nợ when a ledger line names it (its chốt charge, a cọc, an
-# adjustment). One chốt while the khách was still KH keeps its money on the đơn.
+# adjustment). Money it took while the khách was still KH stays on the đơn (ghi_so_no).
 _IN_SO_NO = "EXISTS (SELECT 1 FROM debt_entries e WHERE e.order_id = o.id)"
 
 
@@ -2732,7 +2713,9 @@ def doc_paid(o: dict) -> int:
     """Đã thu on a đơn's biên nhận / hóa đơn. A đại lý pays into sổ nợ, mostly in
     lump sums that name no đơn ("Thanh toán đủ"), so what sổ nợ still holds is
     laid on the newest đơn first (money clears the oldest first, as on the paper
-    sổ nợ) and đã thu = value − that share. Hughie, 26/11/2026: anh Cường's
+    sổ nợ) and đã thu = value − that share. Newest = the last into the sổ (its
+    first line), not the last made: Hughie, 05/12/2026, đơn #166's Trả hết sổ nợ
+    showed up on #46, a đơn from August put in the sổ that day. Hughie, 26/11/2026: anh Cường's
     10.263.500đ đơn with 1.000.000đ left in sổ nợ prints đã thu 9.263.500đ.
     A đơn's share is first capped at what its own sổ nợ lines still owe, so money
     that names a đơn pays that đơn (Hughie, 02/12/2026: Quí Tân Quế's cửa kéo
@@ -2743,14 +2726,20 @@ def doc_paid(o: dict) -> int:
             rows = db.execute(
                 "SELECT o.id, COALESCE(o.value_vnd, 0) AS v, (SELECT COALESCE(SUM(CASE "
                 "WHEN e.entry_type = 'charge' THEN e.amount_vnd ELSE -e.amount_vnd END), 0) "
-                "FROM debt_entries e WHERE e.order_id = o.id) AS owed FROM orders o "
-                f"WHERE o.customer_id = ? AND {_IN_SO_NO} ORDER BY o.created_at DESC, o.id DESC",
+                "FROM debt_entries e WHERE e.order_id = o.id) AS owed, EXISTS (SELECT 1 FROM "
+                "debt_entries e WHERE e.order_id = o.id AND e.entry_type = 'charge') AS charged "
+                f"FROM orders o WHERE o.customer_id = ? AND {_IN_SO_NO} ORDER BY "
+                "(SELECT MIN(e.id) FROM debt_entries e WHERE e.order_id = o.id) DESC",
                 (o["customer_id"],)).fetchall()
         left = dealer_balance(o["customer_id"])
         share = dict.fromkeys([r["id"] for r in rows], 0)
-        # Pass 2 lays what no đơn's lines explain (a ghi nợ typed without the đơn) as before.
+        # Pass 2 lays what no đơn's lines explain (a ghi nợ typed without the đơn) on a đơn
+        # whose own charge is missing, as anh Cường's was — never on one its charge explains,
+        # so a đơn ticked Đã thu đủ stays paid (Hughie, 05/12/2026: "dont mix").
         for cap in ("owed", "v"):
             for r in rows:
+                if cap == "v" and r["charged"]:
+                    continue
                 s = max(0, min(left, min(r["v"], r[cap]) - share[r["id"]]))
                 share[r["id"]] += s
                 left -= s
@@ -2881,7 +2870,7 @@ def thu_between(start: str, end: str) -> list:
         dl = db.execute(
             "SELECT e.entry_date AS date, c.name, 'thanh_toan' AS kind, e.method, e.amount_vnd "
             "FROM debt_entries e JOIN customers c ON c.id = e.customer_id "
-            "WHERE e.entry_type = 'payment' AND e.entry_date BETWEEN ? AND ?", (start, end),
+            f"WHERE {_TIEN_VAO} AND e.entry_date BETWEEN ? AND ?", (start, end),
         ).fetchall()
     rows = [dict(r) for r in kh] + [dict(r) for r in dl]
     rows.sort(key=lambda r: (r["date"], -r["amount_vnd"]))
@@ -2987,7 +2976,7 @@ def daily_report(day: str = "") -> dict:
         dl_pays = db.execute(
             "SELECT c.name, 'thanh_toan' AS kind, e.method, e.amount_vnd "
             "FROM debt_entries e JOIN customers c ON c.id = e.customer_id "
-            "WHERE e.entry_type = 'payment' AND e.entry_date = ? "
+            f"WHERE {_TIEN_VAO} AND e.entry_date = ? "
             "ORDER BY e.amount_vnd DESC", (day,),
         ).fetchall()
         gui = db.execute(
@@ -3235,6 +3224,30 @@ def lead_event_count(customer_id: int, event_type: str, since: datetime) -> int:
             "SELECT COUNT(*) FROM lead_events WHERE customer_id = ? AND event_type = ? AND created_at >= ?",
             (customer_id, event_type, since.isoformat()),
         ).fetchone()[0]
+
+
+def fb_events(customer_id: int, since: datetime) -> list[dict]:
+    """A Messenger card's chat since a UTC time, oldest first (fb_in, fb_bot, fb_follow,
+    fb_human), each with its payload parsed."""
+    with _connect() as db:
+        rows = db.execute(
+            "SELECT id, event_type, summary, payload_json, created_at FROM lead_events WHERE customer_id = ? "
+            "AND event_type IN ('fb_in', 'fb_bot', 'fb_follow', 'fb_human') AND created_at >= ? ORDER BY id",
+            (customer_id, since.isoformat()),
+        ).fetchall()
+    return [{**dict(r), "payload": json.loads(r["payload_json"] or "{}")} for r in rows]
+
+
+def fb_quiet_leads(since: datetime) -> list[dict]:
+    """Messenger cards with no phone number yet whose customer wrote since a UTC time:
+    the ones a follow-up may go to (a number means a person calls instead)."""
+    with _connect() as db:
+        rows = db.execute(
+            "SELECT id, name, fb_psid FROM customers WHERE COALESCE(fb_psid, '') != '' AND COALESCE(phone, '') = '' "
+            "AND id IN (SELECT customer_id FROM lead_events WHERE event_type = 'fb_in' AND created_at >= ?)",
+            (since.isoformat(),),
+        ).fetchall()
+    return [dict(r) for r in rows]
 
 
 def list_open_leads(conn: sqlite3.Connection | None = None) -> list[dict]:

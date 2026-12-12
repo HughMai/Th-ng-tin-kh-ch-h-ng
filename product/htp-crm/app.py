@@ -36,6 +36,7 @@ import baogia
 import guardrails
 import hopdong
 import messenger
+import messenger_ai
 import pricing
 import store
 import views
@@ -73,7 +74,7 @@ WEB_LEAD_TOKEN = os.environ.get("WEB_LEAD_TOKEN", "")
 CATALOG_LEAD_NAME = "Khách Zalo (web)"
 CATALOG_RETRY_S = int(os.environ.get("CATALOG_RETRY_S", "90"))
 CATALOG_DAILY_MAX = int(os.environ.get("CATALOG_DAILY_MAX", "30"))
-CATALOG_HOTLINE = os.environ.get("CATALOG_HOTLINE", "0963 021 639")
+CATALOG_HOTLINE = os.environ.get("CATALOG_HOTLINE", "0974 387 181")  # Hughie answers online leads (7/12/2026)
 # One catalog per product line (htp/catalog/generate.py → catalog-htp-<line>.pdf),
 # picked by the page the customer asked from: the website sends sourcePage =
 # "lp_<slug>" on ad / sitelink pages and the page label elsewhere. Exactly one
@@ -93,6 +94,14 @@ THUCHI_TOKEN = os.environ.get("THUCHI_TOKEN", "")
 FB_APP_SECRET = os.environ.get("FB_APP_SECRET", "")
 FB_PAGE_TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
 FB_VERIFY_TOKEN = os.environ.get("FB_VERIFY_TOKEN", "")
+# Replies to customers: off unless FB_BOT_REPLY=1 (Hughie, 05/12: people answer by hand
+# off the Telegram ping). Off, a chat becomes a lead card (and pings the group) only once
+# the customer types a phone number (06/12: ad taps were filling /leads); on, every chat
+# gets a card, which holds the conversation the bot answers from.
+FB_BOT_REPLY = os.environ.get("FB_BOT_REPLY") == "1"
+# With replies on, this key makes the AI (messenger_ai.py: Claude Haiku via OpenRouter)
+# answer and follow up; blank = messenger.py's fixed replies, as before.
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 # The one person who answers leads, named in the bot's promise ("Trong 15 phút
 # <tên> bên em sẽ gọi anh/chị"). Roast verdict: a name and a time, not "ít phút".
 LEAD_OWNER_NAME = os.environ.get("LEAD_OWNER_NAME", "") or "nhân viên tư vấn"
@@ -256,24 +265,45 @@ def _rate_mark(key: str) -> None:
 
 
 # ---- helpers ------------------------------------------------------------------
+VND_MAX = 10_000_000_000  # 10 tỷ: no HTP amount comes near it; a stray "000" or a pasted id does
+
+
 def _parse_vnd(s: str) -> int | None:
-    """'12.000.000' / '12,000,000' / '12000000' -> 12000000; blank -> None."""
-    digits = "".join(c for c in (s or "") if c.isdigit())
-    return int(digits) if digits else None
+    """Số tiền as people type it -> đồng; blank -> None. '12.000.000', '12,000,000',
+    '12000000', '12.000.000đ', '500k', '1tr5' / '1,5tr' (1.500.000). Anything unclear
+    (a minus, decimals like '1.500.000,50', other letters, over VND_MAX) is refused
+    with a 400: reading only the digits saved '500k' as 500đ and '1.500.000,50' as
+    150.000.050đ (audit 05/12). Same rules as vnd() in views._JS and Sổ Thu Chi."""
+    t = re.sub(r"(vn)?[đd]$", "", re.sub(r"\s+", "", str(s or "").lower()))
+    if not t:
+        return None
+    v = None
+    if m := re.fullmatch(r"(\d+)(?:[.,](\d+))?(k|tr)(\d*)", t):
+        whole, frac, unit, tail = m.groups()
+        n = 3 if unit == "k" else 6  # '1tr5' = 1,5 triệu: the digits after the unit are the decimals
+        if not (frac and tail) and len(frac or tail) <= n:
+            v = int(whole) * 10 ** n + int((frac or tail).ljust(n, "0"))
+    elif re.fullmatch(r"\d+(?:[.,]\d+)*", t) and not re.search(r"[.,]\d{1,2}$", t):
+        v = int(re.sub(r"\D", "", t))
+    if v is None or v > VND_MAX:
+        raise HTTPException(status_code=400,
+                            detail=f"Số tiền không rõ: {s!r}. Gõ như 1.500.000, 500k hoặc 1tr5.")
+    return v
 
 
 def _lam_tron_tay(tay: str, cong: int, apply_vat: bool, lam_tron: str) -> str:
-    """The tổng typed in "Hoặc tự điền" wins over the select, as 'tay:<difference>'
-    (pricing.tong_tien). Refused when it wouldn't come out as typed: no digits,
-    or half the tổng away or more (a zero dropped)."""
+    """The tổng typed in "Hoặc tự điền" wins over the select, kept with the total it
+    was typed for as 'tay:<tổng>@<gốc>' (pricing.tong_tien). Refused when unclear or
+    half the tổng away or more (a zero dropped); typing the tổng itself clears it."""
     if not (tay or "").strip():
         return lam_tron
-    target = _parse_vnd(tay) or 0
-    mode = f"tay:{target - pricing.tong_tien(cong, apply_vat)[2]}"
-    if pricing.tong_tien(cong, apply_vat, mode)[2] != target:
+    target, goc = _parse_vnd(tay), pricing.tong_tien(cong, apply_vat)[2]
+    if target == goc:
+        return ""
+    if abs(target - goc) * 2 >= goc:
         raise HTTPException(status_code=400,
                             detail="Tổng tự điền phải gần tổng hiện tại (lệch dưới một nửa)")
-    return mode
+    return f"tay:{target}@{goc}"
 
 
 def _parse_dim(*vals: str) -> tuple:
@@ -562,14 +592,26 @@ def _fb_event(ev: dict) -> None:
 def _fb_handle(ev: dict) -> None:
     msg = ev.get("message") or {}
     if msg.get("is_echo"):
-        # The Page sent this. A person in the Page inbox owns the chat now, so
-        # the bot goes quiet and the lead counts as contacted (its alerts stop).
-        if str(msg.get("app_id", "")) in FB_PAGE_INBOX_APP_IDS:
-            lead = store.fb_lead(str((ev.get("recipient") or {}).get("id", "")))
-            if lead:
-                store.add_lead_event(lead["id"], "fb_human", "page")
-                if not lead.get("called_at"):
-                    store.mark_lead_called(customer_id=lead["id"], actor="messenger", outcome="fb_reply")
+        # The Page sent this. A person in the Page inbox owns the chat now, so the bot
+        # goes quiet and the lead counts as contacted (its alerts stop). Meta's own
+        # messages (an ad's greeting and button answers, Business Suite's Instant reply)
+        # are no person, whatever app id they echo with.
+        lead = store.fb_lead(str((ev.get("recipient") or {}).get("id", "")))
+        echoed = " ".join((msg.get("text") or "").split())
+        instant = messenger.instant_reply(echoed)
+        if not lead or echoed in messenger.AD_ANSWERED.values():
+            return  # a button's answer went on the chat at the tap
+        if instant or echoed == messenger.AD_GREETING:
+            if OPENROUTER_API_KEY:  # the AI reads it as the Page's: no second greeting over it
+                store.add_lead_event(lead["id"], "fb_bot", "meta", summary="meta",
+                                     payload={"ok": True, "text": echoed})
+            if instant and FB_BOT_REPLY:
+                _telegram(f"⚠️ Instant reply của Business Suite vẫn bật: {lead['name']} nhận nó trước câu "
+                          "trả lời của bot. Tắt ở Business Suite → Inbox → Automations → Instant reply.")
+        elif str(msg.get("app_id", "")) in FB_PAGE_INBOX_APP_IDS:
+            store.add_lead_event(lead["id"], "fb_human", "page")
+            if not lead.get("called_at"):
+                store.mark_lead_called(customer_id=lead["id"], actor="messenger", outcome="fb_reply")
         return
     postback = ev.get("postback") or {}
     psid = str((ev.get("sender") or {}).get("id", ""))
@@ -589,23 +631,31 @@ def _fb_handle(ev: dict) -> None:
     ref = msg.get("referral") or postback.get("referral") or {}
     ad = " ".join(filter(None, (ref.get("ref"), (ref.get("ads_context_data") or {}).get("ad_title"))))
     line = messenger.detect_line(ad, text)
+    phone = messenger.find_phone(text)
+    page = str((ev.get("recipient") or {}).get("id", ""))
 
     lead = store.fb_lead(psid)
     if lead is None:
+        if not (FB_BOT_REPLY or phone):
+            return  # bot off: an ad tap or a question isn't a lead; the card waits for a phone number (Hughie, 06/12)
         name = messenger.profile_name(FB_PAGE_TOKEN, psid) or "Khách Facebook"
         detail = f"facebook_ads:{ad[:60]}" if ref.get("source") == "ADS" else "facebook_messenger"
         lead = store.get_customer(store.create_fb_lead(psid, name, detail))
         is_new = True
+        if FB_BOT_REPLY and OPENROUTER_API_KEY and messenger.shop_wrote(FB_PAGE_TOKEN, page, psid, week):
+            # Someone at the shop is already talking to them (from before this card): the bot stays out.
+            store.add_lead_event(lead["id"], "fb_human", "page", summary="earlier")
     else:
         # Quiet for a week → a new request: restart the clock, tell the group again.
         is_new = not store.lead_event_count(lead["id"], "fb_in", week)
         if is_new:
             store.start_lead_clock(lead["id"])
     cid, who = lead["id"], lead["name"]
+    if not ad:  # only the first message carries the ad title; the card kept it ("facebook_ads:<title>")
+        line = messenger.detect_line(lead.get("source_detail") or "", text)
     store.add_lead_event(cid, "fb_in", "customer", summary=text or ("[ảnh]" if photos else ""),
-                         payload={"mid": mid, "photos": photos, "line": line})
+                         payload={"mid": mid, "photos": photos, "line": line, "page": page})
 
-    phone = messenger.find_phone(text)
     new_phone = bool(phone) and not lead.get("phone")
     dup = ""
     if new_phone:
@@ -613,10 +663,17 @@ def _fb_handle(ev: dict) -> None:
         dup = f" (trùng SĐT khách #{other['id']} {other['name']})" if other else ""
         store.set_lead_phone(cid, phone)
 
-    # Zalo "Khách hàng qua web" group: names, numbers and words only; amounts in
-    # the customer's text are masked (no VND in groups, locked decision).
     label = messenger.LINE_LABEL.get(line, "")
-    if is_new:
+    if FB_BOT_REPLY and OPENROUTER_API_KEY:
+        # The AI is answering, so nothing goes to the Zalo group (a family reply in Business Suite
+        # would silence it): Hughie hears of a chat once there's a number to call, or a FLAG (Hughie, 07/12).
+        if new_phone:
+            store.start_lead_clock(cid)  # the callback clock runs from the number, not the first hello
+            _telegram(f"📞 Khách Facebook {who} để lại số {phone}{dup}{' · ' + label if label else ''}\n"
+                      f"→ Gọi ngay nha!\n\n{messenger.inbox_link(page, psid)}")
+    elif is_new:
+        # Zalo "Khách hàng qua web" group: names, numbers and words only; amounts in
+        # the customer's text are masked (no VND in groups, locked decision).
         ping = [f"📥 KHÁCH MỚI TỪ FACEBOOK{' · ' + label if label else ''}",
                 f"👤 {who}" + (f" — 📞 {phone}{dup}" if new_phone else "")]
         if text:
@@ -628,9 +685,21 @@ def _fb_handle(ev: dict) -> None:
     elif new_phone:
         _bot_send(f"📞 Khách Facebook {who} để lại số {phone}{dup}\n→ Gọi ngay nha!", group="web")
 
-    # The bot talks only until a person does: per week a greeting, one nudge for
-    # the phone number and a thank-you when it arrives, nothing else.
-    if store.lead_event_count(cid, "fb_human", week):
+    # The bot talks only until a person does: per week one reply that asks once for
+    # the number and a thank-you when it arrives, nothing else. Meta already answered
+    # a tap on an ad's question button, so that gets no second answer.
+    if not FB_BOT_REPLY or store.lead_event_count(cid, "fb_human", week):
+        return
+    if text in messenger.AD_ANSWERED:
+        if OPENROUTER_API_KEY:  # the AI reads Meta's answer as the Page's: no second greeting, no 800k twice
+            store.add_lead_event(cid, "fb_bot", "meta", summary="meta",
+                                 payload={"ok": True, "text": messenger.AD_ANSWERED[text]})
+        return
+    if OPENROUTER_API_KEY:  # the AI answers everything, 3 s after their last bubble
+        wait = messenger_ai.DELAY
+        if not (lead.get("source_detail") or "").startswith("facebook_ads") and not store.lead_event_count(cid, "fb_bot", week):
+            wait = messenger_ai.FIRST_WAIT  # Business Suite's Instant reply may still come: answer after it
+        _fb_later(cid, psid, who, line, wait)
         return
     said = store.lead_event_count(cid, "fb_bot", week)
     if said == 0:
@@ -639,18 +708,143 @@ def _fb_handle(ev: dict) -> None:
                                                       catalog=bool(pages)), "greeting", pages)
     elif new_phone:
         _fb_say(cid, psid, who, messenger.phone_reply(phone, LEAD_OWNER_NAME, now), "phone")
-    elif said == 1 and not lead.get("phone"):
-        _fb_say(cid, psid, who, messenger.NUDGE, "nudge")
 
 
 def _fb_say(cid: int, psid: str, who: str, text: str, kind: str, images=()) -> None:
-    ok = messenger.send_text(FB_PAGE_TOKEN, psid, text)
+    ok = all([messenger.send_text(FB_PAGE_TOKEN, psid, b) for b in messenger_ai.bubbles(text)])
     for path in images:
         ok = messenger.send_image(FB_PAGE_TOKEN, psid, path) and ok
-    store.add_lead_event(cid, "fb_bot", "bot", summary=kind, payload={"ok": ok})
+    # The text stays on the event: it's the bot's side of the chat the AI reads next time.
+    store.add_lead_event(cid, "fb_bot", "bot", summary=kind, payload={"ok": ok, "text": text})
     if not ok:
-        _bot_send(f"⚠️ Bot Facebook chưa gửi được tin cho {who}. Trả lời khách trong "
-                  "Meta Business Suite nha! (Hughie: kiểm tra FB_PAGE_TOKEN)", group="web")
+        note = (f"⚠️ Bot Facebook chưa gửi được tin cho {who}. Trả lời khách trong "
+                "Meta Business Suite nha! (Hughie: kiểm tra FB_PAGE_TOKEN)")
+        if FB_BOT_REPLY and OPENROUTER_API_KEY:
+            _telegram(note)  # the AI is on: Messenger news goes to Hughie, never the group
+        else:
+            _bot_send(note, group="web")
+
+
+# AI replies (messenger_ai.py). Each customer bubble restarts their 3-second timer;
+# when it runs out, one answer covers everything they sent (Meta's suggested
+# questions land 2 or 3 at once). Timers live in memory: a restart in those 3
+# seconds loses the answer, and the 2-hour follow-up picks the chat up.
+_fb_timers: dict = {}
+
+
+def _fb_later(cid: int, psid: str, who: str, line: str, wait: float) -> None:
+    """Called under _fb_lock, which also guards _fb_timers."""
+    old = _fb_timers.pop(psid, None)
+    if old:
+        old.cancel()
+    t = _fb_timers[psid] = threading.Timer(wait, _fb_ai_reply, (cid, psid, who, line))
+    t.daemon = True
+    t.start()
+
+
+def _fb_newest(events: list) -> tuple:
+    """(id of the customer's last bubble, did a person reply) — what a pending answer must not miss."""
+    return (max((e["id"] for e in events if e["event_type"] == "fb_in"), default=0),
+            any(e["event_type"] == "fb_human" for e in events))
+
+
+def _fb_ai_reply(cid: int, psid: str, who: str, line: str) -> None:
+    """The timer ran out. The model is called outside the lock; its answer is dropped
+    if the customer wrote again meanwhile (that bubble has its own timer) or a person
+    stepped in. A failed call or a text that breaks a rule is never sent: the first
+    reply falls back to the fixed one, and Hughie is told on Telegram to answer by hand."""
+    try:
+        now = datetime.now(timezone.utc)
+        week = now - timedelta(days=7)
+        with _fb_lock:
+            if _fb_timers.get(psid) is threading.current_thread():
+                del _fb_timers[psid]
+            events = store.fb_events(cid, week)
+        newest = _fb_newest(events)
+        if newest[1]:
+            return
+        # The bot's first answer (Meta's own messages before it don't count): the catalog goes with it.
+        first = not any(e["event_type"] in ("fb_bot", "fb_follow") and e["summary"] != "meta" for e in events)
+        pages = messenger.catalog_pages(CATALOG_DIR, line) if first else []
+        text, bad, flag = messenger_ai.reply(OPENROUTER_API_KEY, events, now, messenger.LINE_LABEL.get(line, ""),
+                                             catalog=bool(pages), handoff=messenger.handoff(LEAD_OWNER_NAME, now, "gọi"))
+        with _fb_lock:
+            if _fb_newest(store.fb_events(cid, week)) != newest or text == messenger_ai.SKIP:
+                return
+            last = next(e for e in events if e["id"] == newest[0])
+            link = messenger.inbox_link(last["payload"].get("page", ""), psid)
+            if flag:  # Hughie answers this one himself (a discount, a photo, outside Cần Thơ…)
+                _telegram(f"🙋 {who} cần anh trả lời: \"{last['summary']}\"\n\n{link}")
+            if text and not bad:
+                _fb_say(cid, psid, who, text, "flag" if flag else "ai", pages)
+                return
+            if bad:
+                store.add_lead_event(cid, "fb_ai_blocked", "bot", summary=", ".join(bad), payload={"text": text})
+            if first:
+                phone = (store.get_customer(cid) or {}).get("phone") or ""
+                _fb_say(cid, psid, who, messenger.first_reply(line, LEAD_OWNER_NAME, now, phone, catalog=bool(pages)),
+                        "greeting", pages)
+            _telegram(f"⚠️ Bot AI chưa trả lời được {who}: \"{last['summary']}\"\n"
+                      f"Anh trả lời khách trong Business Suite nha:\n\n{link}")
+    except Exception as e:
+        print("fb ai reply failed:", type(e).__name__, e)
+
+
+_fb_follow_busy = threading.Lock()
+
+
+def _fb_follow_tick(now: datetime | None = None) -> None:
+    """Rides /bot/sla every minute: customers who went quiet get their next follow-up
+    (messenger_ai.due_follow_up). Inside Messenger's 24-hour window the bot sends it;
+    past it, Hughie gets the draft on Telegram to send by hand from Business Suite."""
+    if not (FB_BOT_REPLY and OPENROUTER_API_KEY and FB_PAGE_TOKEN) or not _fb_follow_busy.acquire(blocking=False):
+        return
+    try:
+        now = now or datetime.now(timezone.utc)
+        for lead in store.fb_quiet_leads(now - timedelta(days=3)):
+            try:
+                _fb_follow_one(lead["id"], lead["fb_psid"], lead["name"], now)
+            except Exception as e:
+                print("fb follow-up failed:", type(e).__name__, e)
+    finally:
+        _fb_follow_busy.release()
+
+
+def _fb_follow_one(cid: int, psid: str, who: str, now: datetime) -> None:
+    with _fb_lock:
+        events = store.fb_events(cid, now - timedelta(days=7))
+    newest = _fb_newest(events)
+    if not newest[0] or newest[1]:
+        return
+    last = next(e for e in events if e["id"] == newest[0])
+    last_in = datetime.fromisoformat(last["created_at"])
+    sent = [e["payload"] for e in events if e["event_type"] == "fb_follow" and e["id"] > newest[0]]
+    if any(p.get("via") == "skip" for p in sent):
+        return
+    if any(e["event_type"] == "fb_bot" and e["summary"] == "flag" and e["id"] > newest[0] for e in events):
+        return  # the shop owes them Hughie's answer (a FLAG): no nudging meanwhile
+    stage = messenger_ai.due_follow_up(last_in, max((p.get("stage", 0) for p in sent), default=0), now)
+    if not stage:
+        return
+    topic = messenger.LINE_LABEL.get(last["payload"].get("line", ""), "")
+    text, bad = messenger_ai.follow_up(OPENROUTER_API_KEY, events, stage, now, topic)
+    with _fb_lock:
+        if _fb_newest(store.fb_events(cid, now - timedelta(days=7))) != newest:
+            return
+        note = {"stage": stage, "text": text}
+        if text == messenger_ai.SKIP or not text or bad:
+            # SKIP (the model saw a "no", a booking, a seller) ends the follow-ups; a
+            # failed or blocked one is just passed, so a broken call can't retry every minute.
+            via = "skip" if text == messenger_ai.SKIP else "fail"
+            store.add_lead_event(cid, "fb_follow", "bot", summary=f"hỏi thăm {stage}: {via}", payload={**note, "via": via, "why": bad})
+        elif now - last_in < messenger_ai.WINDOW:
+            ok = all([messenger.send_text(FB_PAGE_TOKEN, psid, b) for b in messenger_ai.bubbles(text)])
+            store.add_lead_event(cid, "fb_follow", "bot", summary=f"hỏi thăm {stage}", payload={**note, "via": "messenger", "ok": ok})
+        else:
+            link = messenger.inbox_link(last["payload"].get("page", ""), psid)
+            _telegram(f"⏰ {who} im {messenger_ai.LABELS[stage - 1]} rồi. Quá 24 giờ Meta không cho bot nhắn, "
+                      f"nhắn tay trong Business Suite nha:\n\n{text}\n\n{link}")
+            store.add_lead_event(cid, "fb_follow", "bot", summary=f"hỏi thăm {stage}: Telegram", payload={**note, "via": "telegram"})
 
 
 # ---- Lead SLA & Copilot Routes -----------------------------------------------
@@ -983,7 +1177,7 @@ def customer_detail(request: Request, customer_id: int):
     body = views.customer_detail_page(
         c,
         quotes=quotes,
-        orders=store.orders_for_customer(customer_id),
+        orders=store.with_dl_share(store.orders_for_customer(customer_id)),
         reminders=store.reminders_for_customer(customer_id),
         balance=store.dealer_balance(customer_id) if c["type"] == "DL" else 0,
         today=store.today_vn(),
@@ -1684,15 +1878,15 @@ def quote_build(request: Request, quote_id: int):
 # Orders are only ever created by chốt-ing a báo giá (store.create_order_from_quote,
 # triggered from /bao-gia/{id}/trang-thai) — there is no manual "+ Đơn hàng" path.
 @app.get("/don-hang", response_class=HTMLResponse)
-def orders(request: Request, loai: str = "", ngay: str = ""):
+def orders(request: Request, loai: str = "", ngay: str = "", q: str = ""):
     if r := _guard(request):
         return r
     if loai not in ("cua_cuon", "cua_keo", "nhom_kinh", "khac"):
         loai = ""
     day = ngay if _valid_day(ngay) else ""
-    body = views.orders_page(store.with_dl_share(store.orders_active()),
-                             store.with_dl_share(store.orders_completed()),
-                             store.today_vn(), loai=loai, ngay=day)
+    body = views.orders_page(_tim(store.with_dl_share(store.orders_active()), q),
+                             _tim(store.with_dl_share(store.orders_completed()), q),
+                             store.today_vn(), loai=loai, ngay=day, q=q)
     return views.page("Đơn hàng", body, active="/don-hang")
 
 
@@ -1853,19 +2047,24 @@ def order_add_payment(request: Request, order_id: int, amount_vnd: str = Form(..
 
 @app.post("/don-hang/{order_id}/thu-du")
 def order_settle_full(request: Request, order_id: int, next: str = Form(""),
-                      method: str = Form(""), note: str = Form(""), pay_date: str = Form("")):
-    """Mark a KH order Đã thanh toán — record a payment for the full remaining
+                      method: str = Form(""), note: str = Form(""), pay_date: str = Form(""),
+                      entry_date: str = Form("")):
+    """Mark an order Đã thanh toán — record a payment for the full remaining
     balance (computed server-side to avoid stale amounts). Powers the 'Đã thu
-    đủ' button of every Thu tiền form, carrying hình thức, ngày + ghi chú."""
+    đủ' button of every Thu tiền form, carrying hình thức, ngày + ghi chú. A đại
+    lý đơn's goes into its sổ nợ naming this đơn only (store.settle_dl_order);
+    that form names its ngày entry_date, for the sổ nợ route its Lưu posts to."""
     if r := _guard(request):
         return r
     o = store.get_order(order_id)
     if not o:
         raise HTTPException(status_code=404)
-    bal = o.get("balance_vnd", 0)
-    if bal > 0:
-        store.add_order_payment(order_id, "thanh_toan", bal,
-                                pay_date if _iso_date(pay_date) else "", method=method, note=note)
+    day = pay_date if _iso_date(pay_date) else (entry_date if _iso_date(entry_date) else "")
+    if o["customer_type"] == "DL":
+        store.settle_dl_order(order_id, method, note, day)
+    elif o.get("balance_vnd", 0) > 0:
+        store.add_order_payment(order_id, "thanh_toan", o["balance_vnd"], day,
+                                method=method, note=note)
     return RedirectResponse(_safe_next(next, "/cong-no"), status_code=303)
 
 
@@ -2104,26 +2303,26 @@ def order_so_xuong(request: Request, order_id: int):
 @app.get("/khach/{customer_id}/hoa-don", response_class=HTMLResponse)
 def customer_invoice(request: Request, customer_id: int):
     """One hóa đơn for the chosen đơn hàng of this khách / đại lý, oldest first.
-    ?chon=1&don=… is the "Chọn đơn để in" box. Without it: a khách lẻ's đơn
-    still owed (all of them when none is), every đơn of a đại lý — their
-    payments sit in sổ công nợ, not on a đơn."""
+    ?chon=1&don=… is the "Chọn đơn để in" box. Without it: the đơn still owed
+    (all of them when none is). A đại lý's đơn owe what sổ nợ still holds for
+    each (store.with_dl_share), so a paid one isn't mixed into the bill (Hughie,
+    05/12/2026)."""
     if r := _guard(request):
         return r
     c = store.get_customer(customer_id)
-    orders = list(reversed(store.orders_for_customer(customer_id))) if c else []
+    orders = store.with_dl_share(list(reversed(store.orders_for_customer(customer_id)))) if c else []
     if not orders:
         raise HTTPException(status_code=404)
     ids = {o["id"] for o in orders}
     if request.query_params.get("chon"):
         picked = {int(x) for x in request.query_params.getlist("don") if x.isdigit()} & ids
     else:
-        picked = {o["id"] for o in orders if c["type"] == "DL" or o["balance_vnd"] > 0} or ids
+        picked = {o["id"] for o in orders if o["balance_vnd"] > 0} or ids
     blocks = [(o, store.order_items_for(o["id"])) for o in orders if o["id"] in picked]
     for o, _ in blocks:
         o["payments"] = store.doc_payments(o)
     body = views.customer_invoice_page(
         c, blocks, COMPANY, store.today_vn(),
-        dl_balance=store.dealer_balance(customer_id) if c["type"] == "DL" else None,
         choices=[(o, o["id"] in picked) for o in orders],
         qr=request.query_params.get("qr") == "1")
     return _doc_response(request, f"Phiếu tính tiền — {c['name']}", body, c["name"],
@@ -2417,8 +2616,24 @@ def order_review_send_zalo_bot(request: Request, order_id: int, text: str = Form
 
 
 # ---- công nợ ------------------------------------------------------------------------
+def _tim(rows: list, q: str) -> list:
+    """Tìm on Công nợ / Sổ đơn hàng with JS off (and ?q= links): the rows whose tên
+    or SĐT holds q — a đơn's also its #số — the same match the live filter makes."""
+    q = q.strip()
+    if not q:
+        return rows
+    f, d = store.strip_diacritics(q), store.normalize_phone(q)
+
+    def ten(r: dict) -> str:  # a đơn row (customer_name) is found by its #số too
+        don = f" #{r['id']}" if "customer_name" in r else ""
+        return store.strip_diacritics(r.get("name") or r.get("customer_name")) + don
+    if q.startswith("#"):  # "#46" is đơn 46 itself, not every SĐT holding 46
+        return [r for r in rows if ten(r).endswith(" " + f)]
+    return [r for r in rows if f in ten(r) or (d and d in (r.get("phone") or ""))]
+
+
 @app.get("/cong-no", response_class=HTMLResponse)
-def debts(request: Request, loc: str = "tat-ca", ngay: str = ""):
+def debts(request: Request, loc: str = "tat-ca", ngay: str = "", q: str = ""):
     if r := _guard(request):
         return r
     if loc not in ("tat-ca", "kh", "dl", "da-thu"):
@@ -2426,9 +2641,11 @@ def debts(request: Request, loc: str = "tat-ca", ngay: str = ""):
     today = store.today_vn()
     if loc == "da-thu":
         day = ngay if _valid_day(ngay) else ""
-        body = views.debts_page([], [], loc, today, settlements=store.settlements(day), day=day)
+        body = views.debts_page([], [], loc, today, settlements=_tim(store.settlements(day), q),
+                                day=day, q=q)
     else:
-        body = views.debts_page(store.dealer_balances(), store.customer_debts(), loc, today)
+        body = views.debts_page(_tim(store.dealer_balances(), q), _tim(store.customer_debts(), q),
+                                loc, today, q=q)
     return views.page("Công nợ", body, active="/cong-no")
 
 
@@ -2440,7 +2657,8 @@ def ledger(request: Request, customer_id: int):
     if not c or c["type"] != "DL":
         raise HTTPException(status_code=404)
     body = views.ledger_page(c, store.ledger_for_dealer(customer_id),
-                             store.dealer_balance(customer_id), store.today_vn())
+                             store.dealer_balance(customer_id), store.today_vn(),
+                             orders=store.with_dl_share(store.orders_for_customer(customer_id)))
     return views.page(f"Sổ nợ — {c['name']}", body, active="/cong-no", back="/cong-no")
 
 
@@ -2649,31 +2867,40 @@ def customer_send_zalo(request: Request, customer_id: int, text: str = Form(...)
 # The bot lives in its own container and talks to the CRM over a tiny internal
 # HTTP API, authenticated with a shared secret (X-Bot-Token). A dead/unconfigured
 # bot must never break a CRM request, so every outbound call is best-effort.
-# "xong 3" = cả đơn (unchanged), "xong 3.2" = hạng mục 2 of job 3. The separator
-# is loose on purpose — thợ type on phone keyboards, and "3 2" / "3-2" mean the
-# same thing to them as "3.2".
+# "xong 138" = cả đơn #138, "xong 138.2" = its hạng mục 2: the đơn's own id and the
+# hạng mục's place in it, so a number never moves (Hughie, 05/12: a "viec" sent
+# between reading and replying renumbered the board, and "xong 3" closed another
+# đơn). The separator is loose on purpose — thợ type on phone keyboards, and
+# "138 2" / "138-2" mean the same thing to them as "138.2".
 _XONG_RE = re.compile(r"(?i)^\s*xong\s+(\d+)(?:\s*[.,\-/ ]\s*(\d+))?\s*$")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
-def _bot_send(text: str, group: str = "main") -> None:
+def _bot_send(text: str, group: str = "main") -> bool:
     """Post to a Zalo group. Two groups (Hughie, 12/11/2026):
     "main" = Hưng Thành Phát, production only (đơn hàng sản xuất, chờ sản xuất, xong);
     "web"  = Khách hàng qua web, everything customer-facing (website leads, catalog
     status, customer replies to the bot, chăm sóc khách). The bot falls back to the
-    main group if WEB_GROUP_THREAD_ID isn't set, so nothing is ever dropped."""
+    main group if WEB_GROUP_THREAD_ID isn't set, so nothing is ever dropped.
+    When the bot is down or logged out (it answers 503) the message goes to Hughie's
+    Telegram instead of nowhere (audit 05/12). False = it didn't reach the group."""
     if not (BOT_URL and BOT_TOKEN and text):
-        return
+        return True  # no bot configured (local dev, tests): nothing to fall back from
     try:
-        requests.post(f"{BOT_URL}/send", json={"text": text, "group": group},
-                      headers={"X-Bot-Token": BOT_TOKEN}, timeout=3)
+        ok = requests.post(f"{BOT_URL}/send", json={"text": text, "group": group},
+                           headers={"X-Bot-Token": BOT_TOKEN}, timeout=3).ok
     except Exception:
-        pass
+        ok = False
+    if not ok:  # the group text never carries VND, so it may go to Telegram as is
+        nhom = "Khách hàng qua web" if group == "web" else "Hưng Thành Phát"
+        _telegram(f"⚠️ Zalo bot không gửi được vào nhóm {nhom}. Tin nhắn:\n\n{text}")
+    return ok
 
 
 def _bot_send_many(texts: list) -> None:
     for t in texts:
-        _bot_send(t)
+        if not _bot_send(t):
+            break  # one Telegram for a dead bot, not one per message
 
 
 def _bot_send_dm(phone: str, text: str) -> tuple[bool, str]:
@@ -2843,20 +3070,23 @@ def _digest_when(o: dict, today: str) -> str:
     return "  ".join(bits)
 
 
-def _digest_items(o: dict, item_no: int) -> list:
+def _digest_items(o: dict) -> list:
     """Hạng mục lines — what's left to make, one addressable number each
-    ("3.2"), so a đơn with eight cửa can be reported one cửa at a time instead
-    of all-or-nothing. Already-made hạng mục drop off the list (the counter on
-    the job header carries the progress). Doors carry kích thước + màu sắc on
+    ("138.2": đơn 138, its hạng mục 2), so a đơn with eight cửa can be reported one
+    cửa at a time instead of all-or-nothing. Already-made hạng mục drop off the
+    list but keep their number, so the rest never shift (the counter on the job
+    header carries the progress). Doors carry kích thước + màu sắc on
     their own lines; phụ kiện/generic lines still get a line each, so a
     phụ-kiện-only đơn hàng never renders as a job with nothing in it. Orders
     with no snapshot rows at all fall back to the order's own description.
     Never prints a price — the group stays VND-free."""
     lines = []
-    for sub_no, i in enumerate(store.items_to_make(o["id"]), 1):
+    for sub_no, i in enumerate(store.order_items_for(o["id"]), 1):
+        if i.get("made_at"):
+            continue
         sl = i.get("so_luong") or 1
         qty = f" ×{sl}" if sl > 1 else ""
-        no = f"{item_no}.{sub_no}"
+        no = f"{o['id']}.{sub_no}"
         if i.get("ngang_mm") and i.get("cao_mm"):
             lines.append(f"{no} 🚪 {views._door_desc(i)}{qty}")
             lines.append(f"       ↔ {i['ngang_mm']} × {i['cao_mm']}mm")
@@ -2869,15 +3099,15 @@ def _digest_items(o: dict, item_no: int) -> list:
     return lines or [f"🚪 {_job_desc(o)}"]
 
 
-def _digest_block(o: dict, item_no: int, today: str) -> str:
-    """One job, everything the xưởng needs to cut metal — kích thước, màu sắc,
-    ghi chú — so nobody has to open the CRM to start work."""
+def _digest_block(o: dict, today: str) -> str:
+    """One job under its đơn id, everything the xưởng needs to cut metal —
+    kích thước, màu sắc, ghi chú — so nobody has to open the CRM to start work."""
     done, total = store.item_make_counts(o["id"])
-    head = f"【{item_no}】 {o['customer_name']}"
+    head = f"【{o['id']}】 {o['customer_name']}"
     if done and total:
         head += f" · đã xong {done}/{total}"
     lines = [head, _digest_when(o, today)]
-    lines.extend(_digest_items(o, item_no))
+    lines.extend(_digest_items(o))
     lines.extend(_place_lines(o))
     return "\n".join(lines)
 
@@ -2933,21 +3163,21 @@ def _morning_texts(today: str) -> list:
 
 
 def _digest_messages(today: str) -> list:
-    """Numbered chờ-sản-xuất list for the Zalo group — one message per job, so
-    each one can be pinned, forwarded and replied to on its own instead of
-    scrolling a single wall of text. Every call re-saves the numbering
-    (store.save_digest) so "xong <N>" and "xong <N>.<M>" always resolve against
-    the freshest messages sent to the group."""
+    """Chờ-sản-xuất list for the Zalo group — one message per job, so each one
+    can be pinned, forwarded and replied to on its own instead of scrolling a
+    single wall of text. Each job carries its đơn id, so "xong <id>" and
+    "xong <id>.<M>" mean the same thing in every message ever sent."""
     rows = store.orders_for_digest(today)
-    store.save_digest(today, [o["id"] for o in rows])
     if not rows:
         return []
-    blocks = [_digest_block(o, idx, today) for idx, o in enumerate(rows, 1)]
+    blocks = [_digest_block(o, today) for o in rows]
     blocks[0] = (f"🔨 CHỜ SẢN XUẤT · {views.fmt_date(today)}\n"
                  f"{len(rows)} đơn cần làm\n{_DIGEST_RULE}\n" + blocks[0])
+    first = rows[0]["id"]  # the footer's examples are real numbers from this list
+    sub = next((n for n, i in enumerate(store.order_items_for(first), 1) if not i.get("made_at")), 1)
     blocks[-1] += (f"\n{_DIGEST_RULE}\n"
-                   "👉 Xong cả đơn nhắn: xong 1\n"
-                   "👉 Xong 1 hạng mục nhắn: xong 1.2")
+                   f"👉 Xong cả đơn nhắn: xong {first}\n"
+                   f"👉 Xong 1 hạng mục nhắn: xong {first}.{sub}")
     return blocks
 
 
@@ -3042,12 +3272,11 @@ async def bot_inbound(request: Request):
 
     m = _XONG_RE.match(text)
     if m:
-        item_no = int(m.group(1))
+        order_id = int(m.group(1))
         sub_no = int(m.group(2)) if m.group(2) else None
-        order_id = store.get_digest_order(today, item_no)
-        o = store.get_order(order_id) if order_id else None
+        o = store.get_order(order_id)
         if not o:
-            return {"reply": f"Không thấy số {item_no} trong bảng hôm nay. Gõ: viec để xem bảng mới."}
+            return {"reply": f"Không thấy đơn {order_id}. Gõ: viec để xem bảng chờ sản xuất."}
         # "xong <N>" closes the sản xuất step only — đã lắp đặt/đã giao stays a
         # web-CRM action, so a stale digest number can never skip a stage.
         if o["stage"] != "cho_san_xuat":
@@ -3060,10 +3289,10 @@ async def bot_inbound(request: Request):
             store.set_all_items_made(order_id)
             store.set_order_stage(order_id, "dang_san_xuat")
             return {"reply": f"✅ {o['customer_name']} — {_job_desc(o)}: SẢN XUẤT XONG{who}"}
-        item = store.get_digest_item(today, item_no, sub_no)
+        items = store.order_items_for(order_id)
+        item = items[sub_no - 1] if 0 < sub_no <= len(items) else None
         if not item:
-            return {"reply": f"Không thấy hạng mục {item_no}.{sub_no} trong bảng hôm nay. "
-                             "Gõ: viec để xem bảng mới."}
+            return {"reply": f"Không thấy hạng mục {order_id}.{sub_no}. Gõ: viec để xem bảng mới."}
         if item.get("made_at"):
             return {"reply": f"{o['customer_name']} — {views._door_desc(item)}: đã xong rồi."}
         store.set_item_made(item["id"])
@@ -3086,8 +3315,8 @@ async def bot_inbound(request: Request):
         return {"replies": replies}
 
     if text.lower().startswith("xong"):
-        return {"reply": "Gõ: xong <số> cho cả đơn, hoặc xong <số>.<hạng mục> cho 1 cửa "
-                         "(VD: xong 3.2). Số lấy trong bảng chờ sản xuất."}
+        return {"reply": "Gõ: xong <số đơn> cho cả đơn, hoặc xong <số đơn>.<hạng mục> cho 1 cửa "
+                         "(VD: xong 138.2). Số đơn là số trong 【 】 ở bảng chờ sản xuất."}
 
     return {}
 
@@ -3113,15 +3342,20 @@ def bot_digest_pull(request: Request):
 
 
 @app.get("/bot/sla")
-def bot_sla(request: Request):
+def bot_sla(request: Request, background_tasks: BackgroundTasks):
     """Pulled every minute by the bot sidecar: the lead callback check
     (store.evaluate_sla_tick). Owner alerts come back as web_texts for the
     Khách hàng qua web group (names and phones only, no VND). The 15-minute
     escalation goes from here straight to Hughie's Telegram, so it still fires
-    when the Zalo session is down."""
+    when the Zalo session is down. While the AI answers Messenger, its leads never alert
+    the group, and Hughie's reminder comes only once there's a number to call (07/12).
+    The Messenger follow-ups ride the same minute, after the response (they wait on the model)."""
     _check_bot_token(request)
+    background_tasks.add_task(_fb_follow_tick)
     texts = []
     for a in store.evaluate_sla_tick():
+        if a["facebook"] and FB_BOT_REPLY and OPENROUTER_API_KEY and (a["type"] == "owner_alert" or not a["phone"]):
+            continue
         who = a["name"] + (f" — 📞 {a['phone']}" if a["phone"] else "") + (" · Facebook" if a["facebook"] else "")
         if a["type"] == "owner_alert":
             todo = ("Trả lời khách trong Meta Business Suite (bot tự ghi nhận)" if a["facebook"] and not a["phone"]

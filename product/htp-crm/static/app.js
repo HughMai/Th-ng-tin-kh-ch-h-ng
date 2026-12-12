@@ -86,3 +86,27 @@ try {
   sessionStorage.removeItem("keepY");
   if (keep && keep.p === location.pathname && Date.now() - keep.t < 15000) scrollTo(0, keep.y);
 } catch (e) {}
+
+// <button data-copy="…"> (Chép cho thợ, copilot draft): copy the text. Zalo's in-app
+// browser and plain http have no navigator.clipboard, so copy the old way inside the
+// same tap first; if both ways fail, leave the text selected under the button so a
+// long-press copies it by hand.
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("button[data-copy]");
+  if (!b) return;
+  var old = b.nextElementSibling;
+  if (old && old.hasAttribute("data-copy-box")) old.remove(); // second tap after a failure
+  var text = b.dataset.copy, t = document.createElement("textarea");
+  t.setAttribute("data-copy-box", "");
+  t.readOnly = true; // no keyboard popping up on phones
+  t.value = text;
+  t.rows = text.split("\n").length;
+  b.after(t);
+  t.select();
+  t.setSelectionRange(0, text.length); // iOS ignores select() alone
+  var copied = function () { t.remove(); b.textContent = "Đã chép ✓"; };
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (err) {}
+  if (ok) return copied();
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(copied, function () {});
+});

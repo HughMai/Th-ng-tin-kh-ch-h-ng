@@ -57,6 +57,7 @@ Non-interactive SSH from this Windows box: see [`references/vps-access.md`](../.
 | `templates_vi.py` | Vietnamese message templates |
 | `zalo_client.py` | Posts to the Zalo group bot |
 | `zalo-bot/` | zca-js sidecar (container `htp-crm-bot`) — morning digest, `viec`/`xong N`, web-lead pings |
+| `hoadon.py` | Hóa đơn nháp bot (service `hoadon`, own Telegram bot, long-polling): Claude Haiku reads Hughie's message or báo giá PDF → draft VAT invoice on Viettel vInvoice → its PDF back. Calls only Viettel's two draft endpoints, never issues (`tests_smoke_hoadon.py`) |
 
 Pricing logic is documented in [`BAOGIA-PRICING-LOGIC.md`](BAOGIA-PRICING-LOGIC.md). Zalo bot locked decisions in [`ZALO-BOT-PLAN.md`](ZALO-BOT-PLAN.md).
 

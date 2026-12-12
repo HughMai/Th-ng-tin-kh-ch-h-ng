@@ -52,8 +52,7 @@ oid = store.create_order(cid, "cua_cuon", "Cửa cuốn khe thoáng", 15_000_000
 r = client.post("/bot/inbound", json={"uid": "1", "name": "Thợ Tùng", "text": "viec"}, headers=HDR)
 assert r.status_code == 200, r.text
 reply = bot_text(r)
-assert "Cô Lan" in reply and "【1】" in reply, f"digest missing order: {reply}"
-assert store.get_digest_order(TODAY, 1) == oid, "bot_digest not written for item 1"
+assert "Cô Lan" in reply and f"【{oid}】" in reply, f"digest missing order: {reply}"
 print("2. viec command OK")
 
 # ---- 2b. every job carries kích thước / màu sắc / ghi chú ----------------------
@@ -81,8 +80,7 @@ oid2 = store.create_order(cid, "cua_keo", "Cửa kéo 6zem", 8_000_000)  # no in
 r = client.post("/bot/inbound", json={"uid": "1", "name": "Thợ Tùng", "text": "viec"}, headers=HDR)
 assert r.status_code == 200, r.text
 assert "Cửa kéo 6zem" in bot_text(r), f"undated job missing from viec: {bot_text(r)}"
-n2 = next(n for n in range(1, 10) if store.get_digest_order(TODAY, n) == oid2)
-r = client.post("/bot/inbound", json={"uid": "1", "name": "Thợ Tùng", "text": f"xong {n2}"}, headers=HDR)
+r = client.post("/bot/inbound", json={"uid": "1", "name": "Thợ Tùng", "text": f"xong {oid2}"}, headers=HDR)
 assert r.status_code == 200, r.text
 reply = r.json()["reply"]
 assert "SẢN XUẤT XONG" in reply and "Thợ Tùng" in reply, f"unexpected reply: {reply}"
@@ -95,7 +93,7 @@ print(f"3. xong <N> finishes production OK (don #{oid2})")
 
 # ---- 4. wrong number -> help reply; chatter ignored; malformed xong -> help ----
 r = client.post("/bot/inbound", json={"uid": "1", "name": "", "text": "xong 99"}, headers=HDR)
-assert "Không thấy số 99" in r.json()["reply"], f"unexpected: {r.json()}"
+assert "Không thấy đơn 99" in r.json()["reply"], f"unexpected: {r.json()}"
 r = client.post("/bot/inbound", json={"uid": "1", "name": "", "text": "xin chào cả nhà"}, headers=HDR)
 assert r.json() == {}, f"chatter should be ignored, got {r.json()}"
 r = client.post("/bot/inbound", json={"uid": "1", "name": "", "text": "xong abc"}, headers=HDR)
@@ -104,7 +102,7 @@ print("4. wrong number / chatter / malformed xong OK")
 
 # ---- 5. "xong <N>" twice -> second reply says already done, stage unchanged ----
 # The job left chờ sản xuất, so a stale digest number can't walk it a stage further.
-r = client.post("/bot/inbound", json={"uid": "1", "name": "Thợ Tùng", "text": f"xong {n2}"}, headers=HDR)
+r = client.post("/bot/inbound", json={"uid": "1", "name": "Thợ Tùng", "text": f"xong {oid2}"}, headers=HDR)
 assert "đã xong rồi" in r.json()["reply"], f"unexpected: {r.json()}"
 assert store.get_order(oid2)["stage"] == "dang_san_xuat"
 print("5. double xong is a no-op OK")
@@ -142,5 +140,19 @@ assert r.status_code == 403, f"unset BOT_TOKEN should still 403: {r.status_code}
 r = client.get("/login")
 assert r.status_code == 200, f"app broken with BOT_TOKEN unset: {r.status_code}"
 print("9. bot fully optional (BOT_TOKEN unset) OK")
+
+# ---- 10. bot down -> the group message goes to Telegram, once (audit 05/12) ------
+# _bot_send swallowed every failure, so a "new đơn cho xưởng" ping vanished while
+# the bot was logged out. Now Hughie gets it; a batch stops after the first miss.
+sent = []
+app._telegram = sent.append
+app.BOT_URL, app.BOT_TOKEN = "http://127.0.0.1:9", "test-bot-token"  # nothing listens on port 9
+assert app._bot_send("🔨 Đơn mới cho xưởng") is False
+assert len(sent) == 1 and "🔨 Đơn mới cho xưởng" in sent[0] and "Hưng Thành Phát" in sent[0], sent
+app._bot_send_many(["một", "hai", "ba"])
+assert len(sent) == 2 and "một" in sent[1], "a dead bot is one Telegram, not one per message"
+app.BOT_URL = ""
+assert app._bot_send("x") is True and len(sent) == 2, "no bot configured: nothing to fall back from"
+print("10. bot down -> Telegram fallback, once per batch OK")
 
 print("ALL PHASE 5 SMOKE TESTS PASSED")

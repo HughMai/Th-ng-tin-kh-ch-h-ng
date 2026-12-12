@@ -255,18 +255,21 @@ def vat_amount(subtotal: int, apply_vat: bool = True) -> int:
 # tổng (after VAT) down or up, kept as quotes.lam_tron / orders.lam_tron =
 # '<xuong|len>:<bước>'. The rule is stored, not an amount, so the tổng stays
 # round when a cửa is added or edited afterwards.
-# Or a tổng typed by hand (Hughie, 03/12/2026), kept as its difference
-# 'tay:<đ>' so a cửa added later still adds its price. A difference of half
-# the tổng or more never applies: a zero dropped, or a đơn that shrank under it.
+# Or a tổng typed by hand (Hughie, 03/12/2026), kept with the total it was typed
+# for as 'tay:<tổng>@<gốc>' (05/12). It applies only while the total is still that
+# gốc: once a hạng mục or VAT changes it, the typed tổng drops and the page asks
+# for it again. Kept as the difference, it carried a discount sized for a 10tr
+# đơn onto the 1.2tr left after its cửa was deleted (audit 05/12).
 LAM_TRON_BUOC = {1_000: "nghìn", 10_000: "chục nghìn", 100_000: "trăm nghìn",
                  1_000_000: "triệu"}
 
 
 def lam_tron_hop_le(mode) -> str:
-    """``mode`` if it is a rule we offer or a 'tay:<đ>' difference, else '' (không làm tròn)."""
+    """``mode`` if it is a rule we offer or a 'tay:<tổng>@<gốc>', else '' (không làm tròn)."""
     huong, _, buoc = (mode or "").partition(":")
     if huong == "tay":
-        return mode if buoc.removeprefix("-").isdecimal() and int(buoc) else ""
+        tong, _, goc = buoc.partition("@")
+        return mode if tong.isdecimal() and goc.isdecimal() and int(goc) else ""
     return mode if huong in ("xuong", "len") and buoc.isdigit() and int(buoc) in LAM_TRON_BUOC else ""
 
 
@@ -280,8 +283,8 @@ def tong_tien(cong: int, apply_vat: bool, lam_tron: str = "") -> tuple[int, int,
         return vat, 0, total
     huong, buoc = mode.split(":")
     if huong == "tay":
-        lam = int(buoc)
-        return (vat, lam, total + lam) if abs(lam) * 2 < total else (vat, 0, total)
+        tong, goc = (int(x) for x in buoc.split("@"))
+        return (vat, tong - total, tong) if goc == total else (vat, 0, total)
     step = int(buoc)
     rounded = (-(-total // step) if huong == "len" else total // step) * step
     return vat, rounded - total, rounded

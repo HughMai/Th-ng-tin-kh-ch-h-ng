@@ -164,19 +164,55 @@ Caddyfile is bind-mounted so compose sees no config change), then
 
 ## Messenger bot (Facebook ads → CRM)
 
+**AI replies (built 06/12, live since 07/12):** with `OPENROUTER_API_KEY` and
+`FB_BOT_REPLY=1`, `messenger_ai.py` (Claude Haiku `anthropic/claude-haiku-5.5` via
+OpenRouter) writes every answer from `messenger_ai.md` (facts, rules, Hughie's own
+replies and his Business Suite message) and the chat so far, 3 seconds after the
+customer's last bubble. Customers who go quiet get follow-ups at 2 h, 6 h and 1 day
+(23 h) by Messenger, none 22:30–07:00; anything past Messenger's 24-hour window (the
+2-day one) goes to Hughie's Telegram as a draft to send by hand from Business Suite.
+A follow-up stops for a phone number, a person's reply, or the model's SKIP. Answers
+that are Hughie's to give (a discount, a photo in a switch chat, a place outside Cần Thơ,
+a complaint, anything the guide doesn't cover) start with `FLAG` (07/12): the customer
+gets only a holding line, Hughie a Telegram with their words and the Business Suite
+link, and no follow-up goes out until the customer writes again. A tap on an ad's
+question button gets Meta's own answer (`messenger.AD_ANSWERED`, a copy of
+`htp/ads/meta_launch_hunonic.py` ANSWERS: change both together); the AI keeps it as
+the Page's message, and its echo never counts as a person replying. None of Meta's own
+messages count as a person: the ads' greeting, the button answers, Business Suite's
+Instant reply. The Instant reply is kept as the Page's message, and a first message that
+didn't come from an ad waits 8 s for it, so the AI answers after it instead of over it.
+Hughie also gets a Telegram telling him to turn it off (Inbox → Automations). A sender
+someone at the shop wrote to in the past week, before their card existed, gets no bot
+(`messenger.shop_wrote`, one Graph call when the card is made). Dry run on whole
+chats with the real model, nothing sent: `live_check_messenger_ai.py [out.html]`. No AI
+text reaches a customer with a guardrails phrase, a money amount `messenger_ai.md`
+doesn't give, a discount, "miễn phí", "trọn đời" or money in words, a time or count the
+guide's own answers never use (the call promise aside), a warranty without "1 đổi 1", an
+install promised in a nearby province, or "em là" plus a name or "nhân viên"
+(`messenger_ai.problems`, 08/12). A time written into one of the guide's answers is
+allowed from then on. A failed or blocked first answer falls back to the fixed reply below
+and Hughie is told. While the AI answers, nothing from Messenger goes to the Zalo
+group, because a family reply in Business Suite would silence the bot (Hughie, 07/12). A phone
+number, a FLAG and a failed answer go to Hughie's Telegram with the chat link, and the
+callback clock starts when the number arrives. Edit `messenger_ai.md` to change what it says. Deploy copies
+`messenger_ai.py` and `messenger_ai.md` too (the app won't start without the .md).
+Test: `tests_smoke_messenger_ai.py`.
+
 `POST /fb/webhook` (`messenger.py`) answers people who message the Facebook Page,
-e.g. from a Click-to-Messenger ad. Fixed Vietnamese replies, no LLM: a greeting with
+e.g. from a Click-to-Messenger ad. Without the AI, fixed Vietnamese replies: a greeting with
 that line's catalog page (nhôm kính / cửa cuốn / cửa kéo, picked from the ad title or
 their words; the Hunonic lock and the Hunonic Wi-Fi switch get their own greetings), one more ask for a phone number,
 and a thank-you when it arrives. Once anyone replies from the Page inbox, the bot stops
 for that chat. Every sender becomes a `stage='lead'` card (`source=facebook`,
-`customers.fb_psid`), pinged to the Khách hàng qua web group without VND, and enters
-the callback loop below.
+`customers.fb_psid`). Without the AI, the card is pinged to the Khách hàng qua web group
+without VND and enters the callback loop below.
 
 **Callback loop** (also for website leads): the bot sidecar pulls `GET /bot/sla` every
 minute. From 07:30 to 21:00, a lead nobody has taken (`/leads` → Nhận lead) gets a group
 alert at 5, 10 and 15 minutes. If nobody has contacted it by 15 minutes, Hughie gets
-a Telegram. A reply in Messenger counts as contact.
+a Telegram. A reply in Messenger counts as contact. While the AI answers Messenger, its
+leads get no group alerts, and the 15-minute Telegram comes only once there's a number.
 
 Meta setup (once, in app "HTP Automation", which belongs to Phan Hồng's account; you
 need an admin role on it):
@@ -199,15 +235,18 @@ need an admin role on it):
    isn't needed when the app only messages for your own Page. If strangers' messages
    still don't arrive after publishing, request Advanced Access for `pages_messaging`.
 5. Leave Conversation Routing without a default app, and turn off Business Suite's
-   Instant reply / Away message. Their auto-replies come back as Page messages, which
-   the bot reads as a person taking over, so it would never answer.
+   Instant reply / Away message. The bot knows the Instant reply's text and answers after
+   it (07/12), but an Away message comes back as a Page message the bot may read as a
+   person taking over, and then it stops answering.
 
 Server: in `/opt/htp-crm/.env` set `FB_APP_SECRET`, `FB_PAGE_TOKEN`,
 `FB_VERIFY_TOKEN`, `LEAD_OWNER_NAME`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Then
 copy the catalog pages: `scp htp/catalog/trang/catalog-htp-*-trang-*.jpg
 hermes:/opt/htp-crm/data/catalog/`. No Caddy change: `crm.hungthanhphat.vn` already
-proxies every path. Off switch: blank `FB_PAGE_TOKEN` and restart (the webhook
-answers 503).
+proxies every path. Replies to customers need `FB_BOT_REPLY=1` (set again 07/12; blank,
+the bot says nothing and a chat makes no card until the customer types a phone number,
+then the card, the group ping and the callback loop run). Off switch for
+everything: blank `FB_PAGE_TOKEN` and restart (the webhook answers 503).
 
 **Backup** (SQLite, safest via .backup):
 
@@ -216,9 +255,36 @@ ssh root@187.77.133.39 'docker exec htp-crm-app python -c "import sqlite3; sqlit
 scp root@187.77.133.39:/opt/htp-crm/data/htp-backup.db backups/
 ```
 
+## Hóa đơn nháp bot (Telegram → Viettel vInvoice)
+
+`hoadon.py`, service `hoadon` (container `htp-crm-hoadon`). Hughie sends the bot's own
+Telegram chat the buyer's tên đơn vị, địa chỉ, MST and the money, or an HTP báo giá PDF (MST
+in the caption when the quote lacks it). Claude Haiku (same OpenRouter key as Messenger)
+reads it. The code checks the MST check digit, SL × đơn giá = thành tiền and the quote's
+totals, saves a draft on vInvoice and sends the draft's PDF back to forward to the customer.
+Hughie issues it himself in the portal (Quản lý hóa đơn → Hóa đơn chưa phát hành).
+
+Money (Hughie, 11/12): "chưa thuế / chưa VAT / trước thuế" adds VAT on top; otherwise the
+money is the total with VAT (2.700.000 → 2.454.545 + 245.455). VAT 10% unless the request
+says 8, 5 or 0. Unit "việc làm" when none is given, payment TM/CK, mẫu 1/001, ký hiệu C{yy}TTP.
+
+It never issues. The code calls only `createOrUpdateInvoiceDraft` and
+`createInvoiceDraftPreview` (Viettel spec 7.8 and 7.20), and a test fails if any other
+endpoint appears. Its vInvoice login (`1800711124_1800711124_bot`) is a "Thường" user whose
+group has no Phát hành right, allowed only from the VPS IP. A Thường user also needs the
+series: user row's cog (Phân quyền ký hiệu hóa đơn) → 1/001 → tick C22TTP (Viettel rolls the
+year, so drafts show C26TTP); without it the save fails with `INVOICE_SERIAL_ACCESS_DENIED`
+although the preview works. Missing details get a "Chưa lập được nháp" reply; answering
+that message finishes the draft. Only `TELEGRAM_CHAT_ID` gets answers.
+
+Env: `HOADON_TG_TOKEN`, `VINVOICE_USER`, `VINVOICE_PASS`, plus `TELEGRAM_CHAT_ID` and
+`OPENROUTER_API_KEY`. Deploy: copy `hoadon.py` and `docker-compose.yml`, then
+`docker compose up -d --build hoadon`. Test: `tests_smoke_hoadon.py`.
+
 ## Files
 
 - `app.py` — routes + shared-password auth (HMAC session cookie, per-IP login throttle)
+- `hoadon.py` — hóa đơn nháp Telegram bot (service `hoadon`): request → draft on Viettel vInvoice → PDF back; draft endpoints only
 - `store.py` — schema (customers/quotes/quote_items/orders/service_calls/reminders/debt_entries), follow-up rule constants, all queries
 - `pricing.py` — ported báo giá calculator: door-model config, KH/ĐL price tables, `get_price()`/`line_total()`
 - `views.py` — server-rendered Vietnamese HTML, phone-first shell + GHL-style desktop shell (sidebar/stat-cards) + the shared `_board_html()` board used by Hôm nay and Báo giá

@@ -9,10 +9,13 @@ editing the đơn's hạng mục after chốt left the chốt charge in sổ n�
 2. Hạng mục added / edited / deleted after chốt → sổ nợ follows the đơn value.
 3. Two đơn, one lump payment → it clears the oldest đơn first.
 4. The đơn's own hóa đơn prints the same đã thanh toán.
-5. A đơn chốt while the khách was still KH keeps its money on the đơn, and
-   neither a hạng mục edit nor a VAT flip writes it into sổ nợ.
+5. A đơn chốt while the khách was still KH, then made a đại lý: what it still
+   owes moves into sổ nợ, its KH money stays on the đơn (Hughie, 05/12/2026:
+   "when i change from khách lẻ to đại lý, it automatically delete the nợ").
 6. Money that names a đơn pays that đơn; any excess clears the oldest đơn
    (Hughie, 02/12/2026: Quí Tân Quế's cửa kéo hóa đơn said chưa thanh toán).
+7. A lump payment stays on the đơn it paid when an older đơn goes into the sổ
+   later (Hughie, 05/12/2026: #166's Trả hết sổ nợ showed up on #46).
 
 Runs against a throwaway temp SQLite DB — never touches data/htp.db.
 
@@ -57,11 +60,11 @@ def bien_nhan(oid: int) -> str:
 
 
 def dl_order(name: str, phone: str, tong: int) -> tuple:
-    """A đại lý đơn worth ``tong`` (không VAT), charged into sổ nợ like chốt does."""
+    """A đại lý đơn worth ``tong`` (không VAT); its hạng mục charges it into sổ nợ."""
     cid = store.create_customer(name, phone, "DL")
     oid = store.create_order(cid, "cua_keo", "Cửa kéo")
     store.add_order_item(oid, description="Cửa kéo", thanh_tien=tong)
-    store.add_debt_entry(cid, "charge", tong, note=f"Đơn hàng #{oid}", order_id=oid)
+    assert store.dealer_balance(cid) == tong
     return cid, oid
 
 
@@ -106,7 +109,6 @@ lump, old = dl_order("Đại Lý Hai Đơn", "0939000301", 5_000_000)
 store.create_order(lump, "cua_keo", "Cửa kéo")  # never charged → not in sổ nợ, not counted
 new = store.create_order(lump, "cua_keo", "Cửa kéo")
 store.add_order_item(new, description="Cửa kéo", thanh_tien=3_000_000)
-store.add_debt_entry(lump, "charge", 3_000_000, note=f"Đơn hàng #{new}", order_id=new)
 store.add_debt_entry(lump, "payment", 6_000_000, note="Thanh toán đủ")
 old_bn, new_bn = bien_nhan(old), bien_nhan(new)
 assert (row(old_bn, "Đặt trước"), row(old_bn, "CÒN LẠI")) == ("5.000.000", "0")
@@ -118,20 +120,26 @@ hd = client.get(f"/don-hang/{c_oid}/hoa-don").text
 assert (row(hd, "Đã thanh toán"), row(hd, "CÒN LẠI")) == ("9.263.500", "1.000.000")
 print("4. hóa đơn: Đã thanh toán 9.263.500đ, Còn lại 1.000.000đ OK")
 
-# 5. chốt while still KH, then made a đại lý: money stays on the đơn ------------------
+# 5. chốt while still KH, then made a đại lý: what it still owes moves into sổ nợ -----
 kh = store.create_customer("Khách Thành Đại Lý", "0939000501", "KH")
 kq = store.create_quote_header(kh, "", None, "", "", apply_vat=False)
 client.post(f"/bao-gia/{kq}/hang-muc/moi", data=NK)
 koid = store.create_order_from_quote(kq)
 store.add_order_payment(koid, amount_vnd=400_000)
-with store._connect() as db:
-    db.execute("UPDATE customers SET type = 'DL' WHERE id = ?", (kh,))
+assert store.ledger_for_dealer(kh) == [], "a khách lẻ's money stays on the đơn"
+lam_dl = {"name": "Khách Thành Đại Lý", "phone": "0939000501", "type": "DL"}
+assert client.post(f"/khach/{kh}/sua", data=lam_dl, follow_redirects=False).status_code == 303
+assert [(e["entry_type"], e["amount_vnd"], e["order_id"]) for e in store.ledger_for_dealer(kh)] == \
+    [("charge", 608_000, koid)], "the nợ moves into sổ nợ, it doesn't vanish"
+assert [d["balance"] for d in store.dealer_balances() if d["id"] == kh] == [608_000]
 assert (row(bien_nhan(koid), "Đặt trước"), row(bien_nhan(koid), "CÒN LẠI")) == ("400.000", "608.000")
 client.post(f"/don-hang/{koid}/hang-muc/moi", data={"description": "Ray", "thanh_tien": "100.000"})
 client.post(f"/don-hang/{koid}/vat", data={"apply_vat": "1"}, follow_redirects=False)
-assert store.get_order(koid)["value_vnd"] == 1_218_800 and store.ledger_for_dealer(kh) == [], \
-    "a đơn sổ nợ never charged must not get partial sổ nợ lines"
-print("5. đơn chốt as khách lẻ keeps its money on the đơn; sổ nợ untouched OK")
+assert store.get_order(koid)["value_vnd"] == 1_218_800
+assert store.dealer_balance(kh) == 1_218_800 - 400_000, "later changes follow in sổ nợ"
+client.post(f"/khach/{kh}/sua", data=lam_dl)
+assert len(store.ledger_for_dealer(kh)) == 3, "saving the đại lý again charges nothing twice"
+print("5. khách lẻ → đại lý: the đơn's còn nợ moves into sổ nợ, KH money stays on the đơn OK")
 
 # 6. money that names a đơn pays that đơn (Quí Tân Quế, cọc 10tr) --------------------
 
@@ -141,7 +149,6 @@ def nhom_then_keo(name: str, phone: str) -> tuple:
     cid, nhom = dl_order(name, phone, 56_481_600)
     keo = store.create_order(cid, "cua_keo", "Cửa kéo")
     store.add_order_item(keo, description="Cửa kéo", thanh_tien=2_535_000)
-    store.add_debt_entry(cid, "charge", 2_535_000, note=f"Đơn hàng #{keo}", order_id=keo)
     return cid, nhom, keo
 
 
@@ -160,5 +167,20 @@ store.add_debt_entry(qui2, "payment", 10_000_000, order_id=keo2)  # the whole c�
 assert store.doc_paid(store.get_order(keo2)) == 2_535_000
 assert store.doc_paid(store.get_order(nhom2)) == 7_465_000, "the excess clears the nhôm"
 print("6. money naming a đơn pays it, the rest of the cọc goes on the nhôm OK")
+
+# 7. #166 paid by Trả hết sổ nợ, then #46 (made in August) goes into the sổ ------------
+a46 = store.create_customer("Đại Lý Bốn Sáu", "0939000701", "KH")
+old46 = store.create_order(a46, "cua_keo", "Cửa kéo")
+store.add_order_item(old46, description="Cửa kéo", thanh_tien=12_251_200)
+with store._connect() as db:  # made a đại lý before 05/12/2026: nothing moved its nợ over
+    db.execute("UPDATE customers SET type = 'DL' WHERE id = ?", (a46,))
+new166 = store.create_order(a46, "cua_keo", "Cửa kéo")
+store.add_order_item(new166, description="Cửa kéo", thanh_tien=6_063_600)
+client.post(f"/cong-no/{a46}/thanh-toan-du", data={"method": "Tiền mặt"})  # names no đơn
+store.ghi_so_no(old46)
+assert store.dealer_balance(a46) == 12_251_200
+assert store.doc_paid(store.get_order(new166)) == 6_063_600, "#166 stays paid"
+assert store.doc_paid(store.get_order(old46)) == 0, "#46 owes all of it"
+print("7. a lump payment stays on the đơn that was in the sổ when it came OK")
 
 print("\nAll đại lý biên nhận / sổ nợ sync checks passed.")

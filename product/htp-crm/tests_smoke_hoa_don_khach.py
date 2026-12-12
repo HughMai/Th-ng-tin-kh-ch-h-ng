@@ -92,19 +92,24 @@ assert "Kính cường lực 8mm" in client.get(f"/bao-gia/{qid}").text, "báo g
 assert pricing.clean_phu_kien([{"ten": "khóa kv", "sl": 1, "gia": 0}])[0]["ten"] == "Khóa kv"
 print("3. màu sắc / nội dung start uppercase on báo giá, đơn hàng, hóa đơn OK")
 
-# ---- 4. đại lý: CÒN NỢ from sổ công nợ ------------------------------------------
+# ---- 4. đại lý: each đơn's money from sổ nợ, a paid đơn not mixed in (05/12/2026) --
 dl = store.create_customer("Đại lý Phát", "0905222444", "DL", "khac")
 d1 = store.create_order(dl, "cua_cuon", "Cửa cuốn")
 door(d1, "kem", tt=8_000_000)
 d2 = store.create_order(dl, "cua_cuon", "Cửa cuốn")
 door(d2, "kem", tt=4_000_000)
-store.add_debt_entry(dl, "charge", 12_000_000, order_id=d1)
-store.add_debt_entry(dl, "payment", 5_000_000)
+store.add_debt_entry(dl, "payment", 5_000_000)  # names no đơn: clears the oldest, d1
 html = client.get(f"/khach/{dl}/hoa-don").text
-assert "TỔNG CỘNG (2 đơn):</th><td class=\"num\">12.000.000" in html
-assert "CÒN NỢ (theo sổ công nợ):</th><td class=\"num\">7.000.000" in html
-assert "Đã thanh toán" not in html and "CÒN LẠI" not in html
-print("4. đại lý: CÒN NỢ from sổ công nợ OK")
+for needle in ("TỔNG CỘNG (2 đơn):</th><td class=\"num\">12.000.000",
+               "Đã thanh toán:</th><td class=\"num\">5.000.000",
+               "CÒN LẠI:</th><td class=\"num\">7.000.000", "Còn nợ 3.000.000đ", "Còn nợ 4.000.000đ"):
+    assert needle in html, f"đại lý hóa đơn missing {needle!r}"
+client.post(f"/don-hang/{d2}/thu-du", data={"method": "Tiền mặt"})
+html = client.get(f"/khach/{dl}/hoa-don").text
+assert f'value="{d1}" checked' in html and f'value="{d2}">' in html, "the paid đơn is offered, not ticked"
+assert "TỔNG CỘNG (1 đơn):</th><td class=\"num\">8.000.000" in html and f"Đơn hàng #{d2}" not in html
+assert "CÒN LẠI:</th><td class=\"num\">3.000.000" in html and "CÒN NỢ" not in html
+print("4. đại lý: Đã thanh toán / CÒN LẠI per đơn from sổ nợ, the paid đơn not ticked OK")
 
 # ---- 5. no đơn / unknown khách → 404 --------------------------------------------
 none = store.create_customer("Chưa mua", "0905222555", "KH", "khac")
@@ -135,10 +140,10 @@ html = client.get(f"/khach/{k3}/hoa-don?chon=1&don={cc}&don={o1}&don=abc").text
 assert "TỔNG CỘNG (1 đơn):" in html and f"Đơn hàng #{o1}" not in html, "another khách's đơn is ignored"
 html = client.get(f"/khach/{k3}/hoa-don?chon=1").text
 assert "Chưa chọn đơn nào" in html and "TỔNG CỘNG" not in html and "Chọn đơn để in" in html
-assert f'value="{d1}" checked' in client.get(f"/khach/{dl}/hoa-don").text, "đại lý: all ticked"
+assert f'value="{d1}" checked' in client.get(f"/khach/{dl}/hoa-don").text, "đại lý: the đơn owed is ticked"
 print("6. chọn đơn: paid đơn unticked by default, any mix prints, none → hint OK")
 
-# ---- 7. ?qr=1: the QR asks for CÒN LẠI / CÒN NỢ; links and the picker keep it ---------
+# ---- 7. ?qr=1: the QR asks for CÒN LẠI; links and the picker keep it -----------------
 html = client.get(f"/khach/{k3}/hoa-don?chon=1&don={a}&don={b}&don={cc}&qr=1").text
 picked = f"chon=1&amp;don={a}&amp;don={b}&amp;don={cc}"
 for needle in ('alt="Mã QR chuyển khoản"', "<b>Còn lại:</b> 8.000.000đ",
@@ -147,8 +152,8 @@ for needle in ('alt="Mã QR chuyển khoản"', "<b>Còn lại:</b> 8.000.000đ"
                '<input type="hidden" name="qr" value="1">'):
     assert needle in html, f"hóa đơn khách ?qr=1 missing {needle!r}"
 html = client.get(f"/khach/{dl}/hoa-don?qr=1").text
-assert "<b>Số tiền:</b> 7.000.000đ" in html, "đại lý: the QR asks for CÒN NỢ"
+assert "<b>Còn lại:</b> 3.000.000đ" in html, "đại lý: the QR asks for what the đơn printed still owe"
 assert 'alt="Mã QR chuyển khoản"' not in client.get(f"/khach/{k3}/hoa-don").text
-print("7. ?qr=1: QR for CÒN LẠI (khách) / CÒN NỢ (đại lý), PDF + picker keep it OK")
+print("7. ?qr=1: QR for CÒN LẠI (khách and đại lý), PDF + picker keep it OK")
 
 print("\nAll hóa đơn khách smoke tests passed.")

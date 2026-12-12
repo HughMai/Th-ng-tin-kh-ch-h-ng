@@ -42,9 +42,11 @@ assert pricing.tong_tien(23_456_780, False, "len:1000")[2] == 23_457_000
 assert pricing.tong_tien(10_000_000, True, "xuong:1000000") == (1_000_000, 0, 11_000_000)
 assert pricing.tong_tien(23_456_780, False, "xuong:7") == (0, 0, 23_456_780), "junk rule = none"
 assert pricing.tong_tien(23_456_780, False, "") == (0, 0, 23_456_780)
-assert pricing.tong_tien(10_000_000, True, "tay:-500000") == (1_000_000, -500_000, 10_500_000)
-assert pricing.tong_tien(1_000_000, False, "tay:-500000") == (0, 0, 1_000_000), "half or more never applies"
-assert pricing.lam_tron_hop_le("tay:0") == pricing.lam_tron_hop_le("tay:--5") == ""
+assert pricing.tong_tien(10_000_000, True, "tay:10500000@11000000") == (1_000_000, -500_000, 10_500_000)
+assert pricing.tong_tien(1_200_000, False, "tay:10500000@11000000") == (0, 0, 1_200_000), \
+    "typed for another total: never applies"
+assert pricing.lam_tron_hop_le("tay:-500000") == pricing.lam_tron_hop_le("tay:5@0") == ""
+assert pricing.lam_tron_hop_le("tay:--5") == pricing.lam_tron_hop_le("tay:5@x") == ""
 print("1. tong_tien rounds after VAT, junk rules ignored OK")
 
 client = TestClient(app.app)
@@ -159,26 +161,45 @@ got = [(i["thanh_tien"], i["is_manual_price"]) for i in store.quote_items_for(wq
 assert got == [(4_200_000, 2), (1_008_000, 0)], got
 print("8. wizard thành tiền tay OK")
 
-# 9. tự điền tổng: wins over the select, kept as its difference ------------------------------
+# 9. tự điền tổng: wins over the select, kept with the total it was typed for --------------
 tq = store.create_quote_header(cid, "", None, "", "", apply_vat=False)
 client.post(f"/bao-gia/{tq}/hang-muc/moi", data=NK)  # 1.008.000đ
 client.post(f"/bao-gia/{tq}/lam-tron", data={"lam_tron": "len:1000000", "lam_tron_tay": "980.000"})
-assert store.get_quote(tq)["lam_tron"] == "tay:-28000", "the typed tổng wins over the select"
+assert store.get_quote(tq)["lam_tron"] == "tay:980000@1008000", "the typed tổng wins over the select"
 page = client.get(f"/bao-gia/{tq}").text
-assert 'value="tay:-28000" selected>Tự điền 980.000đ' in page and 'name="lam_tron_tay"' in page
+assert 'value="tay:980000@1008000" selected>Tự điền 980.000đ' in page and 'name="lam_tron_tay"' in page
 r = client.post(f"/bao-gia/{tq}/lam-tron", data={"lam_tron_tay": "98.000"})
-assert r.status_code == 400 and store.get_quote(tq)["lam_tron"] == "tay:-28000", "a dropped zero is refused"
-client.post(f"/bao-gia/{tq}/lam-tron", data={"lam_tron": "tay:-28000", "lam_tron_tay": ""})
-assert store.get_quote(tq)["lam_tron"] == "tay:-28000", "saving the form again keeps it"
+assert r.status_code == 400 and store.get_quote(tq)["lam_tron"] == "tay:980000@1008000", \
+    "a dropped zero is refused"
+client.post(f"/bao-gia/{tq}/lam-tron", data={"lam_tron": "tay:980000@1008000", "lam_tron_tay": ""})
+assert store.get_quote(tq)["lam_tron"] == "tay:980000@1008000", "saving the form again keeps it"
 toid = store.create_order_from_quote(tq)
 assert store.get_order(toid)["value_vnd"] == 980_000, "chốt carries it"
 client.post(f"/don-hang/{toid}/hang-muc/cua-moi", data=NK)  # +1.008.000
-assert store.get_order(toid)["value_vnd"] == 1_988_000, "the difference stays when cửa change"
+assert store.get_order(toid)["value_vnd"] == 2_016_000, "typed for the old hạng mục: a cửa added drops it"
+page = client.get(f"/don-hang/{toid}").text
+assert '<details class="card" open><summary>Làm tròn tổng tiền' in page and "không còn áp dụng" in page, \
+    "the đơn says the typed tổng dropped"
+client.post(f"/don-hang/{toid}/lam-tron", data={"lam_tron_tay": "1.988.000"})
+assert store.get_order(toid)["value_vnd"] == 1_988_000, "typed again for the new hạng mục"
 for url in (f"/don-hang/{toid}/hoa-don", f"/don-hang/{toid}/bien-nhan",
             f"/khach/{cid}/hoa-don?chon=1&don={toid}"):
     t = client.get(url).text
     assert "Làm tròn" not in t and "1.988.000đ" in t and "2.016.000" not in t, url
+# audit 05/12: deleting a hạng mục no longer leaves the old discount on what is left
+gone = store.order_items_for(toid)[-1]
+client.post(f"/don-hang/{toid}/hang-muc/{gone['id']}/xoa")
+assert store.get_order(toid)["value_vnd"] == 1_008_000, "a hạng mục deleted drops the typed tổng too"
 client.post(f"/don-hang/{doid}/lam-tron", data={"lam_tron_tay": "950.000"})
 assert store.get_order(doid)["value_vnd"] == 950_000 == store.dealer_balance(dl), "sổ nợ follows"
-print("9. tự điền tổng: wins, dropped zero refused, kept, carried, off paper, sổ nợ OK")
+# 03/12 rows kept the difference: startup turns each into the tổng it shows today
+import sqlite3  # noqa: E402
+with sqlite3.connect(os.environ["DB_PATH"]) as raw:
+    raw.execute("UPDATE quotes SET lam_tron = 'tay:-28000' WHERE id = ?", (tq,))
+    raw.execute("UPDATE orders SET lam_tron = 'tay:-600000' WHERE id = ?", (toid,))  # half: never applied
+store._lam_tron_tay_goc()
+assert store.get_quote(tq)["lam_tron"] == "tay:980000@1008000", store.get_quote(tq)["lam_tron"]
+assert store.get_order(toid)["lam_tron"] is None, "a difference that wasn't applying is dropped"
+print("9. tự điền tổng: wins, dropped zero refused, kept, carried, dropped when hạng mục change, "
+      "off paper, sổ nợ, old rows converted OK")
 print("\nALL LÀM TRÒN / THÀNH TIỀN TAY SMOKE TESTS PASSED")

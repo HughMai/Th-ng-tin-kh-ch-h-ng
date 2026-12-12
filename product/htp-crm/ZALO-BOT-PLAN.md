@@ -46,8 +46,11 @@ untouched.
   (`htp-crm-bot`, `BOT_ROLE=group`); every message to a stranger stays on the
   burner (`htp-crm-bot-dm`, `BOT_ROLE=dm`), so a ban for that never reaches his
   account. The Zalo Web rule now applies to Hughie's own account too.
-- **Command grammar is exactly two commands:** `xong <N>` (N from the last sent
-  list) and `viec` (reply with a fresh numbered list). No free-text parsing.
+- **Command grammar is exactly two commands:** `xong <N>` (N = the đơn's id, shown
+  as 【N】; `xong <N>.<M>` = its hạng mục M, counted over all its hạng mục so ticked
+  ones keep their numbers. Hughie, 05/12/2026: list positions renumbered on every
+  send, so `xong 3` read off an older message closed another đơn) and `viec`
+  (reply with a fresh list). No free-text parsing.
   Malformed `xong ...` gets a help reply; all other chatter is silently
   ignored.
 - **No VND amounts in group messages, ever.** Digest/pings carry: customer
@@ -160,12 +163,11 @@ go-live (Phase 2 steps 3+) is gated on it.
   style + comment):
   `bot_digest(digest_date TEXT NOT NULL, item_no INTEGER NOT NULL, order_id
   INTEGER NOT NULL REFERENCES orders(id), PRIMARY KEY(digest_date, item_no))`.
-- `save_digest(date, order_ids: list[int])` — delete that date's rows, insert
-  1-based numbering. (Every send — morning, `viec`, manual button — re-saves;
-  `xong N` always resolves against the LAST sent list. Numbers can shift after
-  a re-send; acceptable at family scale, and the freshest message is the one
-  people reply to.)
-- `get_digest_order(date, item_no) -> Optional[int]`.
+- ~~`save_digest(date, order_ids: list[int])`~~ — retired 05/12/2026 with the
+  `bot_digest` tables: `xong N` reads the đơn id, so there is no list to save.
+  (It re-saved 1-based positions on every send, and numbers shifted after a
+  re-send; that turned out not to be acceptable.)
+- ~~`get_digest_order(date, item_no) -> Optional[int]`~~ (retired 05/12/2026).
 - `orders_for_digest(today) -> list` — unfinished orders (`stage !=
   'hoan_thanh'`) where `urgent=1` OR `install_date <= today+1` (overdue +
   today + tomorrow), ordered: overdue, today, tomorrow, urgent-undated.
@@ -189,7 +191,7 @@ go-live (Phase 2 steps 3+) is gated on it.
   (`secrets.compare_digest`; 403 otherwise; also 403 when BOT_TOKEN unset —
   same pattern as `zalo_webhook`). Body `{uid, name, text}`:
   - `re.match(r"(?i)^\s*xong\s+(\d+)\s*$", text)` → look up
-    `get_digest_order(today, n)`:
+    `get_order(n)` (the đơn id since 05/12/2026; was `get_digest_order(today, n)`):
     - hit → if already `hoan_thanh` reply "… đã xong rồi"; else
       `set_order_stage(id, 'hoan_thanh')`, and if the order has no
       `install_date` also `set_order_install(id, today)` (the check-in /

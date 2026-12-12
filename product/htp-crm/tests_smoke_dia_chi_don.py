@@ -105,7 +105,7 @@ tu = next(t for t in lap if "Anh Tư" in t)
 assert "📍 Chưa có địa chỉ lắp đặt" in tu and "Cửa kéo kho" in tu, tu
 assert len(lap) == 2, "a đơn lắp on another day is not in LẮP HÔM NAY"
 # production list (with its "xong N" footer) still comes last
-assert texts[-1].endswith("xong 1.2"), texts[-1]
+assert texts[-1].rsplit("\n", 1)[-1].startswith("👉 Xong 1 hạng mục nhắn: xong "), texts[-1]
 print("6. LẮP HÔM NAY on the morning bot message: đ/c + chỉ đường, made or not OK")
 
 print("\nAll địa chỉ đơn hàng smoke tests passed.")
