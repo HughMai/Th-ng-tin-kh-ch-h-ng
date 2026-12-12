@@ -87,6 +87,7 @@ h2{font-size:var(--fs-label);color:var(--ink-faint);margin:20px 2px 8px;
  font-size:15.5px;font-weight:600;cursor:pointer;flex:1;text-align:center;
  transition:background var(--speed) ease-out,opacity var(--speed) ease-out}
 .btn:active{opacity:.85}
+.btn.fit{flex:0 0 auto}  /* a short label beside a long one keeps its own width */
 .btn.copy{background:var(--brand);color:#fff}
 .btn.copy:hover{background:var(--brand-deep)}
 .btn.zalo{background:var(--zalo);color:#fff}
@@ -632,10 +633,12 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
 
 /* ---- GHL-style desktop shell: additive only, invisible below 900px ---- */
 .sidebar{display:none}
+.pc-only{display:none}  /* e.g. a card's SĐT: on a phone Gọi dials it, on a PC it has to be read */
 @media (min-width: 900px){
   .nav{display:none}
   .board{flex-direction:row;align-items:flex-start;overflow-x:auto;padding-top:2px;scrollbar-width:thin}
-  .board-col{flex:1 1 0;min-width:270px}
+  .board-col{flex:1 1 0;min-width:220px}  /* Hôm nay's 4 columns fit a 1280px PC, no sideways scroll */
+  .pc-only{display:block}
   body{margin-left:var(--sidebar-w);padding-bottom:24px}
   /* full-width shell: content fills the space beside the sidebar instead of
      floating as a narrow centered column */
