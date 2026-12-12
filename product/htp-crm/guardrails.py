@@ -37,6 +37,11 @@ def mask_vnd(text: str) -> str:
     return _VND_AMOUNT.sub("[số tiền]", text or "")
 
 
+def vnd_amounts(text: str) -> list[str]:
+    """Every money amount in a text, as written ("800k", "2,1 triệu", "16.580.000")."""
+    return _VND_AMOUNT.findall(text or "")
+
+
 def validate_draft_text(text: str) -> list[str]:
     """Returns a list of rule violations. An empty list means the text is fully compliant."""
     violations = []

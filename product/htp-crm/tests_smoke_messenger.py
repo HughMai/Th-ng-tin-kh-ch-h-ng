@@ -27,6 +27,8 @@ os.environ["COOKIE_INSECURE"] = "1"
 os.environ["FB_APP_SECRET"] = "test-app-secret"
 os.environ["FB_PAGE_TOKEN"] = "test-page-token"
 os.environ["FB_VERIFY_TOKEN"] = "test-verify"
+os.environ["FB_BOT_REPLY"] = "1"  # replies on for 1–10; 10b checks them off
+os.environ["OPENROUTER_API_KEY"] = ""  # the fixed replies; a key in .env must not switch on the AI
 os.environ["BOT_TOKEN"] = "test-bot-token"
 os.environ["LEAD_OWNER_NAME"] = "Lan"
 (_tmp / "catalog").mkdir()
@@ -106,8 +108,8 @@ assert lead and lead["stage"] == "lead" and lead["source"] == "facebook", lead
 assert lead["source_detail"].startswith("facebook_ads:") and lead["name"] == "Nguyễn Văn Ba", lead
 assert lead["lead_received_at"] and lead["phone"] == "", lead
 greet = texts_to("1001")
-assert len(greet) == 1 and "bảng giá cửa nhôm kính" in greet[0] and "3. Số điện thoại" in greet[0], greet
-assert "Lan bên em" in greet[0], "the promise names the lead owner"
+assert len(greet) == 1 and "bảng giá cửa nhôm kính" in greet[0] and "xin số điện thoại hoặc Zalo" in greet[0], greet
+assert "\n" not in greet[0] and "Trong 15 phút" not in greet[0], "one plain message, no promise before a number"
 assert ("image", "1001", "catalog-htp-nhom-kinh-trang-1.jpg") in sent, sent
 assert len(pings) == 1 and pings[0][0] == "web" and "KHÁCH MỚI TỪ FACEBOOK · cửa nhôm kính" in pings[0][1], pings
 assert "16tr" not in pings[0][1] and "[số tiền]" in pings[0][1], "no VND in the group"
@@ -117,16 +119,16 @@ n_sent, n_pings = len(sent), len(pings)
 post(say("1001", "Cửa đi 2 cánh 1m6 x 2m2 giá 16tr được không", mid="mid-1"))
 assert (len(sent), len(pings)) == (n_sent, n_pings)
 
-# 5. Second message, no phone → one nudge; third → silence. No new group pings.
+# 5. More messages without a phone (Meta's suggested questions land 2 or 3 at once) → silence:
+#    the first reply already asked. No new group pings.
 post(say("1001", "giá bao nhiêu vậy em"))
-assert texts_to("1001")[-1] == messenger.NUDGE
 post(say("1001", "ok"))
-assert len(texts_to("1001")) == 2 and len(pings) == n_pings, "bot says nothing a third time"
+assert len(texts_to("1001")) == 1 and len(pings) == n_pings, "one reply, no second ask"
 
 # 6. The phone number arrives → saved, thanked, group told to call.
 post(say("1001", "sđt em 0909 123 456 nha"))
 assert store.fb_lead("1001")["phone"] == "0909123456"
-assert "0909123456" in texts_to("1001")[-1] and "gọi" in texts_to("1001")[-1]
+assert "0909123456" in texts_to("1001")[-1] and "Lan bên em sẽ gọi" in texts_to("1001")[-1], "the promise names the lead owner"
 assert "để lại số 0909123456" in pings[-1][1] and "Gọi ngay" in pings[-1][1]
 
 # 7. A person answers from the Page inbox → contacted, and the bot never speaks again.
@@ -140,24 +142,49 @@ assert len(sent) == n, "bot must stay quiet once a person has replied"
 # 8. Hunonic lock ad: lock greeting, no catalog image. Echoes from any app but the
 #    Page inbox (this bot, Meta's automated ad flows) don't count as a person.
 post(say("2002", "Khóa vân tay giảm 20% còn không?", ad_title="Khóa thông minh Hunonic"))
-assert "khóa thông minh Hunonic" in texts_to("2002")[0] and "Khóa lắp cho cửa gì" in texts_to("2002")[0]
+assert "khóa thông minh Hunonic" in texts_to("2002")[0] and "xin số điện thoại" in texts_to("2002")[0]
 assert not any(k == "image" and p == "2002" for k, p, _ in sent)
 post(echo("2002", "111"))
 assert not store.fb_lead("2002")["called_at"], "a non-inbox echo is not a person"
 post(say("2002", "giá sao em"))
-assert texts_to("2002")[-1] == messenger.NUDGE
+assert len(texts_to("2002")) == 1, "it asked once already"
+post(say("2002", "số em 0977 000 111"))
+assert "0977000111" in texts_to("2002")[-1], "a non-inbox echo does not silence the bot"
+
+# 8b. A tap on a Hunonic ad's question button: Meta answers it, so the bot keeps quiet, but the card
+#     and the group ping still happen. The next question gets the switch reply (the card kept the ad title).
+post(say("5005", "Giá lắp bao nhiêu?", ad_title="Công tắc cửa cuốn Wi-Fi Hunonic"))
+assert store.fb_lead("5005") and not texts_to("5005"), texts_to("5005")
+assert "KHÁCH MỚI TỪ FACEBOOK · công tắc" in pings[-1][1], pings[-1]
+post(say("5005", "Bảo hành bao lâu em?"))
+assert len(texts_to("5005")) == 1 and "800k" in texts_to("5005")[0], texts_to("5005")
 
 # 9. Phone in the very first message (no ad): one reply that thanks instead of asking;
 #    a number already on another card is flagged for the family.
 store.create_customer("Chị Hai", "0912345678")
 post(say("3003", "Tư vấn giúp em cửa cuốn, số em 0912.345.678"))
 first = texts_to("3003")
-assert len(first) == 1 and "Dạ em đã nhận số 0912345678" in first[0] and "3. Số điện thoại" not in first[0], first
+assert len(first) == 1 and "Em đã nhận số 0912345678" in first[0] and "xin số điện thoại" not in first[0], first
+assert "Lan bên em sẽ gọi" in first[0], first
 assert "trùng SĐT khách #" in pings[-1][1] and "0912345678" in pings[-1][1], pings[-1]
 
 # 10. Photos are noted for the group (seen in Messenger, never re-hosted).
 post(say("4004", "", photos=["https://scontent.example/a.jpg"]))
 assert "📷 Khách gửi 1 ảnh" in pings[-1][1]
+
+# 10b. Replies off (no FB_BOT_REPLY=1): an ad tap or a question makes no card and no ping; the
+#      phone number makes the card and tells the group to call. Nothing is sent to the customer.
+app.FB_BOT_REPLY = False
+n_pings = len(pings)
+post(say("6006", "Giá lắp bao nhiêu?", ad_title="Công tắc cửa cuốn Wi-Fi Hunonic"))
+post(say("6006", "Cửa nhà mình lắp được không?"))
+assert store.fb_lead("6006") is None and len(pings) == n_pings, pings[n_pings:]
+post(say("6006", "số em 0933 222 111"))
+lead = store.fb_lead("6006")
+assert lead and lead["phone"] == "0933222111" and lead["stage"] == "lead" and lead["lead_received_at"], lead
+assert len(pings) == n_pings + 1 and "KHÁCH MỚI TỪ FACEBOOK" in pings[-1][1] and "0933222111" in pings[-1][1], pings[-1]
+assert not texts_to("6006"), texts_to("6006")
+app.FB_BOT_REPLY = True
 
 # 11. Nothing the bot said breaks a locked rule.
 for _, _, t in [s for s in sent if s[0] == "text"]:
@@ -178,7 +205,8 @@ assert messenger.detect_line("", "cửa kéo nhôm") == "cua-keo" and messenger.
 assert messenger.detect_line("Công tắc cửa cuốn Wi-Fi Hunonic", "giá sao em") == "cong-tac"
 assert messenger.detect_line("", "Cúp Wi-Fi thì mở cửa sao?") == "cong-tac"
 assert messenger.detect_line("Khóa thông minh Hunonic") == "khoa"
-assert "Ảnh motor" in messenger.first_reply("cong-tac", "Lan", vn(10))
+assert "800k" in messenger.first_reply("cong-tac", "Lan", vn(10))
+assert messenger.first_reply("cua-cuon", "Lan", vn(22), phone="0909123456").endswith("7h30 sáng mai Lan bên em sẽ gọi anh/chị ạ.")
 # "bảng giá … ở dưới" only when the catalog images are actually going out below it.
 assert "ở dưới" in messenger.first_reply("nhom-kinh", "Lan", vn(10), catalog=True)
 assert "ở dưới" not in messenger.first_reply("nhom-kinh", "Lan", vn(10))
