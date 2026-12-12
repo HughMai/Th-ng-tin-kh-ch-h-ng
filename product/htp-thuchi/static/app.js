@@ -1,13 +1,27 @@
-// Money field grouping. Ported from htp-crm/views.py's fmtMoney, including the
-// hard-won rule: do NOT re-insert grouping dots on every keystroke. Rewriting
-// .value mid-keystroke makes phone keyboards (GBoard) re-commit the digit just
-// typed, which multiplied "3000000" into "3333000000" on the CRM's price fields.
-// Strip to digits while typing; group into 3.000.000 once, on blur.
+// Money fields. Ported from htp-crm/views.py's fmtMoney, including the hard-won
+// rule: nothing is rewritten while typing. Rewriting .value mid-keystroke makes
+// phone keyboards (GBoard) re-commit the digit just typed, which multiplied
+// "3000000" into "3333000000" on the CRM's price fields. On blur the amount is
+// read the way people mean it ('500k', '1tr5', '1.500.000') and grouped
+// 3.000.000; anything unclear blocks Lưu with a message instead.
+// '' -> ''; unclear (a minus, '1.500.000,50', other letters, over 10 tỷ) -> null.
+// Same rules as app._parse_vnd, which refuses whatever gets past this.
+function vnd(s) {
+  var t = s.toLowerCase().replace(/\s+/g, "").replace(/(vn)?[đd]$/, ""), m, v;
+  if (!t) return "";
+  if ((m = /^(\d+)(?:[.,](\d+))?(k|tr)(\d*)$/.exec(t))) {
+    var n = m[3] === "k" ? 3 : 6, f = m[2] || m[4];
+    if ((m[2] && m[4]) || f.length > n) return null;
+    v = Number(m[1]) * Math.pow(10, n) + Number((f + "000000").slice(0, n));
+  } else if (/^\d+([.,]\d+)*$/.test(t) && !/[.,]\d{1,2}$/.test(t)) {
+    v = Number(t.replace(/\D/g, ""));
+  } else return null;
+  return v <= 1e10 ? v : null;
+}
+
 document.addEventListener("input", function (e) {
   var inp = e.target;
-  if (!inp.classList || !inp.classList.contains("money")) return;
-  var d = inp.value.replace(/\D/g, "");
-  if (d !== inp.value) inp.value = d;
+  if (inp.classList && inp.classList.contains("money")) inp.setCustomValidity("");
 });
 
 document.addEventListener(
@@ -15,8 +29,9 @@ document.addEventListener(
   function (e) {
     var inp = e.target;
     if (!inp.classList || !inp.classList.contains("money")) return;
-    var v = inp.value.replace(/\D/g, "");
-    inp.value = v ? v.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "";
+    var v = vnd(inp.value);
+    inp.setCustomValidity(v === null ? "Số tiền không rõ: gõ như 1.500.000, 500k hoặc 1tr5" : "");
+    if (v !== null) inp.value = v === "" ? "" : String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   },
   true
 );

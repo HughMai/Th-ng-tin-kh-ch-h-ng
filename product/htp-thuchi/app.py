@@ -166,10 +166,26 @@ def _rate_mark(key: str) -> None:
 
 
 # ---- helpers ------------------------------------------------------------------
+VND_MAX = 10_000_000_000  # 10 tỷ: no HTP amount comes near it; a stray "000" or a pasted id does
+
+
 def _parse_vnd(s: str) -> int | None:
-    """'12.000.000' / '12,000,000' / '12000000' -> 12000000; blank -> None."""
-    digits = "".join(c for c in (s or "") if c.isdigit())
-    return int(digits) if digits else None
+    """Số tiền as people type it -> đồng. '12.000.000', '12,000,000', '12000000',
+    '12.000.000đ', '500k', '1tr5' / '1,5tr' (1.500.000). Blank AND anything unclear
+    (a minus, decimals like '1.500.000,50', other letters, over VND_MAX) -> None,
+    which the routes refuse with loi=so-tien: reading only the digits saved '500k'
+    as 500đ and '1.500.000,50' as 150.000.050đ (audit 05/12). Same rules as vnd()
+    in static/app.js and the CRM's _parse_vnd."""
+    t = re.sub(r"(vn)?[đd]$", "", re.sub(r"\s+", "", str(s or "").lower()))
+    v = None
+    if m := re.fullmatch(r"(\d+)(?:[.,](\d+))?(k|tr)(\d*)", t):
+        whole, frac, unit, tail = m.groups()
+        n = 3 if unit == "k" else 6  # '1tr5' = 1,5 triệu: the digits after the unit are the decimals
+        if not (frac and tail) and len(frac or tail) <= n:
+            v = int(whole) * 10 ** n + int((frac or tail).ljust(n, "0"))
+    elif re.fullmatch(r"\d+(?:[.,]\d+)*", t) and not re.search(r"[.,]\d{1,2}$", t):
+        v = int(re.sub(r"\D", "", t))
+    return v if v is not None and v <= VND_MAX else None
 
 
 def _valid_month(s: str) -> bool:

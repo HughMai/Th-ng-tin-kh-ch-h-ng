@@ -110,6 +110,19 @@ assert r.status_code == 303 and "loi=so-tien" in r.headers["location"], \
     "empty amount should bounce back with a message"
 assert len(store.entries_between(DAY, DAY)) == 1, "a blank amount created a row"
 
+# số tiền as people type it (audit 05/12): reading only the digits saved '500k' as
+# 500đ and '1.500.000,50' as 150.000.050đ; now the shorthand is read and anything
+# unclear bounces back instead of being saved as a different number
+for typed, want in (("500k", 500_000), ("1tr5", 1_500_000), ("1,5tr", 1_500_000),
+                    ("12.000.000đ", 12_000_000), ("12,000,000", 12_000_000)):
+    assert app._parse_vnd(typed) == want, (typed, app._parse_vnd(typed))
+for typed in ("1.500.000,50", "-500.000", "12.5", "abc", "99999999999999999999"):
+    assert app._parse_vnd(typed) is None, typed
+    r = client.post("/them", data={"kind": "chi", "so_tien": typed, "ngay": DAY, "mo_ta": "rõ?"},
+                    follow_redirects=False)
+    assert r.status_code == 303 and "loi=so-tien" in r.headers["location"], (typed, r.status_code)
+assert len(store.entries_between(DAY, DAY)) == 1, "an unclear amount created a row"
+
 # ---- sửa: created_by stays, updated_by records who touched it ------------------
 login("pw-ketoan")
 eid = e["id"]
