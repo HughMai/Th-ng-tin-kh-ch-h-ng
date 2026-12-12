@@ -64,6 +64,17 @@ services:
     networks:
       - caddy_shared
 
+  # Hóa đơn nháp bot (hoadon.py): Hughie's Telegram → draft VAT invoice on Viettel vInvoice
+  # → its PDF back. Same image as the app. It long-polls its own Telegram bot, so no port
+  # and no Caddy route. Draft-only twice over: the code calls only Viettel's draft
+  # endpoints, and its vInvoice login (VINVOICE_USER) has no Phát hành right.
+  hoadon:
+    build: .
+    container_name: htp-crm-hoadon
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "hoadon.py"]
+
 networks:
   caddy_shared:
     external: true
