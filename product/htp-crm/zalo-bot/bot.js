@@ -12,6 +12,7 @@
 // and served at GET /qr for the CRM's /zalo admin page to display.
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { Zalo, ThreadType, LoginQRCallbackEventType } from "zca-js";
 
@@ -30,6 +31,8 @@ const CATALOG_LINES = new Set(["cua-cuon", "cua-keo", "nhom-kinh"]);
 const PORT = Number(process.env.PORT || 8100);
 const CRM_URL = process.env.CRM_URL || "http://htp-crm-app:8000";
 const BOT_TOKEN = process.env.BOT_TOKEN || "";
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || "";
 const GROUP_THREAD_ID = process.env.GROUP_THREAD_ID || "";
 // Two groups (Hughie, 12/11/2026). GROUP_THREAD_ID = "Hưng Thành Phát", production
 // only: đơn hàng sản xuất, the chờ-sản-xuất list, viec/xong. WEB_GROUP_THREAD_ID =
@@ -157,20 +160,33 @@ async function crmGet(pathName) {
 // isSelf, and so does every post this process makes. selfListen lets his own viec /
 // xong / nhac through; ownPosts keeps the bot from reading its own posts back.
 const ownPosts = new Set();
+const imageDims = new Map(); // staged photo path -> {width, height}, for imageMetadataGetter
 
-function sendGroup(text, threadId) {
+function sendGroup(text, threadId, attachments) {
     ownPosts.add(text);
     setTimeout(() => ownPosts.delete(text), 60_000);
-    return api.sendMessage({ msg: text }, threadId, ThreadType.Group);
+    return api.sendMessage(attachments ? { msg: text, attachments } : { msg: text }, threadId, ThreadType.Group);
 }
 
-// A customer who got the catalog replies to this account, which no one reads.
+async function alertStranger(threadId, who, text) {
+    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
+    try {
+        const status = await api.getFriendRequestStatus(threadId);
+        if (status?.is_friend === 0) {
+            await alertTelegram(`💬 Người lạ nhắn vào Zalo bot: ${who}\n${text.slice(0, 300)}\nMở Zalo của bot để trả lời.`);
+        }
+    } catch {
+        log("Zalo DM friend status lookup failed");
+    }
+}
+
+// Customers message this account, which no one reads.
 // Forward the gist to the Khách hàng qua web group so a person answers from the
 // shop's own Zalo. A photo goes as its link: zca-js attachments are local file
 // paths, so a URL there would sink the whole forward.
 // No VND in group messages (locked decision): amounts are masked.
 async function onDirectMessage(message) {
-    if (message.isSelf || !GROUP_THREAD_ID || !api) return;
+    if (message.isSelf || !api) return;
     const content = message.data.content;
     let photoUrl = null;
     let text = "";
@@ -179,16 +195,20 @@ async function onDirectMessage(message) {
         text = content;
     } else if (content && typeof content === "object") {
         photoUrl = content.href || content.url || content.thumbUrl || null;
-        text = content.description || content.title || (photoUrl ? "Khách gửi kèm ảnh công trình/cửa" : "Khách gửi tệp tin");
+        text = [content.description, content.title].find((caption) => typeof caption === "string" && caption)
+            || (photoUrl ? "Khách gửi kèm ảnh công trình/cửa" : "Khách gửi tệp tin");
     } else {
         text = "Khách gửi tin nhắn trực tiếp";
     }
 
+    const who = message.data.dName || "Khách";
+    state.lastEventAt = new Date().toISOString();
+    const telegramAlert = alertStranger(message.threadId, who, text);
+    if (!GROUP_THREAD_ID) return telegramAlert;
+
     const masked = text
         .replace(/\d[\d.,]*\s*(?:triệu|tr|nghìn|ngàn|k|vnđ|vnd|đ|₫)(?!\p{L})/giu, "[số tiền]")
         .slice(0, 300);
-    const who = message.data.dName || "Khách";
-    state.lastEventAt = new Date().toISOString();
     try {
         const photo = photoUrl ? `\n📷 ${photoUrl}` : "";
         const forward = `💬 Khách nhắn vào Zalo của bot: ${who}\n"${masked}"${photo}\n→ Trả lời khách bằng Zalo của cửa hàng hoặc gọi lại.`;
@@ -205,6 +225,7 @@ async function onDirectMessage(message) {
     } catch (e) {
         log("forward DM failed:", e.message);
     }
+    await telegramAlert;
 }
 
 async function onMessage(message) {
@@ -304,8 +325,43 @@ function qrCallback(event) {
     }
 }
 
+// Hughie's Telegram when the bot needs a human. Nobody watches /zalo, so a bot
+// waiting on a QR used to sit dead until someone noticed (audit 05/12). Best
+// effort, like the CRM's _telegram(): it must never stop the bot.
+async function alertTelegram(text) {
+    if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
+    try {
+        const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text }),
+            signal: AbortSignal.timeout(10_000),
+        });
+        if (!res.ok) log("telegram alert failed:", res.status);
+    } catch (e) {
+        log("telegram alert failed"); // not e.message: it can quote the URL, token and all
+    }
+}
+
+let sessionFailures = 0; // saved-session logins refused in a row; network errors don't count
+let qrAlerted = false; // one Telegram per lost session, not one per QR attempt
+
+function loginQR(zalo) {
+    state.awaitingQR = true;
+    if (!qrAlerted) {
+        qrAlerted = true;
+        alertTelegram(`⚠️ Zalo bot (${ROLE || "nhóm + tin riêng"}) mất đăng nhập. `
+            + "Mở crm.hungthanhphat.vn/zalo để quét mã QR.");
+    }
+    return zalo.loginQR({ qrPath: QR_PATH, userAgent: "" }, qrCallback);
+}
+
 async function connect() {
-    const zalo = new Zalo({ selfListen: ROLE === "group" });
+    const zalo = new Zalo({
+        selfListen: ROLE === "group",
+        // zca-js needs photo dimensions to send one; /send's caller supplies them, so no image library here.
+        imageMetadataGetter: (p) => ({ ...imageDims.get(p), size: fs.statSync(p).size }),
+    });
     const credentials = loadCredentials();
 
     try {
@@ -313,14 +369,23 @@ async function connect() {
             try {
                 api = await zalo.login(credentials);
             } catch (e) {
-                log("saved session rejected, falling back to QR:", e.message);
+                // A blip (DNS at container start, a Zalo hiccup) used to delete a good
+                // creds.json and leave the bot on a QR nobody saw. Keep it and retry;
+                // only a session refused 3 times in a row goes to QR.
+                const network = /fetch failed|network|timeout|ENOTFOUND|EAI_AGAIN|ECONN|ETIMEDOUT|socket/i
+                    .test(`${e?.message} ${e?.cause?.code || ""}`);
+                if (network || ++sessionFailures < 3) {
+                    log(`saved session login failed (${network ? "network" : `${sessionFailures}/3`}), retrying:`,
+                        e?.message);
+                    scheduleReconnect();
+                    return;
+                }
+                log("saved session rejected 3 times, falling back to QR:", e?.message);
                 clearCredentials();
-                state.awaitingQR = true;
-                api = await zalo.loginQR({ qrPath: QR_PATH, userAgent: "" }, qrCallback);
+                api = await loginQR(zalo);
             }
         } else {
-            state.awaitingQR = true;
-            api = await zalo.loginQR({ qrPath: QR_PATH, userAgent: "" }, qrCallback);
+            api = await loginQR(zalo);
         }
     } catch (e) {
         log("login failed:", e.message);
@@ -329,6 +394,8 @@ async function connect() {
         return;
     }
 
+    sessionFailures = 0;
+    qrAlerted = false;
     state.awaitingQR = false;
     state.loggedIn = true;
     saveCredentials(api.getContext());
@@ -442,13 +509,31 @@ const server = http.createServer((req, res) => {
         req.on("data", (chunk) => (body += chunk));
         req.on("end", async () => {
             try {
-                const { text, group } = JSON.parse(body || "{}");
+                const { text, group, files } = JSON.parse(body || "{}");
                 if (!text) {
                     res.writeHead(400);
                     res.end();
                     return;
                 }
-                await sendGroup(text, groupId(group));
+                // files: [{name, data: base64, width?, height?}] (content-machine's post kit).
+                // zca-js attaches local paths only, so they are staged in a temp dir for the one send.
+                let dir = null;
+                let attachments = [];
+                try {
+                    if (Array.isArray(files) && files.length) {
+                        dir = fs.mkdtempSync(path.join(os.tmpdir(), "send-"));
+                        attachments = files.map((f) => {
+                            const p = path.join(dir, path.basename(String(f.name)));
+                            fs.writeFileSync(p, Buffer.from(String(f.data), "base64"));
+                            if (f.width && f.height) imageDims.set(p, { width: f.width, height: f.height });
+                            return p;
+                        });
+                    }
+                    await sendGroup(text, groupId(group), attachments.length ? attachments : undefined);
+                } finally {
+                    attachments.forEach((p) => imageDims.delete(p));
+                    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+                }
                 res.writeHead(200, { "Content-Type": "application/json" });
                 res.end(JSON.stringify({ status: "ok" }));
             } catch (e) {
