@@ -53,7 +53,7 @@ Non-interactive SSH from this Windows box: see [`references/vps-access.md`](../.
 | `store.py` | SQLite data layer (89KB) |
 | `baogia.py` / `pricing.py` | Multi-item quote calculator — door-model config, KH/ĐL price tables, phụ kiện theo cửa (`quote_items.phu_kien`; on orders, rows with `parent_id`); `baogia.py` also builds the báo giá .xlsx |
 | `doc_draw.py` | Hình minh họa on the customer documents: one elevation per cửa (cuốn, kéo, nhôm kính cửa đi / sổ / vách / bản lề sàn / lan can) as SVG for the hóa đơn / biên nhận and PNG for the báo giá xlsx |
-| `hopdong.py` | Hợp đồng kinh tế (.docx) for công ty customers — boilerplate is verbatim from the family's signed template; only parties, table and money vary |
+| `hopdong.py` | Hợp đồng kinh tế (.docx) for công ty customers — boilerplate is verbatim from the family's signed template, except one sentence in Điều 8 the paper template doesn't have: bồi thường 100% nếu sai vật tư (added on Hughie's say-so, 13/12/2026); only parties, table and money vary |
 | `templates_vi.py` | Vietnamese message templates |
 | `zalo_client.py` | Posts to the Zalo group bot |
 | `zalo-bot/` | zca-js sidecar (container `htp-crm-bot`) — morning digest, `viec`/`xong N`, web-lead pings |
