@@ -95,6 +95,8 @@ for must in ("HỢP ĐỒNG KINH TẾ", "Số 5 /2026",
              "Ông Mai Văn Trung", "Điều 1 : NỘI DUNG CÔNG VIỆC",
              "Điều 8 : TRÁCH NHIỆM CHUNG"):
     assert must in text, f"missing boilerplate: {must!r}"
+# Điều 8 carries the báo giá's 100% sai vật tư promise (13/12/2026)
+assert "bên A bồi thường cho bên B 100% giá trị hợp đồng" in text, "100% clause missing from Điều 8"
 # Signature row is the trailing table, not a paragraph
 assert tables[-1][0] == ["ĐẠI DIỆN BÊN A", "ĐẠI DIỆN BÊN B"], tables[-1][0]
 assert "ngày 01 tháng 08 năm 2026" in text, "ngày ký not rendered"

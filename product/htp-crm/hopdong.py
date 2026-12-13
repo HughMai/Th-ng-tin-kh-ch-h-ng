@@ -82,6 +82,9 @@ _DIEU_8 = (
     "vi phạm hợp đồng thì cùng nhau bàn bạc thống nhất trên tinh thần hữu "
     "nghị giúp đỡ tạo điều kiện cho nhau. Trong trường hợp không giải quyết "
     "được thì yêu cầu cơ quan có thẩm quyền giải quyết.",
+    # Same promise as the báo giá term (baogia.py _DIEU_KHOAN), Hughie 13/12/2026.
+    "Nếu bên A lắp đặt sai vật tư đã cam kết trong hợp đồng, bên A bồi thường "
+    "cho bên B 100% giá trị hợp đồng.",
     "Hợp đồng này được lập thành 02 bản có cùng nội dung và giá trị như nhau, "
     "mỗi bên giữ 01 bản và có hiệu lực kể từ ngày ký.",
     "Hợp đồng này được xem là biên bản thanh lý kể từ ngày bên B thanh toán "
