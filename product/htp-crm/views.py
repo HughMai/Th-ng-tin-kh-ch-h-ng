@@ -411,7 +411,7 @@ def baogia_public_page(company: dict, vals: dict | None = None, error: str = "",
   <div class="login-sub">{esc(company["tagline"])} — Cần Thơ, từ 2005</div>
   <p class="mt-4">Anh/chị để lại thông tin, bên em <b>gọi lại báo giá trong 30 phút</b>
   (giờ làm việc 8:00–17:30, T2–T7). Khảo sát tận nơi miễn phí ·
-  Lắp xong mới thanh toán · Sai vật tư đền 200%.</p>
+  Chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại · Bồi thường 100% nếu sai vật tư.</p>
   {err}
   <form method="post" action="/yeu-cau">
     <label>Họ tên anh/chị</label>
