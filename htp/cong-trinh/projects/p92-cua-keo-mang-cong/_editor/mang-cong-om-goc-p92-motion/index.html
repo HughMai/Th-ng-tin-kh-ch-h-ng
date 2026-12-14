@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi" data-om-signature="off" data-composition-variables='[{"id":"title","label":"Cửa kéo máng cong","type":"string","default":"Cửa kéo máng cong","group":"Máng cong"},{"id":"notice","label":"MINH HỌA 3D","type":"string","default":"MINH HỌA 3D","group":"Máng cong"},{"id":"fit","label":"Lắp máng cong","type":"string","default":"Lắp máng cong","group":"Máng cong"},{"id":"open","label":"Không lá · Thoáng khí","type":"string","default":"Không lá · Thoáng khí","group":"Máng cong"},{"id":"phone1","label":"0974 387 181","type":"string","default":"0974 387 181","group":"HTP Door"},{"id":"phone2","label":"0963 021 639","type":"string","default":"0963 021 639","group":"HTP Door"},{"id":"site","label":"hungthanhphat.vn","type":"string","default":"hungthanhphat.vn","group":"Máng cong"},{"id":"street","label":"235–237 Võ Văn Kiệt","type":"string","default":"235–237 Võ Văn Kiệt","group":"Máng cong"},{"id":"place","label":"Bình Thủy, Cần Thơ","type":"string","default":"Bình Thủy, Cần Thơ","group":"Máng cong"}]'>
+<head><meta charset="utf-8"><title>HTP Door · Máng cong ôm góc</title>
+<script src="vendor/gsap.min.js"></script><script src="vendor/om.js"></script><script src="vendor/three.min.js"></script><script src="vendor/om-three.js"></script>
+<style>
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-Regular.ttf");font-weight:400;font-display:block}
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-Medium.ttf");font-weight:500;font-display:block}
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-SemiBold.ttf");font-weight:600;font-display:block}
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-Bold.ttf");font-weight:700;font-display:block}
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-ExtraBold.ttf");font-weight:800;font-display:block}
+*{box-sizing:border-box;margin:0}
+body,#film,.shot{background:#081e33;width:1080px;height:1920px;overflow:hidden;position:relative;color:#fffaf1;font-family:Inter,sans-serif;font-weight:700}
+.shot,.edge,canvas,.img,.copy,.mark,svg{position:absolute}
+.shot{inset:0;opacity:0}
+#opener{opacity:1;background:radial-gradient(ellipse 82% 52% at 52% 56%,#234455,#132e46 50%,#061928 100%)}
+.copy{white-space:nowrap;line-height:1.2}
+#notice{top:302px;left:93px;font-size:35px;letter-spacing:4px;color:#ffd17a;display:flex;align-items:center;gap:22px}
+#notice:before{content:'';width:64px;height:6px;border-radius:4px;background:#f9be57}
+#title{top:373px;left:85px;font-size:88px;letter-spacing:-4px;font-weight:800}
+#rail{top:0;left:0;width:1080px;height:1920px}
+#arc{position:absolute;left:0;top:0}
+#fit,#air,#outside{background:linear-gradient(115deg,#061b2e,#153248 55%,#081828)}
+.img{left:0;width:1080px;height:auto;display:block;transform-origin:center center}
+#hands{top:522px;transform-origin:37% 6%}
+#gate{top:368px;transform-origin:47% 38%}
+#face{top:289px;transform-origin:68% 51%}
+.edge{inset:0}
+#fit .edge{background:linear-gradient(180deg,#081d32 0%,#081d32 24%,transparent 32%,transparent 65%,#06192ecd 100%)}
+#air .edge{background:linear-gradient(180deg,#081d32 0%,#081d32 21.5%,rgba(8,29,50,.67) 27%,transparent 33%,transparent 62%,#081d32 76%,#081d32 100%)}
+#outside .edge{background:linear-gradient(180deg,#081d32 0%,#081d32 19%,rgba(8,29,50,.58) 26%,transparent 29.9%,transparent 61%,#081d32 70%,#081d32 100%)}
+.caption{top:323px;left:86px;font-size:75px;letter-spacing:-3px;color:#fffaf1;font-weight:700}
+.minor{top:321px;left:87px;font-size:74px;letter-spacing:-3px}
+#outside .mark{width:273px;left:402px;top:302px}
+#cta{background:radial-gradient(ellipse 90% 56% at 45% 44%,#13344d,#071a2e)}
+#brand{width:544px;left:268px;top:336px}
+#numbers,#web,#address{width:100%;text-align:center;letter-spacing:-3px;font-variant-numeric:tabular-nums}
+#numbers{top:660px;font-size:94px;line-height:1.17;font-weight:700;color:white}
+#web{top:942px;color:#ffcf72;font-size:53px;letter-spacing:-1.4px}
+#address{top:1050px;color:#e3edf1;line-height:1.27;font-size:44px;font-weight:500;letter-spacing:-.5px}
+</style></head>
+<body><div id="film" data-composition-id="film" data-width="1080" data-height="1920" data-duration="11.533333333333333">
+<div id="opener" class="shot">
+<canvas id="rail" width="1080" height="1920"></canvas>
+<div id="notice" class="copy" data-om-id="nhan-minh-hoa" data-var-text="notice">MINH HỌA 3D</div><div id="title" class="copy" data-om-id="cua-keo" data-var-text="title">Cửa kéo máng cong</div>
+</div>
+<div id="fit" class="shot"><img src="assets/03.jpg" id="hands" class="img" data-om-id="lap-mang"><div class="edge"></div><div class="caption copy" data-var-text="fit" data-om-id="thi-cong">Lắp máng cong</div></div>
+<div id="air" class="shot"><img src="assets/01.jpg" id="gate" class="img" data-om-id="ben-trong"><div class="edge"></div><div class="minor copy" data-var-text="open" data-om-id="khong-la">Không lá · Thoáng khí</div></div>
+<div id="outside" class="shot"><img src="assets/02.jpg" id="face" class="img" data-om-id="mat-ngoai"><div class="edge"></div><img class="mark" src="assets/logo.png" data-om-id="dau-vang"></div>
+<div id="cta" class="shot">
+<svg width="1080" height="1920" viewBox="0 0 1080 1920" fill="none" aria-hidden="true">
+ <path id="return" d="M-40 602 H108 Q175 602 175 535 V482 Q175 255 398 255 H685 Q912 255 912 484 V601 Q912 671 977 671 H1120" stroke="#e6b35b" stroke-width="4" opacity=".43" pathLength="1000" stroke-dasharray="1000"/>
+ <path d="M-40 1430 H575 Q900 1430 900 1750 V1950 M-40 1460 H575 Q870 1460 870 1750 V1950" stroke="#caa056" opacity=".17" stroke-width="3"/>
+ <path id="dash" d="M-40 1430 H575 Q900 1430 900 1750 V1950" stroke="#f4bd61" stroke-width="6" pathLength="1000" stroke-dasharray="140 1000" stroke-linecap="round"/>
+</svg>
+<img class="mark" id="brand" src="assets/logo.png" data-om-id="logo-htp">
+<div id="numbers" class="copy" data-om-id="dien-thoai"><div data-var-text="phone1">0974 387 181</div><div data-var-text="phone2">0963 021 639</div></div>
+<div id="web" class="copy" data-var-text="site" data-om-id="web">hungthanhphat.vn</div>
+<div id="address" class="copy" data-om-id="lien-he"><div data-var-text="street">235–237 Võ Văn Kiệt</div><div data-var-text="place">Bình Thủy, Cần Thơ</div></div>
+</div>
+<audio id="mang-cong-125" src="assets/mang-cong-125.wav" data-start="0" data-duration="11.533333333333333" data-track-index="8" data-volume="1"></audio>
+</div><script>
+const tl=gsap.timeline({paused:true}), D=346/30,A=72/30,B=130/30,C=202/30,E=274/30;
+window.__timelines=window.__timelines||{};
+tl.addLabel('scene:minh-hoa',0).addLabel('scene:lap-mang',A).addLabel('scene:khong-la',B).addLabel('scene:mat-ngoai',C).addLabel('scene:lien-he',E);
+[['#opener','#fit',A],['#fit','#air',B],['#air','#outside',C],['#outside','#cta',E]].forEach(([a,b,t])=>tl.set(a,{opacity:0},t).set(b,{opacity:1},t));
+function move(target,a,b,at,end,ease='sine.inOut'){tl.fromTo(target,a,{...b,duration:end-at,immediateRender:false,ease},at)}
+move('#hands',{scale:1.032,x:8,y:0},{scale:1.23,x:22,y:-21},A,B,'power1.out');
+move('#gate',{scale:1.09,x:15,y:4},{scale:1.004,x:0,y:-5},B,C,'power1.out');
+move('#face',{scale:1.002,x:0,y:0},{scale:1.105,x:-20,y:6},C,E,'sine.inOut');
+move('#return',{strokeDashoffset:1000},{strokeDashoffset:0},E,D,'power1.out');
+move('#dash',{strokeDashoffset:140},{strokeDashoffset:-945},E,D,'none');
+const T=THREE; const stage=OM3.stage(document.querySelector('#rail'),{fov:36,exposure:1.04,envIntensity:.82,envColors:{top:'#cedeec',horizon:'#adbfd4',floor:'#705c48'}});
+const {key,rim}=OM3.lights(stage,{span:8,from:[4,9,6.5],key:'#fff1de',keyIntensity:2.55,rim:'#c5e5ff',rimIntensity:1.9});
+key.shadow.mapSize.set(1024,1024);
+const cam=OM.space(stage.camera,{fov:36}),world=new T.Group();stage.add(world);
+const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.ShadowMaterial({opacity:.32}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;world.add(floor);
+const mat=(c,m,r,e=0,glow=0)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:e,emissiveIntensity:glow,side:T.DoubleSide});
+const cream=mat(0xf3ce92,.29,.31),white=mat(0xfffefa,.12,.33),gold=mat(0xf2a937,.45,.27,0xffac3e,.13),steel=mat(0x152b40,.62,.35),inset=mat(0xa66a24,.5,.28),lit=mat(0xffdf86,.21,.24,0xffbf47,.5);
+const cube=new T.BoxGeometry(1,1,1),ball=new T.SphereGeometry(1,9,7);
+function item(m,g=cube,parent=world,shadow=false){let o=new T.Mesh(g,m);o.castShadow=shadow;o.receiveShadow=shadow;parent.add(o);return o}
+function bar(m,x,y,z,w,h,d,parent=world,shadow=false){let o=item(m,cube,parent,shadow);o.position.set(x,y,z);o.scale.set(w,h,d);return o}
+const H=5.52,L=4.26,R=1.38,arc=R*Math.PI/2,len=L*2+arc;
+function track(s,off=0){let a=Math.max(0,Math.min(Math.PI/2,(s-L)/R));return {x:Math.min(0,s-L)+(R+off)*Math.sin(a),z:(R+off)*Math.cos(a)-Math.max(0,s-L-arc),a}}
+function channel(y,w,h,m,off=0){
+ const v=[],idx=[],samples=[0,...Array.from({length:49},(_,i)=>L+i*arc/48),len];
+ samples.forEach((s,i)=>{const l=track(s,off-w/2),r=track(s,off+w/2),q=[[l.x,y-h/2,l.z],[l.x,y+h/2,l.z],[r.x,y+h/2,r.z],[r.x,y-h/2,r.z]];
+ for(let j=0;j<4;j++){v.push(...q[j],...q[(j+1)%4]);if(i>0){let k=i*8+j*2;idx.push(k-8,k-7,k,k-7,k+1,k)}}})
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();item(m,geo,world,true);
+}
+channel(H+.13,.39,.25,gold);channel(H+.264,.393,.031,lit);channel(H+.07,.029,.068,inset,.196);channel(H+.016,.398,.046,steel);channel(.022,.164,.044,steel);
+for(let end of [0,len]){const {x,z,a}=track(end);let box=bar(steel,x,H+.135,z,.065,.31,.413);box.rotation.y=a}
+const N=19,posts=[],links=[],heights=[.87,2.15,3.44,4.73];
+for(let i=0;i<=N;i++){
+ let g=new T.Group();world.add(g);posts.push(g);let last=i===N,w=last?.16:.085;
+ bar(last?gold:cream,0,H/2,0,w,H-.12,.125,g,true);
+ bar(inset,w*.26,H/2,.064,.012,H-.14,.008,g);
+ bar(steel,0,H-.08,0,w+.008,.16,.096,g);
+ bar(steel,0,.11,0,w+.014,.135,.127,g);
+ if(last){bar(steel,.035,2.51,.119,.055,.65,.074,g);bar(gold,0,H-.03,0,.28,.14,.196,g)}
+ if(i<N){let pair=[];for(let h of heights){let a=item(white),b=item(white),p=item(gold,ball);p.scale.set(.039,.039,.026);pair.push({h,a,b,p})}links.push(pair)}
+}
+const peak=new T.PointLight(0xffc864,5,4.8);world.add(peak);
+const render=stage.render;stage.render=(settings)=>{if(world.visible)render(settings)};
+function pose(t){
+ world.visible=t<A;if(!world.visible)return;
+ const u=Math.max(0,Math.min(1,t/A)),follow=.35*u+.65*(1-Math.cos(Math.PI*u))/2,lead=3.98+(len-4.21)*follow;
+ const loc=track(lead);peak.position.set(loc.x+.2,H+1.2,loc.z+.3);
+ const pts=[];posts.forEach((o,i)=>{let s=.11+(lead-.11)*i/N,p=track(s);o.position.set(p.x,0,p.z);o.rotation.y=p.a;pts.push(track(s,.079))});
+ links.forEach((pairs,i)=>{let a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),h=Math.sqrt(.776*.776-d*d),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;
+  for(let p of pairs){[p.a,p.b].forEach((o,k)=>{o.position.set(mx-k*.023*dz/d,p.h,mz+k*.023*dx/d);o.scale.set(.052,.791,.028);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx,(k?1:-1)*h,dz).normalize())});p.p.position.set(mx-.044*dz/d,p.h,mz+.044*dx/d)}
+ });
+ cam.set({target:[-.58+.18*follow,2.73,-.49-.15*follow],distance:25.9-1.25*follow,yaw:38+16*follow,pitch:39-14*follow,roll:0});
+}
+OM3.film(stage,tl,D,cam,pose);
+OM.region('duong-cong',t=>t<A?[24,500,1032,1100]:null,'Máng cong');
+tl.to({},{duration:D},0);window.__timelines.film=tl;
+</script></body></html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi" data-om-signature="off">
+<head>
+<meta charset="utf-8">
+<title>A · Cuốn xuống</title>
+<style>
+  @font-face { font-family: Inter; font-weight: 800; src: url(assets/fonts/Inter-ExtraBold.ttf); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(assets/fonts/Inter-SemiBold.ttf); }
+  html, body { margin: 0; background: #081e36; }
+  #film { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Inter; }
+  .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* the shutter, drawn in the real one's colour (sampled from the finished door: #95a191) */
+  .curtain { position: absolute; left: 0; right: 0; top: 0; height: 1060px;
+    background:
+      linear-gradient(90deg, rgba(0,0,0,.16), rgba(255,255,255,.06) 38%, rgba(0,0,0,.05) 70%, rgba(0,0,0,.2)),
+      repeating-linear-gradient(180deg, #a3ae9f 0 5px, #97a293 5px 20px, #8a9586 20px 31px, #6b7668 31px 35px, #4f594d 35px 37px, #b9c3b5 37px 40px);
+    box-shadow: 0 40px 60px rgba(8,30,54,.55); }
+  /* painted lettering, like the shop shutters along any Cần Thơ street; the grooves run through it */
+  .paint { position: absolute; left: 76px; top: 330px; margin: 0; color: #0a2540; font-weight: 800;
+    font-size: 148px; line-height: 1.02; letter-spacing: -2px; }
+  .paint span { color: #fbbf24; }
+  .paint small { display: block; font-size: 148px; }
+  .grooves { position: absolute; left: 0; right: 0; top: 0; height: 1060px; mix-blend-mode: multiply; opacity: .55;
+    background: repeating-linear-gradient(180deg, transparent 0 31px, #5d6a5a 31px 35px, #3e483c 35px 37px, transparent 37px 40px); }
+  .bar { position: absolute; left: 0; right: 0; top: 1060px; height: 58px;
+    background: linear-gradient(180deg, #d9ded6, #a9b1a6 45%, #7f877c 80%, #5c6359); }
+  .bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; background: #fbbf24;
+    box-shadow: 0 0 28px 6px rgba(251,191,36,.55); }
+  .lock { position: absolute; left: 495px; top: 1068px; width: 90px; height: 40px; border-radius: 6px;
+    background: linear-gradient(180deg, #2b3340, #11161d); box-shadow: inset 0 2px 0 rgba(255,255,255,.18); }
+  .lock::before { content: ""; position: absolute; left: 39px; top: 12px; width: 12px; height: 16px; border-radius: 6px 6px 2px 2px; background: #c9ced6; }
+  .lock::after { content: ""; position: absolute; left: 90px; top: 15px; width: 64px; height: 10px; background: linear-gradient(180deg, #e6e9ee, #8d939c); border-radius: 0 3px 3px 0; }
+  .shade { position: absolute; left: 0; right: 0; top: 1118px; height: 260px; background: linear-gradient(180deg, rgba(8,30,54,.7), rgba(8,30,54,0)); }
+  .tag { position: absolute; left: 76px; top: 1150px; padding: 10px 26px 12px; border-radius: 999px; background: #fbbf24;
+    color: #0a2540; font-weight: 800; font-size: 46px; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="a" data-width="1080" data-height="1920">
+  <img class="photo" src="assets/truoc.jpg" alt="">
+  <div class="shade"></div>
+  <div class="curtain"></div>
+  <p class="paint">Thứ Hai<small>chốt<span>.</span></small><small>Thứ Năm</small><small>lắp xong<span>.</span></small></p>
+  <div class="grooves"></div>
+  <div class="bar"></div>
+  <div class="lock"></div>
+  <div class="tag">TRƯỚC</div>
+</div>
+</body>
+</html>

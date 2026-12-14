@@ -1,0 +1,42 @@
+{
+  "music": "none",
+  "shots": [
+    {
+      "photo": "n028.jpg",
+      "dur": 2,
+      "text": [
+        "Nhìn từ trên xuống."
+      ]
+    },
+    {
+      "photo": "n029.jpg",
+      "dur": 2,
+      "text": [
+        "Trước khi lắp"
+      ]
+    },
+    {
+      "photo": "n028.jpg",
+      "dur": 2,
+      "text": [
+        "Sau khi lắp"
+      ]
+    },
+    {
+      "photo": "n025.jpg",
+      "dur": 1
+    },
+    {
+      "photo": "n027.jpg",
+      "dur": 3.5
+    }
+  ],
+  "pace": {
+    "end": 2.5
+  },
+  "end": {
+    "headline": [
+      "Lan can kính cong"
+    ]
+  }
+}

@@ -1,0 +1,158 @@
+<!doctype html><html lang="vi" data-om-signature="off" data-composition-variables='[{"id":"title","label":"Tiêu đề","default":"Sáu nhịp cửa","type":"string","group":"Công trình"},{"id":"place","label":"Địa điểm","default":"Ô MÔN · CẦN THƠ","type":"string","group":"Công trình"},{"id":"proof","label":"Công trình","default":"6 bộ cửa cuốn","type":"string","group":"Công trình"},{"id":"tech","label":"Lắp đặt","default":"CÔNG NGHỆ ĐÀI LOAN","type":"string","group":"Công trình"},{"id":"phone1","label":"Điện thoại 1","default":"0974 387 181","type":"string","group":"Khung cuối"},{"id":"phone2","label":"Điện thoại 2","default":"0963 021 639","type":"string","group":"Khung cuối"},{"id":"web","label":"Trang web","default":"hungthanhphat.vn","type":"string","group":"Khung cuối"},{"id":"address1","label":"Địa chỉ","default":"235–237 Võ Văn Kiệt","type":"string","group":"Khung cuối"},{"id":"address2","label":"Quận và thành phố","default":"Bình Thủy, Cần Thơ","type":"string","group":"Khung cuối"}]'><head><meta charset="utf-8"><title>Sáu nhịp cửa</title>
+<script src="vendor/gsap.min.js"></script><script src="vendor/om.js"></script><script src="vendor/three.min.js"></script><script src="vendor/om-three.js"></script>
+<style>
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter-SemiBold.ttf');font-weight:600;font-display:block}
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter-Bold.ttf');font-weight:700;font-display:block}
+*{box-sizing:border-box}html,body{margin:0;padding:0;overflow:hidden;background:#0a2540}
+#film{width:1080px;height:1920px;position:relative;overflow:hidden;color:#fffaf2;font-family:Inter,sans-serif;}
+canvas,.glaze{position:absolute;inset:0;width:1080px;height:1920px}
+.glaze{background:linear-gradient(180deg,rgba(5,20,38,.86),rgba(6,25,44,.69) 19%,transparent 36%,transparent 79%,rgba(6,22,41,.75)),radial-gradient(ellipse 75% 63% at 55% 54%,transparent 44%,#05152550)}
+h1{position:absolute;left:72px;top:345px;font-size:97px;font-weight:600;line-height:1.08;letter-spacing:-5.9px;margin:0}
+.label{position:absolute;top:288px;left:78px;letter-spacing:3.5px;font-size:34px;color:#ffcd69;font-weight:700;line-height:1.17}
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter-Medium.ttf');font-weight:500;font-display:block}
+img{position:absolute;display:block}
+#smallLogo{width:177px;top:314px;right:111px}
+.frame{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden}
+#studio,#bay,#closed,#proof,#inside,#last{opacity:0}
+#op{width:2106px;left:-322px;top:-4px;transform-origin:48% 28%}
+#bayFrame{width:2380px;left:-756px;top:-6px;transform-origin:54% 36%}
+#lastFrame{width:2290px;left:-411px;top:-5px;transform-origin:51% 30%}
+.shade{background:linear-gradient(180deg,rgba(4,21,38,.74),rgba(5,24,44,.83) 16%,rgba(5,24,44,.68) 23%,rgba(5,24,44,0) 37%,rgba(7,23,38,0) 81%,rgba(3,20,34,.48))}
+#last{background:#0a2540;isolation:isolate}
+#contactBase{background:linear-gradient(113deg,#0e3254 0%,#0a2540 35%,#061b32 100%)}
+#contactImg{width:2090px;left:-736px;top:-1150px}
+#cutout{position:absolute;inset:0;clip-path:polygon(0 87%,100% 70%,100% 100%,0 100%);background:#ffc764}
+#cutout2{position:absolute;inset:0;clip-path:polygon(0 87.6%,100% 70.6%,100% 100%,0 100%);}
+#strip{position:absolute;top:1350px;left:0;width:1080px;height:570px;overflow:hidden}
+#contactLogo{width:388px;top:293px;left:76px}
+#contactMarks{position:absolute;top:525px;left:78px;width:830px;height:7px;display:flex;gap:15px}
+#contactMarks i{display:block;background:#e9b04b;width:126px;height:6px;transform-origin:0% 50%}
+#phoneBox{position:absolute;top:565px;left:69px;letter-spacing:-4.25px;font-size:117px;font-weight:600;line-height:1.15;white-space:nowrap;color:#fffef9;font-variant-numeric:tabular-nums;}
+#site{position:absolute;top:901px;left:74px;font-size:66px;font-weight:600;letter-spacing:-2.3px;color:#ffc55c}
+#road{position:absolute;top:1041px;left:76px;font-size:50px;font-weight:500;line-height:1.24;letter-spacing:-1.5px;color:#e3ebef}
+#headBoard h1,#proof h1{white-space:nowrap}
+</style></head>
+<body><div id="film" data-composition-id="film" data-width="1080" data-height="1920" data-duration="13.2">
+<div id="cover" class="frame"><img id="op" data-om-id="goc-trong" src="assets/p05.jpg"><div class="frame shade"></div></div>
+<div id="studio" class="frame"><canvas id="gl" width="1080" height="1920"></canvas><div class="glaze"></div><div class="label" data-om-id="chu-thich">MINH HỌA 3D</div></div>
+<div id="bay" class="frame"><img id="bayFrame" data-om-id="mat-truoc" src="assets/p02.jpg"><div class="frame shade"></div></div>
+<div id="closed" class="frame"><img id="lastFrame" data-om-id="day-cua" src="assets/p01.jpg"><div class="frame shade"></div></div>
+<div id="headBoard" class="frame"><div id="place" class="label" data-var-text="place">Ô MÔN · CẦN THƠ</div><h1 data-var-text="title" data-om-id="nhan">Sáu nhịp cửa</h1></div>
+<div id="proof" class="frame"><div class="label" data-var-text="place" id="where">Ô MÔN · CẦN THƠ</div><div class="label" data-var-text="tech" id="inside">CÔNG NGHỆ ĐÀI LOAN</div><h1 data-var-text="proof" data-om-id="so-luong">6 bộ cửa cuốn</h1></div>
+<img id="smallLogo" data-om-id="thuong-hieu" src="assets/logo.png"/>
+<div id="last" class="frame">
+<div id="contactBase" class="frame"></div><div id="cutout"><div id="cutout2"><div id="strip"><img src="assets/p01.jpg" id="contactImg"></div></div></div>
+<img id="contactLogo" data-om-id="logo" src="assets/logo.png">
+<div id="contactMarks"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="phoneBox" data-om-id="dien-thoai"><div data-var-text="phone1">0974 387 181</div><div data-var-text="phone2">0963 021 639</div></div>
+<div id="site" data-var-text="web" data-om-id="trang-web">hungthanhphat.vn</div>
+<div id="road" data-om-id="dia-chi"><div data-var-text="address1">235–237 Võ Văn Kiệt</div><div data-var-text="address2">Bình Thủy, Cần Thơ</div></div>
+</div>
+<audio id="piano-master" src="assets/six-pulse.wav" data-start="0" data-duration="13.2" data-track-index="8" data-volume="1"></audio></div><script>
+const D=13.2,tl=gsap.timeline({paused:true});window.__timelines=window.__timelines||{};
+const first=19.5/30, real=199.5/30, reverse=263.5/30, end=315.5/30;
+const notes=[25,32,40,48,56,65];
+tl.addLabel('scene:xuong',0).addLabel('scene:mot-den-sau',first).addLabel('scene:du-sau',72/30).addLabel('scene:nghieng',3.5).addLabel('scene:khung-cuoi',4.56).addLabel('scene:cong-trinh',real).addLabel('scene:mat-cua',reverse).addLabel('scene:htp',end);
+tl.fromTo('#op',{scale:1.003,x:-18},{scale:1.102,x:28,duration:first+.02,ease:'sine.in'},0);
+tl.set(['#cover','#place'],{opacity:0},first).set('#studio',{opacity:1},first);
+tl.set(['#studio','#headBoard'],{opacity:0},real).set(['#bay','#proof'],{opacity:1},real);
+tl.fromTo('#bayFrame',{scale:1.032,x:-148},{scale:1,x:24,duration:reverse-real+.025,ease:'power2.out',immediateRender:false},real);
+tl.set(['#bay','#where'],{opacity:0},reverse).set(['#closed','#inside'],{opacity:1},reverse);
+tl.fromTo('#lastFrame',{scale:1,x:-250},{scale:1.048,x:-30,duration:end-reverse+.03,ease:'sine.inOut',immediateRender:false},reverse);
+tl.set(['#closed','#proof','#smallLogo'],{opacity:0},end).set('#last',{opacity:1},end);
+tl.fromTo('#contactMarks i',{scaleX:0},{scaleX:1,stagger:.065,duration:.19,ease:'power2.out',immediateRender:false},end);
+tl.fromTo('#contactImg',{x:0},{x:-160,duration:D-end,ease:'power1.out',immediateRender:false},end);
+const T=THREE;
+const studio=OM3.stage(document.querySelector('#gl'),{fov:36,exposure:1.12,envIntensity:.93,envColors:{top:'#a5c6d9',horizon:'#7394a5',floor:'#1c2027'},background:'#0A2540'});
+const {key,rim}=OM3.lights(studio,{span:9,from:[-6.2,7.8,5.9],key:'#fff4df',keyIntensity:3.11,rim:'#d7eeff',rimIntensity:2.2});
+key.shadow.normalBias=.012; key.shadow.bias=-.00025;
+const sweep=OM3.cyc(studio,{color:'#09273e',depth:40,radius:9,width:85,roughness:.77}); 
+const sun=new T.DirectionalLight('#9ce5fb',1.1);sun.position.set(5,3,-3);studio.add(sun);
+const goldLight=new T.PointLight('#ffb049',10,15,1.8);goldLight.position.set(-2.2,2.1,-3.7);studio.add(goldLight);
+const cam=OM.space(studio.camera,{fov:36});
+const material=(color,metalness,roughness,cc=0)=>new T.MeshPhysicalMaterial({color,metalness,roughness,clearcoat:cc,clearcoatRoughness:.24});
+const jade=material('#118e75',.28,.31,.7), green=material('#086e5c',.36,.35,.5), silver=material('#dde9f0',.68,.3),platinum=material('#9eaebb',.5,.34),amber=material('#f6b647',.54,.27,.33),dark=material('#062132',.32,.39),floor=material('#0f384f',.4,.38),black=material('#081824',.27,.42);
+const goldline=new T.MeshStandardMaterial({color:'#fbb749',emissive:'#e7860e',emissiveIntensity:.85,roughness:.41,metalness:.31});
+const world=new T.Group();studio.add(world);
+const geoLib=new Map();function block(parent,x,y,z,w,h,d,r,m,cast=true) {
+ const id=[w,h,d,r].join('_'); if(!geoLib.has(id))geoLib.set(id,r?new T.RoundedBoxGeometry(w,h,d,2,r):new T.BoxGeometry(w,h,d));
+ const o=new T.Mesh(geoLib.get(id),m); o.castShadow=cast; o.receiveShadow=true;o.position.set(x,y,z);parent.add(o);return o;
+}
+const spacing=1.58,H=2.97,hl=3.3;const gates=[],badges=[];
+for(let j=0;j<6;j++){
+ const part=new T.Group();part.position.z=spacing*(2.5-j);world.add(part);gates.push(part);
+ for(const side of [-1,1]){
+   block(part,side*1.56,H/2,0,.15,H,.19,.017,silver);
+   block(part,side*1.56,H/2,.1,.065,H-.06,.011,.003,platinum);
+   block(part,side*1.48,H/2,.02,.029,H-.065,.104,.005,dark);
+   block(part,side*1.56,.041,0,.216,.078,.292,.012,black);
+   block(part,side*1.56,.096,0,.192,.04,.224,.005,amber);
+   for(const off of [-1,1]){block(part,side*1.635,H-.012,off*.094,.033,.14,.032,.005,platinum);}
+ }
+ block(part,0,H-.006,0,3.35,.22,.32,.035,silver);
+ block(part,0,H-.025,.148,3.27,.16,.037,.008,dark);
+ block(part,0,H+.089,0,3.21,.061,.238,.012,platinum);
+ block(part,0,H+.125,.12,3.24,.021,.022,.006,amber);
+ block(part,0,H-.145,.036,3.07,.085,.063,.016,green);
+ const layers=[18,8,7,6,5,4][j];
+ for(let k=0;k<layers;k++){
+   const y=H-.201-k*.082;
+   block(part,0,y,.02,2.963,.081,.049,.015,jade);
+   block(part,0,y+.027,.048,2.961,.012,.019,.005,green,false);
+ }
+ const foot=H-.207-layers*.082;
+ block(part,0,foot,.038,2.967,.095,.086,.013,green);
+ block(part,0,foot-.032,.087,2.951,.03,.021,.008,goldline,false);
+ block(part,0,foot-.058,.045,2.947,.019,.068,.005,black);
+ block(part,0,.008,0,3.095,.014,.052,.005,goldline);
+}
+
+OM3.ready(document.fonts.load('700 120px Inter').then(()=>{
+ for(let j=0;j<6;j++){
+ const part=gates[j],c=document.createElement('canvas');c.width=360;c.height=248;const ctx=c.getContext('2d');ctx.fillStyle='#ffc962';ctx.fillRect(0,0,360,248);ctx.fillStyle='#061b32';ctx.font='700 175px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('0'+(6-j),180,128);
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
+ const panel=new T.Mesh(new T.PlaneGeometry(.42,.29),new T.MeshBasicMaterial({map:tex,toneMapped:false}));
+ panel.position.set(-1.29,H-.114,.174);part.add(panel);badges.push(panel);
+ }
+}));
+const sat=(x)=>Math.min(1,Math.max(0,x)),smooth=(x)=>sat(x)*sat(x)*(3-2*sat(x));
+const lerp=(a,b,z)=>a+(b-a)*z;
+const physical=studio.render;
+studio.render=(o)=>{if(world.visible)physical(o)};
+OM3.film(studio,tl,D,cam,(t)=>{
+ world.visible=t>=first&&t<real; if(!world.visible)return;
+ const f=t*30;
+ const n=[1,...notes.slice(1).map((at)=>smooth((f-at+4.6)/6.1))];
+ const count=n.reduce((a,b)=>a+b,0)-1,ratio=count/5;
+ const settle=smooth((t-2.22)/1.28),drift=smooth((t-3.50)/1.08),pull=smooth((t-4.60)/1.77);
+ const turn=smooth((t-.65)/1.95);
+ const w=1-(1-smooth((t-4.56)/2.12))**2;
+ const gap=lerp(spacing,.51,pull);
+ for(let j=5;j>=0;j--){
+   const k=5-j,obj=gates[j],p=n[k];
+   obj.visible=p>.0035;
+   const deep=k-count*.5-(1-p)*.845;
+   obj.position.set(0,0,deep*gap);
+   obj.rotation.y=.018*(1-p);
+   obj.scale.setScalar(.981+.019*p);
+   if(badges[j]){
+    const enter=smooth((f-notes[k]+2.25)/2.48);
+    const off=j===0?1:1-smooth((t-5.01-j*.018)/.19);
+    const badgeScale=enter*off;
+    badges[j].visible=badgeScale>.01;
+    badges[j].scale.setScalar(badgeScale);
+   }
+ }
+ goldLight.position.set(-2.3,2.02,(count*.5-.1)*gap);
+ goldLight.intensity=6.8+6.2*(1-settle);
+ const x=lerp(-.405*ratio-.035*(1-ratio),.13,pull)+.09*drift*(1-pull);
+ const y=lerp(1.82-.065*turn+.056*settle,2.025,pull);
+ const z=gap*2.5*pull;
+ const distance=lerp(11.5+.425*(1-smooth((f-20)/5))+8.65*ratio-.35*settle,12.6,pull);
+ const yaw=lerp(29-7.2*turn-1.6*settle-11.4*drift,21.5,pull);
+ const pitch=lerp(18.8+19.2*turn-.8*settle-2.8*drift,14.5,pull);
+ cam.set({target:[x,y,z],distance,yaw,pitch,roll:0});
+});
+OM.region('minh-hoa',(t)=>t>=first&&t<real?[50,482,980,1320]:null,'Sáu khung minh họa');
+tl.to({},{duration:D},0);window.__timelines['film']=tl;
+</script></body></html>

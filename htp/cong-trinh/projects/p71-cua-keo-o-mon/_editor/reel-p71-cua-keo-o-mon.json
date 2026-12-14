@@ -1,0 +1,9 @@
+{
+  "clean": true,
+  "music": "../../../../video/music/mixkit-house-02.mp3",
+  "music_start": 5.5,
+  "shots": [
+    {"pair": ["01-truoc.jpg", "02-sau.jpg"], "dur": 5},
+    {"photo": "02-sau.jpg", "dur": 3, "cta": true}
+  ]
+}

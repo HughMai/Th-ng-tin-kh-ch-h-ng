@@ -1,0 +1,9 @@
+{
+  "clean": true,
+  "music": "../../../../video/music/mixkit-cat-walk.mp3",
+  "music_start": 12.5,
+  "shots": [
+    {"pair": ["m145.jpg", "m144.jpg"], "dur": 5},
+    {"photo": "m144.jpg", "dur": 3, "cta": true}
+  ]
+}

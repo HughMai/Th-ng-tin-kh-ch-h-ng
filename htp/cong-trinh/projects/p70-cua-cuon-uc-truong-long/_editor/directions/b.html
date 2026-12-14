@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi" data-om-signature="off">
+<head>
+<meta charset="utf-8">
+<title>B · Tháo rời</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/om.js"></script>
+<script src="vendor/om-three.js"></script>
+<style>
+  @font-face { font-family: Inter; font-weight: 800; src: url(assets/fonts/Inter-ExtraBold.ttf); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(assets/fonts/Inter-SemiBold.ttf); }
+  html, body { margin: 0; background: #081e36; }
+  #film { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Inter; color: #fff; }
+  #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+  h1 { position: absolute; left: 76px; top: 300px; margin: 0; font-weight: 800; font-size: 100px; line-height: 1.02; letter-spacing: -2px; }
+  h1 span { color: #fbbf24; }
+  svg { position: absolute; inset: 0; }
+  .label { position: absolute; font-weight: 600; font-size: 40px; white-space: nowrap; padding: 6px 18px 8px; border-radius: 12px;
+    background: rgba(8,30,54,.72); transform: translate(var(--tx, 0), -50%); }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="b" data-width="1080" data-height="1920">
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <svg width="1080" height="1920" id="lines"></svg>
+  <h1>Cửa cuốn Úc<br><span>gồm những gì?</span></h1>
+</div>
+<script>
+  // HTP's own names for the parts (the price list: tấm liền, ray dẫn hướng, lô cuốn, giá đỡ, khóa ngang)
+  const stage = OM3.stage(document.getElementById('gl'), { background: '#0a2540', fov: 30, exposure: 1.1 });
+  OM3.lights(stage, { span: 6 });
+  OM3.cyc(stage, { color: '#12355a', y: -0.4, depth: 30, radius: 7, z: -3 });
+  const W = 3.0, TOP = 2.9, BOT = 0.5, SAGE = '#95a191';
+  const metal = (c, r = 0.35, m = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  const mesh = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; stage.add(o); return o; };
+
+  // tấm liền: one corrugated sheet, ribs every 7.5 cm like the real one
+  const sheet = new THREE.PlaneGeometry(W, TOP - BOT, 1, 320), p = sheet.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, 0.012 * Math.tanh(3 * Math.sin((2 * Math.PI * p.getY(i)) / 0.075)));
+  sheet.computeVertexNormals();
+  mesh(sheet, new THREE.MeshStandardMaterial({ color: SAGE, roughness: 0.42, metalness: 0.55, side: THREE.DoubleSide }), 0, (TOP + BOT) / 2, 0);
+
+  const barY = BOT - 0.34;                                   // đáy cửa, pulled down
+  mesh(new THREE.BoxGeometry(W + 0.04, 0.08, 0.07), metal('#cfd5cc', 0.3), 0, barY, 0);
+  const lockZ = 0.55;                                        // khóa ngang, pulled forward
+  mesh(new THREE.BoxGeometry(0.22, 0.1, 0.05), metal('#1b222b', 0.4, 0.6), 0, barY, lockZ);
+  const bolt = mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.32, 24), metal('#e4e7ec', 0.2), 0.26, barY, lockZ);
+  bolt.rotation.z = Math.PI / 2;
+
+  const drumY = TOP + 0.62;                                  // lô cuốn, lifted
+  const drum = mesh(new THREE.CylinderGeometry(0.17, 0.17, W, 64), new THREE.MeshStandardMaterial({ color: SAGE, roughness: 0.45, metalness: 0.55 }), 0, drumY, 0);
+  drum.rotation.z = Math.PI / 2;
+  const axle = mesh(new THREE.CylinderGeometry(0.035, 0.035, W + 0.7, 24), metal('#d9dde3', 0.25), 0, drumY, 0);
+  axle.rotation.z = Math.PI / 2;
+  const bx = W / 2 + 0.62;                                   // giá đỡ, pushed out
+  for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.03, 0.42, 0.42), metal('#3a4552', 0.45, 0.7), s * bx, drumY, 0);
+  const rx = W / 2 + 0.42;                                   // ray dẫn hướng, pushed out
+  for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.08, TOP - BOT + 0.2, 0.1), metal('#b9c0b6', 0.35), s * rx, (TOP + BOT) / 2, 0);
+
+  const tl = gsap.timeline({ paused: true });
+  const cam = OM.space(stage.camera, { fov: 30 });
+  cam.set({ target: [0, 2.05, 0], distance: 22.5, yaw: -34, pitch: 9, roll: 0 });
+  tl.to({}, { duration: 1 }, 0);
+
+  // labels: anchor on the part, text beside it
+  const parts = [
+    ['Lô cuốn', [-0.5, drumY + 0.17, 0], -1, 40, -80],
+    ['Giá đỡ', [bx, drumY + 0.21, 0], -1, 60, -80],
+    ['Ray dẫn hướng', [rx, 2.2, 0.05], -1, 120, 0],
+    ['Tấm liền', [-0.4, 1.2, 0.02], 1, 120, 0],
+    ['Khóa ngang', [0.1, barY, lockZ + 0.03], 1, 170, 10],
+  ];
+  const film = document.getElementById('film'), svg = document.getElementById('lines'), v = new THREE.Vector3();
+  const els = parts.map(([t]) => { const d = document.createElement('div'); d.className = 'label'; d.textContent = t; film.appendChild(d); return d; });
+  const place = () => {
+    stage.camera.updateMatrixWorld();
+    let s = '';
+    parts.forEach(([, at, side, dx, dy], i) => {
+      v.set(...at).project(stage.camera);
+      const x = ((v.x + 1) / 2) * 1080, y = ((1 - v.y) / 2) * 1920, lx = x + side * dx, ly = y + dy;
+      els[i].style.left = `${lx}px`; els[i].style.top = `${ly}px`;
+      els[i].style.setProperty('--tx', side < 0 ? '-100%' : '0');
+      s += `<line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="#fbbf24" stroke-width="4"/><circle cx="${x}" cy="${y}" r="11" fill="#fbbf24"/>`;
+    });
+    svg.innerHTML = s;
+  };
+  OM3.film(stage, tl, 1, cam, place);
+  window.__timelines['film'] = tl;
+</script>
+</body>
+</html>

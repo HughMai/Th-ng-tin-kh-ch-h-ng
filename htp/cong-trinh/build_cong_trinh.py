@@ -31,8 +31,8 @@ BIZ = {
     "name": "HƯNG THÀNH PHÁT",
     "full": "HƯNG THÀNH PHÁT DOOR",
     "tagline": "Cửa Cuốn · Cửa Kéo · Cửa Nhôm Kính",
-    "phone_main": "0963 021 639",
-    "phone_alt": "0913 574 077",
+    "phone_main": "0974 387 181",  # Hughie, every online customer (7/12/2026)
+    "phone_alt": "0963 021 639",  # Dad
     "address": "235 – 237 (281 Cũ) Võ Văn Kiệt, Bình Thủy, Cần Thơ",
     "baogia_url": "https://crm.hungthanhphat.vn/yeu-cau",
     "coverage": "Cần Thơ · Sóc Trăng · Vĩnh Long",
@@ -86,8 +86,20 @@ def parse_label(raw, folder):
     return title or folder, location, date
 
 def images(folder):
-    return sorted(f for f in os.listdir(folder)
-                  if f.lower().endswith((".jpg", ".jpeg", ".png")))
+    photos = sorted(f for f in os.listdir(folder)
+                    if f.lower().endswith((".jpg", ".jpeg", ".png"))
+                    and os.path.isfile(os.path.join(folder, f)))
+    selection = os.path.join(folder, "_anh-dang.txt")
+    if not photos or not os.path.isfile(selection):
+        return photos
+    with open(selection, encoding="utf-8-sig") as source:
+        selected = [line.strip() for line in source if line.strip()]
+    if not selected or len(set(selected)) != len(selected):
+        raise ValueError(f"{selection}: list each selected photo once, in posting order")
+    for name in selected:
+        if name not in photos:
+            raise ValueError(f"{selection}: photo not found in this project: {name}")
+    return selected
 
 # ---- scan --------------------------------------------------------------------
 def collect():
@@ -104,10 +116,19 @@ def collect():
             lbl_path = os.path.join(fp, "_label.txt")
             raw = open(lbl_path, encoding="utf-8").read() if os.path.exists(lbl_path) else d
             title, loc, date = parse_label(raw, d)
+            # Page keeper's approved write-up (the post's ## Website section) replaces the template.
+            writeup = ""
+            wp = os.path.join(fp, "_bai-viet.md")
+            if os.path.exists(wp):
+                body = open(wp, encoding="utf-8").read().strip()
+                if body.lower().startswith("title:"):
+                    first, _, body = body.partition("\n")
+                    title = first.split(":", 1)[1].strip() or title
+                writeup = body.strip()
             items.append({
                 "id": d, "cat": classify(raw),
                 "title": title, "loc": loc, "date": date,
-                "rel": "projects/" + d, "cover": imgs[0], "imgs": imgs,
+                "rel": "projects/" + d, "cover": imgs[0], "imgs": imgs, "writeup": writeup,
             })
     for d in sorted(os.listdir(HERE)):
         fp = os.path.join(HERE, d)
@@ -115,16 +136,20 @@ def collect():
             imgs = images(fp)
             if not imgs:
                 continue
-            title, loc, date = parse_label(d.replace("-", " "), d)
+            lbl_path = os.path.join(fp, "_label.txt")
+            raw = open(lbl_path, encoding="utf-8").read() if os.path.exists(lbl_path) else ""
+            title, loc, date = parse_label(raw or d.replace("-", " "), d)
             items.append({
-                "id": d, "cat": classify(d.replace("-", " ")),
-                "title": title.title(), "loc": loc, "date": date,
+                "id": d, "cat": classify(raw or d.replace("-", " ")),
+                "title": title if raw else title.title(), "loc": loc, "date": date,
                 "rel": d, "cover": imgs[0], "imgs": imgs,
             })
     return items
 
 # ---- honest, templated per-project description (no fabricated facts) ----------
 def describe(it):
+    if it.get("writeup"):
+        return it["writeup"]  # paragraphs split by blank lines; the site renders each as a <p>
     cat = CAT_NAME[it["cat"]].lower()
     lead = "Công trình " + cat + " do Hưng Thành Phát thi công"
     if it["loc"]:

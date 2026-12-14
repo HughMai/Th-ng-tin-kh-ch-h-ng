@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi" data-om-signature="off" data-composition-variables='[{"id":"titleA","label":"Vách kính","default":"Vách kính\nvăn phòng","type":"string","group":"HTP"},{"id":"place","label":"Ninh Kiều, Cần Thơ","default":"Ninh Kiều, Cần Thơ","type":"string","group":"HTP"},{"id":"telA","label":"0974 387 181","default":"0974 387 181","type":"string","group":"HTP"},{"id":"telB","label":"0963 021 639","default":"0963 021 639","type":"string","group":"HTP"},{"id":"web","label":"hungthanhphat.vn","default":"hungthanhphat.vn","type":"string","group":"HTP"},{"id":"street","label":"235–237 Võ Văn Kiệt","default":"235–237 Võ Văn Kiệt","type":"string","group":"HTP"},{"id":"city","label":"Bình Thủy, Cần Thơ","default":"Bình Thủy, Cần Thơ","type":"string","group":"HTP"}]'>
+<head><meta charset="utf-8"><title>Vách kính văn phòng · Ninh Kiều</title>
+<script src="vendor/gsap.min.js"></script><script src="vendor/om.js"></script>
+<style>
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-Medium.ttf");font-weight:500;font-display:block}
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-SemiBold.ttf");font-weight:600;font-display:block}
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-Bold.ttf");font-weight:700;font-display:block}
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-ExtraBold.ttf");font-weight:800;font-display:block}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;background:#062939}
+#film{width:1080px;height:1920px;font-family:Inter,sans-serif;font-weight:800;position:relative;overflow:hidden;background:#062939;color:#f8fffb}
+.scene,.full{width:1080px;height:1920px;position:absolute;inset:0;overflow:hidden}
+.scene{opacity:0}
+.copy{position:absolute;line-height:1.12;white-space:nowrap;letter-spacing:-.047em}
+img{position:absolute;display:block}
+.shot{position:absolute;width:1108px;height:1477px;left:0;top:0;transform-origin:0 0}
+.shot img{inset:0;width:100%;height:100%}
+.soft{filter:blur(12px)}
+.pic4 .soft{mask-image:radial-gradient(ellipse 67px 103px at 23px 324px,#000 73%,transparent 100%),radial-gradient(ellipse 84px 85px at 949px 437px,#000 73%,transparent 100%),radial-gradient(ellipse 93px 111px at 371px 770px,#000 73%,transparent 100%),radial-gradient(ellipse 97px 109px at 872px 1054px,#000 73%,transparent 100%),radial-gradient(ellipse 92px 81px at 959px 1130px,#000 73%,transparent 100%)}
+.pic2 .soft{mask-image:radial-gradient(ellipse 114px 116px at 780px 732px,#000 73%,transparent 100%),radial-gradient(ellipse 50px 44px at 800px 818px,#000 73%,transparent 100%),radial-gradient(ellipse 96px 76px at 794px 644px,#000 73%,transparent 100%),radial-gradient(ellipse 81px 77px at 380px 714px,#000 73%,transparent 100%),radial-gradient(ellipse 86px 77px at 540px 714px,#000 73%,transparent 100%)}
+#intro{opacity:1;background:#dae8e0}
+#bare{left:-247px;top:60px;transform:scale(1.33)}
+#preview{left:324px;top:-20px;transform:scale(1.67)}
+#blade{position:absolute;left:494px;top:564px;height:1410px;width:13px;background:linear-gradient(90deg,#9d732f,#ffc963 36%,#ffebaf 75%,#fff);box-shadow:0 0 18px #1934355a}
+#after{clip-path:inset(0 0 0 500px)}
+#intro .haze{background:linear-gradient(180deg,#f5f5eecf 3%,#f1f6eff7 20%,#f1f6eff0 28%,#e5f2eb02 38%,transparent 71%,#07393a57)}
+#titleA{left:70px;color:#095c55;font-size:158px;letter-spacing:-.043em;word-spacing:.04em;line-height:.966;white-space:pre;top:295px}
+#titleA::first-line{color:#062939}
+#crew{background:#e9ebe5}
+#crew .grade{background:linear-gradient(180deg,#051c2c33,transparent 26%,transparent 69%,#021f2e63)}
+#glass,#office{background:linear-gradient(172deg,#c9dbd6,#eff1ef 34%,#c4efe4 59%,#56968f 77%,#0c414d)}
+.facets{position:absolute;left:0;bottom:-5px;width:1080px;height:715px;display:flex;overflow:hidden;background:linear-gradient(128deg,#badbd1,#397875 62%,#1f515a)}
+.facets i{position:relative;width:20%;height:100%;background:linear-gradient(135deg,#f7fff930,transparent 49%,#05283830);border-left:2px solid #ffffff37}
+.facets i:nth-child(2n){background:linear-gradient(165deg,#7dd7cd42,#edf4e70a 45%,#041d293f)}
+.facets i:nth-child(3n){background:linear-gradient(116deg,#eaffef04,#dff7ef24 52%,transparent 53%)}
+#glass .facets{height:286px}
+#glass .veil,#office .veil{background:linear-gradient(180deg,#d5ded9 0%,#d5ded9 15%,transparent 23%,transparent 80%,#0b404d82 87%)}
+#office .veil{background:linear-gradient(180deg,#d5ded9 0%,#d5ded9 13%,transparent 24%)}
+#front{position:absolute;top:203px;left:0;width:1080px;transform-origin:50% 63%}
+#local{position:absolute;left:176px;top:692px;width:768px;height:289px;background:linear-gradient(114deg,#052839,#093d42 90%);box-shadow:0 8px 26px #001c2530}
+#local:before{content:'';position:absolute;left:0;top:0;bottom:0;width:8px;background:#efbb5b}
+#place{top:103px;left:0;width:100%;text-align:center;font-size:68px;font-weight:700;letter-spacing:-.044em}
+#office .facets{height:698px;border-top:5px solid #e9bf6a}
+#card{background:linear-gradient(128deg,#0b4045,#062639 65%,#0b3c43)}
+#card .facets{height:589px;opacity:.39}
+#brand{left:301px;top:299px;width:452px}
+#card .copy{left:0;width:1054px;text-align:center}
+#telA,#telB{font-size:118px;font-weight:700;letter-spacing:-.042em;font-variant-numeric:tabular-nums}
+#telA{top:551px}#telB{top:692px}
+#web{top:887px;font-size:62px;font-weight:600;color:#ffce71;letter-spacing:-.033em}
+#street,#city{font-size:48px;font-weight:500;letter-spacing:-.014em}
+#street{top:1037px}#city{top:1100px}
+#rule{position:absolute;top:516px;left:140px;width:774px;height:4px;background:#edb658}
+</style></head>
+<body><div id="film" data-composition-id="film" data-width="1080" data-height="1920">
+<section id="intro" class="scene"><div id="bare" class="shot pic4"><img data-om-id="bare-photo" src="assets/p04.jpg"><img class="soft" src="assets/p04.jpg"></div><div class="full" id="after"><div id="preview" class="shot pic2"><img data-om-id="preview-photo" src="assets/p02.jpg"><img class="soft" src="assets/p02.jpg"></div></div><div id="blade"></div><div class="full haze"></div><div class="copy" id="titleA" data-var-text="titleA" data-om-id="titleA">Vách kính
+văn phòng</div></section>
+<section id="crew" class="scene"><div id="frame" class="shot pic4"><img data-om-id="frame-photo" src="assets/p04.jpg"><img class="soft" src="assets/p04.jpg"></div><div class="full grade"></div></section>
+<section id="glass" class="scene"><div id="panels" class="shot pic2"><img data-om-id="panels-photo" src="assets/p02.jpg"><img class="soft" src="assets/p02.jpg"></div><div class="full veil"></div><div class="facets"><i></i><i></i><i></i><i></i><i></i></div></section>
+<section id="office" class="scene"><img id="front" data-om-id="reception-photo" src="assets/p01.jpg"><div class="full veil"></div><div id="local"><div class="copy" id="place" data-var-text="place" data-om-id="place">Ninh Kiều, Cần Thơ</div></div><div class="facets"><i></i><i></i><i></i><i></i><i></i></div></section>
+<section id="card" class="scene"><div class="facets"><i></i><i></i><i></i><i></i><i></i></div><img id="brand" data-om-id="brand" src="assets/logo.png"><div id="rule"></div><div class="copy" id="telA" data-var-text="telA" data-om-id="telA">0974 387 181</div><div class="copy" id="telB" data-var-text="telB" data-om-id="telB">0963 021 639</div><div class="copy" id="web" data-var-text="web" data-om-id="web">hungthanhphat.vn</div><div class="copy" id="street" data-var-text="street" data-om-id="street">235–237 Võ Văn Kiệt</div><div class="copy" id="city" data-var-text="city" data-om-id="city">Bình Thủy, Cần Thơ</div></section>
+<audio id="score" src="assets/p73-house02.wav" data-start="0" data-duration="11.7" data-track-index="8" data-volume="1"></audio>
+</div>
+<script>
+const tl=gsap.timeline({paused:true}),s=f=>Math.max(0,(f-.5)/30);
+function scene(id,a,b){tl.addLabel('scene:'+id,s(a));if(a)tl.set('#'+id,{opacity:1},s(a));if(b<351)tl.set('#'+id,{opacity:0},s(b))}
+function go(el,start,end,a,b,ease='none'){tl.fromTo(el,start,{...end,immediateRender:false,duration:s(b)-s(a),ease},s(a))}
+scene('intro',0,59);scene('crew',59,117);scene('glass',117,190);scene('office',190,263);scene('card',263,351);
+function wipe(a,b,x,y,e){go('#after',{clipPath:'inset(0px 0px 0px '+x+'px)'},{clipPath:'inset(0px 0px 0px '+y+'px)'},a,b,e);go('#blade',{x:x-500},{x:y-500},a,b,e)}
+wipe(0,15,500,580,'power2.out');wipe(15,44,580,-32,'power2.inOut');
+go('#bare',{x:0},{x:-53},0,44);
+go('#preview',{x:0},{x:14},0,15);
+go('#preview',{x:14},{x:-363},15,44,'power2.inOut');
+go('#preview',{x:-363},{x:-376},44,59,'power1.out');
+go('#frame',{x:-355,y:-64,scale:1.38},{x:-303,y:-76,scale:1.36},59,88,'power1.out');
+go('#frame',{x:-1124,y:-351,scale:2.07},{x:-1193,y:-417,scale:2.17},88,117,'power1.inOut');
+go('#panels',{x:-28,y:222,scale:1.024},{x:-1,y:260,scale:.977},117,190,'power2.out');
+go('#front',{scale:1.012},{scale:1.064},190,263,'power1.inOut');
+go('#office .facets',{opacity:1},{opacity:.22},234,263,'power2.inOut');
+go('#rule',{scaleX:.18},{scaleX:1},263,293,'power2.out');
+go('#card .facets',{y:60,opacity:.2},{y:0,opacity:.39},263,351,'power2.out');
+tl.to({},{duration:11.7},0);window.__timelines.film=tl;
+</script></body></html>

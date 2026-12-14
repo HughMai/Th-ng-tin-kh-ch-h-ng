@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="vi" data-om-signature="off" data-composition-variables='[{"id":"product","label":"Dòng cửa","type":"string","default":"CỬA CUỐN CÔNG NGHỆ ÚC","group":"Công trình"},{"id":"widthLabel","label":"Chiều ngang","type":"string","default":"7,10 m","group":"Công trình"},{"id":"motorLabel","label":"Trục","type":"string","default":"Motor ngoài · Cao 3,8 m","group":"Công trình"},{"id":"districtLabel","label":"Khu vực","type":"string","default":"An Khánh, Cần Thơ","group":"Công trình"},{"id":"phone1","label":"Điện thoại 1","type":"string","default":"0974 387 181","group":"Liên hệ"},{"id":"phone2","label":"Điện thoại 2","type":"string","default":"0963 021 639","group":"Liên hệ"},{"id":"web","label":"Trang web","type":"string","default":"hungthanhphat.vn","group":"Liên hệ"},{"id":"address","label":"Địa chỉ","type":"string","default":"235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ","group":"Liên hệ"}]'>
+<head>
+<meta charset="utf-8">
+<title>HTP · Cuộn thép 7,10 m · An Khánh</title>
+<script src="vendor/gsap.min.js"></script><script src="vendor/om.js"></script>
+<style id="om-fonts">
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-Medium.ttf");font-weight:500}
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-SemiBold.ttf");font-weight:600}
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-Bold.ttf");font-weight:700}
+@font-face{font-family:Inter;src:url("assets/fonts/Inter-ExtraBold.ttf");font-weight:800}
+</style>
+<style>
+:root{--ink:#071e31;--gold:#ffc44c;--pale:#f6f8f6}
+*{box-sizing:border-box}
+html,body,#film,section,.fill{position:absolute;inset:0;overflow:hidden;margin:0}
+body{font-family:Inter,sans-serif;font-weight:600;color:var(--pale);background:var(--ink);font-kerning:normal;text-rendering:geometricPrecision}
+section{opacity:0;background:var(--ink)}
+#floor{opacity:1}
+#floorPhoto{transform:translate3d(-303px,-211px,0) scale(1.82)}
+#length{transform:scale(.965)}
+#pole{stroke-dashoffset:.35}
+#trace{stroke-dashoffset:.12}
+#beam{transform:translate3d(-521px,-670px,0) scale(2.34)}
+#hero{transform:translate3d(-6px,348px,0) scale(1.138)}
+.photo,.photo img,.photo svg{position:absolute;width:960px;height:1280px;top:0;left:0;transform-origin:0 0}
+.photo svg{overflow:visible}.term{opacity:0}
+img{display:block}
+.txt{position:absolute;white-space:nowrap;text-align:center;width:100%;line-height:1.18}
+.ink{background:radial-gradient(ellipse at 20% 5%,#173e53 0%,#0b293d 29%,#061b2d 70%)}
+#floor .top{background:linear-gradient(#061b2ded 1%,#061b2ddc 19%,#061b2da2 28%,#061b2d22 36%,transparent 43%),linear-gradient(0deg,#05182a8a,transparent 12%)}
+#product{top:295px;font-size:46px;font-weight:700;letter-spacing:3.6px;text-shadow:0 2px 18px #081a2d80}
+.size{font-size:188px;letter-spacing:-7px;line-height:1.08;font-weight:800;color:var(--gold);top:348px;text-shadow:0 6px 22px #00182e55}
+#floor .size{transform-origin:center center}
+#hoist .top{background:linear-gradient(180deg,#05182be6 0%,#05182b3a 18%,transparent 32%,transparent 42%,#061e35c9 54%,#06192eee 65%,#06192e96 96%)}
+#motor{font-size:74px;font-weight:800;letter-spacing:-3px;top:1082px;text-shadow:0 3px 15px #02152999}
+#house .photo img{clip-path:polygon(0 27%,100% 16.95%,100% 100%,0 100%)}
+#house .shade{background:linear-gradient(180deg,transparent 62%,#071c3138 69%,#071c31ed 81%,#061b2d 86%)}
+#district{top:295px;font-size:47px;letter-spacing:1px;font-weight:600}
+#house .size{top:372px;font-size:155px;letter-spacing:-4px}
+#point{position:absolute;top:0;left:0;height:1920px;width:1080px}
+#endLogo{position:absolute;top:298px;left:228px;width:624px;height:auto}
+.phone{font-size:106px;font-weight:800;letter-spacing:-4px;line-height:1.13;font-variant-numeric:tabular-nums}
+#one{top:666px}#two{top:792px}
+.web{top:981px;color:var(--gold);font-size:57px;letter-spacing:-1px;font-weight:700}
+.addr{top:1090px;font-size:39px;font-weight:500;letter-spacing:-.7px}
+#cutline{position:absolute;inset:0;width:100%;height:100%}
+.draw{fill:none;stroke:var(--gold);stroke-linecap:butt;stroke-linejoin:round}
+#cardline{position:absolute;top:603px;left:153px;width:774px;height:3px;background:linear-gradient(to right,transparent,#e9b34e 20% 80%,transparent)}
+#beam .draw,#floorPhoto .draw{filter:drop-shadow(0 0 1.2px #051f2e) drop-shadow(0 1px 2px #051f2ecc)}
+.texture{position:absolute;inset:-250px;background:repeating-linear-gradient(0deg,#1e3f5100 0px,#6f94a311 28px,#6f94a318 29px,#02122160 31px,#0212212e 32px,transparent 43px);transform:rotate(-7.6deg);mask-image:linear-gradient(0deg,#000 12%,transparent 45%,transparent 80%,#000)}
+</style></head>
+<body><div id="film" data-composition-id="film" data-width="1080" data-height="1920">
+<audio id="htp-track" src="assets/cat-walk-135.wav" data-start="0" data-duration="11.500" data-track-index="8" data-volume="1"></audio>
+<section id="floor" data-om-id="cuon">
+ <div class="photo" id="floorPhoto"><img src="assets/01.jpg" alt="">
+ <svg viewBox="0 0 960 1280" data-om-id="do-cuon">
+ <g class="draw" stroke-width="3">
+ <path opacity=".54" d="M542 440L579 442 M565 1020L652 1025"/>
+ <path id="pole" pathLength="1" stroke-dasharray="1" d="M569 442L637 1024"/>
+ <path d="M559 448L579 436 M620 1036L653 1012" stroke-width="4"/>
+ <path id="trace" d="M569 442L637 1024" stroke-width="5.4" stroke="#fff" pathLength="1" stroke-dasharray=".11 1"/>
+ </g></svg></div>
+ <div class="fill top"></div>
+ <div class="txt" id="product" data-om-id="he-cua" data-om-var="product"></div>
+ <div class="txt size" id="length" data-om-id="cuon-ngang" data-om-var="widthLabel"></div>
+</section>
+<section id="hoist" data-om-id="truc">
+ <div class="photo" id="beam"><img src="assets/02.jpg" alt="">
+ <svg viewBox="0 0 960 1280"><g class="draw" stroke-width="2.3" data-om-id="vi-tri-motor">
+ <path id="call" d="M386 619L427 701L427 737" pathLength="1" stroke-dasharray="1"/>
+ <circle id="spot" cx="373" cy="602" r="22"/>
+ <circle id="pulse" cx="373" cy="602" r="22"/>
+ </g></svg>
+ </div>
+ <div class="fill top"></div><div id="motor" class="txt" data-om-var="motorLabel" data-om-id="motor"></div>
+</section>
+<section id="house" class="ink" data-om-id="cua">
+ <div id="hero" class="photo"><img src="assets/03.jpg" alt="">
+ <svg viewBox="0 0 960 1280">
+ <g class="draw" stroke-width="4" data-om-id="do-mang">
+ <path id="barL" d="M494 259 L50 319" pathLength="1" stroke-dasharray="1"/>
+ <path id="barR" d="M494 259 L936 199" pathLength="1" stroke-dasharray="1"/>
+ <path class="term" d="M50 296L50 345M936 176L936 224" stroke-width="3"/>
+ <path class="term" d="M60 309L40 329M946 189L926 209" stroke-width="6"/>
+ </g></svg></div>
+ <div class="fill shade"></div><div class="texture"></div>
+ <div class="txt" id="district" data-om-var="districtLabel" data-om-id="dia-diem"></div>
+ <div class="txt size" id="width" data-om-var="widthLabel" data-om-id="ngang"></div>
+</section>
+<section id="finale" class="ink" data-om-id="lien-he">
+ <div class="texture" id="slats"></div>
+ <img id="endLogo" data-om-id="htp" src="assets/logo.png" alt="">
+ <div id="cardline"></div>
+ <div class="txt phone" id="one" data-om-var="phone1" data-om-id="dt1"></div>
+ <div class="txt phone" id="two" data-om-var="phone2" data-om-id="dt2"></div>
+ <div class="txt web" data-om-var="web" data-om-id="web"></div>
+ <div class="txt addr" data-om-var="address" data-om-id="dia-chi"></div>
+</section>
+</div>
+<script>
+const V=OM.vars();
+document.querySelectorAll('[data-om-var]').forEach(el=>el.textContent=V[el.dataset.omVar]);
+const tl=gsap.timeline({paused:true}),D=11.5, b=60/135, A=67/30,H=134/30,C=267/30;
+const move=(s,f,t,start,d,ease='power2.out')=>tl.fromTo(s,f,{...t,duration:d,ease,immediateRender:false},start);
+function shot(s,a,z){
+  tl.addLabel('scene:'+s,a);
+  if(a>0)move('#'+s,{opacity:0},{opacity:1},a-.002,.001,'none');
+  if(z<D)move('#'+s,{opacity:1},{opacity:0},z-.002,.001,'none');
+}
+shot('floor',0,A);shot('hoist',A,H);shot('house',H,C);shot('finale',C,D);
+function pose(scale,x,y){return {scale,x,y,transformOrigin:'0 0',force3D:true}}
+function cam(s,f,t,start,d,ease){move(s,pose(...f),pose(...t),start,d,ease)}
+gsap.set("#floorPhoto",pose(1.82,-303,-211));
+cam('#floorPhoto',[1.82,-303,-211],[1.67,-251,-132],0,1.76,'power2.out');
+cam('#floorPhoto',[1.67,-251,-132],[1.86,-356,-218],1.76,A-1.76,'power2.in');
+move('#length',{scale:.965},{scale:1},0,b,'power2.out');
+move('#pole',{strokeDashoffset:.35},{strokeDashoffset:0},0,b*1.95,'power2.out');
+move('#trace',{strokeDashoffset:.12},{strokeDashoffset:-1},.06,b*2.13,'power1.inOut');
+move('#trace',{strokeDashoffset:-1},{strokeDashoffset:.12},b*3,b*1.8,'power2.in');
+cam('#beam',[2.34,-521,-670],[1.83,-575,-393],A,H-A,'power2.out');
+move('#motor',{y:24},{y:0},A,.29);
+move('#spot',{scale:1.55,opacity:.2,svgOrigin:'373 602'},{scale:1,opacity:1,svgOrigin:'373 602'},A,.38);
+move('#pulse',{scale:1,opacity:1,svgOrigin:'373 602'},{scale:2.1,opacity:0,svgOrigin:'373 602'},A+.26,.69);
+move('#call',{strokeDashoffset:1},{strokeDashoffset:0},A,.54);
+move('#call',{strokeDashoffset:0},{strokeDashoffset:1},H-.36,.36,'power2.in');
+cam('#hero',[1.138,-6,348],[1.125,0,330],H,C-H,'power1.out');
+move('#width',{scale:.88},{scale:1},H,b);
+move('#barL,#barR',{strokeDashoffset:.72},{strokeDashoffset:0},H,b*1.94);
+move('.term',{opacity:0},{opacity:1},H+b*1.5,.15);
+move('#barL,#barR',{strokeDashoffset:0},{strokeDashoffset:1},C-b*.95,b*.95,'power2.in');
+move('.term',{opacity:1},{opacity:0},C-b*.95,.2);
+move('#cardline',{scaleX:.12},{scaleX:1},C,b);
+move('#endLogo',{scale:.96},{scale:1},C,b);
+move('#one,#two,.web,.addr',{y:18},{y:0},C,.25);
+move('#slats',{y:42},{y:-25},C,D-C,'none');
+window.__timelines['film']=tl;
+</script></body></html>

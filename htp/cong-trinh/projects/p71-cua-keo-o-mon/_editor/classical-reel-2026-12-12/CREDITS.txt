@@ -1,0 +1,16 @@
+﻿CREDITS — Cửa kéo Ô Môn Reel (Classical Fast Cut, 2026-12-12)
+
+Photos:
+- Owner's original site photographs from "C:\Users\mth97\Downloads\Cửa kéo hôm nay" (11 photos, Hưng Thành Phát Door).
+
+Font:
+- Be Vietnam Pro (OFL-1.1) — https://github.com/google/fonts/tree/main/ofl/bevietnampro
+
+Audio:
+- Original 144 BPM Classical Chamber Allegro in D Major composed offline using lemomo-ai/lemo-opuscar's sampler.py (MIT).
+- Samples (CC0 1.0): VS Chamber Orchestra: Community Edition (Versilian Studios) — https://github.com/sgossner/VSCO-2-CE
+- Subtle wipe whoosh from lemomo-ai/lemo-opuscar core/audio/sfx.py (MIT).
+
+Video & Delivery Pipeline:
+- Directing method & sampled-instrument toolchain: lemomo-ai/lemo-opuscar (MIT code / CC BY-NC 4.0 docs).
+- Reels export, compliance checks, and safe-zone inspection: kajisho5/ffmpeg-skill (MIT).

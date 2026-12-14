@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi" data-om-signature="off" data-composition-variables='[{"id": "hook", "label": "Câu mở", "default": "Nhìn từ trên xuống.", "type": "string", "group": "Lời trên phim"}, {"id": "district", "label": "Khu vực", "default": "NINH KIỀU", "type": "string", "group": "Lời trên phim"}, {"id": "before", "label": "Nhãn trước", "default": "TRƯỚC KHI LẮP", "type": "string", "group": "Lời trên phim"}, {"id": "after", "label": "Nhãn sau", "default": "SAU KHI LẮP", "type": "string", "group": "Lời trên phim"}, {"id": "title", "label": "Tiêu đề", "default": "Lan can kính cong", "type": "string", "group": "Lời trên phim"}, {"id": "phone1", "label": "Điện thoại 1", "default": "0974 387 181", "type": "string", "group": "Lời trên phim"}, {"id": "phone2", "label": "Điện thoại 2", "default": "0963 021 639", "type": "string", "group": "Lời trên phim"}, {"id": "web", "label": "Trang web", "default": "hungthanhphat.vn", "type": "string", "group": "Lời trên phim"}]'>
+<meta charset="utf-8"><title>Nhìn từ trên xuống · HTP Door</title>
+<script src="vendor/gsap.min.js"></script><script src="vendor/om.js"></script>
+<style>
+@font-face{font-family:Inter;src:url(assets/fonts/Inter-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:Inter;src:url(assets/fonts/Inter-SemiBold.ttf);font-weight:600}
+*{box-sizing:border-box}html,body{margin:0;background:#081c2e}
+#film{width:1080px;height:1920px;position:relative;overflow:hidden;background:#081c2e;color:#fff5e5;font-family:Inter,Arial}
+.scene,.image,.wash{position:absolute;inset:0}.scene{opacity:0;overflow:hidden}.scene:first-of-type{opacity:1}
+.image{width:100%;height:100%;object-fit:cover;display:block}
+.over{object-position:51% 53%}.bend{object-position:48% 49%}.stair{object-position:48% 53%}
+.wash{background:linear-gradient(0deg,#081c2e 7%,#081c2efb 15%,#081c2ecc 28%,#081c2e24 53%,transparent 68%,#081c2e55 100%)}
+.fitbg{position:absolute;inset:-30px;background-image:url(assets/bare.jpg);background-position:center;background-size:cover;filter:blur(32px) brightness(.49)}
+.bare{object-fit:contain}.paperwash{background:linear-gradient(0deg,#081c2ebf 0%,transparent 46%,transparent 75%,#081c2e55 100%)}
+.top{position:absolute;top:307px;left:70px;right:115px;display:flex;justify-content:space-between;align-items:center}
+.top span,.tag{background:#081c2e;color:#fff2de;font-weight:600;font-size:21px;letter-spacing:3px;padding:13px 17px}
+.tag{position:absolute;left:72px;top:1085px}
+.hook{position:absolute;left:70px;top:995px;white-space:normal;margin:0;width:620px;font-size:92px;line-height:1.01;font-weight:800;letter-spacing:-5px;text-wrap:balance}
+.accent{position:absolute;left:70px;top:960px;width:60px;height:4px;background:#efb066;transform-origin:left center}
+.band{position:absolute;inset:0;background:linear-gradient(0deg,#081c2efa 13%,#081c2eef 29%,#081c2ea8 47%,transparent 75%);opacity:0}
+.end{position:absolute;left:72px;top:826px;right:120px;opacity:0}
+.end .logo{display:block;width:239px;max-height:114px;object-fit:contain;object-position:left center;margin-bottom:25px}
+.end h2{font-size:66px;letter-spacing:-2.5px;line-height:1;margin:0 0 32px;font-weight:800}
+.end .p{font-size:32px;font-weight:600;letter-spacing:.3px;margin:0 0 15px;color:#ffe3b8}
+.end .web{font-size:29px;font-weight:600;color:#fff5e5}
+</style>
+<main id="film" data-composition-id="film" data-width="1080" data-height="1920" data-duration="12.933">
+<audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="12.933" data-track-index="8" data-volume="1"></audio>
+<section class="scene" id="opening"><img class="image over" src="assets/overhead.jpg" alt=""><div class="wash"></div>
+<div class="top"><span>HTP DOOR</span><span data-var-text="district">NINH KIỀU</span></div>
+<div class="accent"></div><h1 class="hook" data-var-text="hook" data-om-id="opening-title">Nhìn từ trên xuống.</h1></section>
+<section class="scene" id="before-shot"><div class="fitbg"></div><img class="image bare" src="assets/bare.jpg" alt=""><div class="paperwash"></div><div class="tag" data-var-text="before" data-om-id="before-label">TRƯỚC KHI LẮP</div></section>
+<section class="scene" id="reveal"><img class="image over" src="assets/overhead.jpg" alt=""><div class="paperwash"></div><div class="tag" data-var-text="after" data-om-id="after-label">SAU KHI LẮP</div></section>
+<section class="scene" id="turn"><img class="image bend" src="assets/bend.jpg" alt=""></section>
+<section class="scene" id="close"><img class="image stair" src="assets/stair.jpg" alt=""></section>
+<section class="scene" id="ground"><img class="image stair" src="assets/stair.jpg" alt=""><div class="band"></div><div class="end"><img class="logo" src="assets/logo.png" alt="HTP Door"><h2 data-var-text="title" data-om-id="end-title">Lan can kính cong</h2><p class="p"><span data-var-text="phone1">0974 387 181</span> · <span data-var-text="phone2">0963 021 639</span></p><span class="web" data-var-text="web">hungthanhphat.vn</span></div></section>
+</main>
+<script>
+(() => {
+  if(window.OM) OM.vars();
+  const tl=gsap.timeline({paused:true}); window.__timelines=window.__timelines||{}; window.__timelines.film=tl;
+  const cut=(from,to,t,label)=>{tl.addLabel('scene:'+label,t);tl.set('#'+from,{opacity:0},t).set('#'+to,{opacity:1},t)};
+  const move=(sel,from,to,t,dur,ease='none')=>tl.fromTo(sel,from,{...to,duration:dur,ease,immediateRender:false},t);
+  tl.addLabel('scene:opening',0);
+  move('#opening .image',{scale:1.05,rotation:-0.9},{scale:1.18,rotation:0.3},0,1.850,'power1.out');
+  move('#opening .accent',{scaleX:.48},{scaleX:1},0,.46,'power2.out');
+  cut('opening','before-shot',1.850,'before');
+  move('#before-shot .tag',{opacity:.75,y:10},{opacity:1,y:0},1.85,.18,'power2.out');
+  cut('before-shot','reveal',3.700,'after');
+  move('#reveal .image',{scale:1.12,rotation:-0.8},{scale:1.30,rotation:1.2},3.700,1.85,'power1.out');
+  cut('reveal','turn',5.550,'bend');
+  move('#turn .image',{scale:1.23,x:-32,y:20},{scale:1.38,x:-60,y:47},5.550,.916);
+  cut('turn','close',6.467,'rail');
+  move('#close .image',{scale:1.33,x:79,y:18},{scale:1.22,x:60,y:14},6.467,.916,'power1.out');
+  cut('close','ground',7.383,'stair');
+  move('#ground .image',{scale:1.07,y:0},{scale:1.02,y:0},7.383,2.77,'power1.out');
+  tl.addLabel('scene:contact',10.167);
+  move('#ground .band',{opacity:0},{opacity:1},10.167,.40,'power1.out');
+  move('#ground .end',{opacity:0,y:15},{opacity:1,y:0},10.167,.37,'power2.out');
+  tl.to({},{duration:2.766},10.167);
+})();
+</script></html>

@@ -15,7 +15,7 @@ Image note: photos are copied AS-IS. Many still carry the old-hotline watermark
 import os, json, shutil
 from build_cong_trinh import collect, CAT_NAME, CAT_ORDER, describe
 
-SITE = r"C:\Users\mth97\Website-HTP"
+SITE = os.environ.get("HTP_SITE") or r"C:\Users\mth97\Website-HTP"  # publish_web.py points it at a clean worktree
 PUB = os.path.join(SITE, "public", "cong-trinh")
 DATA_TS = os.path.join(SITE, "lib", "cong-trinh-data.ts")
 
