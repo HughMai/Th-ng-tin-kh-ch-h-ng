@@ -2772,6 +2772,405 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **What would change it:** the family wanting the báo giá/hợp đồng clean too, or needing discounts larger than half a đơn.
 **Owner:** Hughie
 
+## 2026-12-03 — The nhôm kính ad page asks for the door before the number; "nhôm hệ Xingfa" only
+**Decision:** the nhôm kính ad page opens on five photos from HTP's own jobs to tap (4 cánh, 2 cánh, cửa sổ, cửa lùa, vách kính) and a "kiểu khác" tile, then asks for a rough size or "chưa đo", then the Zalo number. The CRM lead's need names the door and the size. The page says "nhôm hệ Xingfa" and never "chính hãng" or CO/CQ about the aluminium. Built as a localhost sample (`/lp/cua-nhom-kinh-xingfa-can-tho`, Website-HTP branch `feat/lp-nhom-kinh-sample`), not live.
+**Why:** the current page took 124 clicks and 0 taps. Its searchers type "xingfa", "2 cánh", "4 cánh" and are still comparing designs, and the page shows no door and asks only for a phone number. Picking a door first answers the search (message match) and gives an easy first step. The quote then comes back for the door they picked. Hughie chose this over the one-field page on 03/12. CO/CQ papers for HTP's aluminium are unconfirmed (ask Dad), so the page claims nothing it can't show.
+**Trade-offs:**
+- Two taps stand between the visitor and the number field. A visitor who already wants a call has the header call button and the call/Zalo row under the card.
+- Prices stay gated (13/11): one "từ" price, and the picker calculates nothing.
+- The evidence for "a few steps before the phone ask" is vendor data, not controlled studies (`htp/ads/lp-nhom-kinh-2026-12-03.md`). HTP's own leads per click decide it.
+**Rejected:** an instant price calculator (breaks the price gate); a long "49+ mẫu" gallery with a hotline (the local competitor's page); "nhôm Xingfa chính hãng, có CO/CQ" (unconfirmed).
+**What would change it:** about 150 clicks with no more leads than the cửa cuốn pages get per click; Dad confirming genuine Xingfa with papers (then the claim can be stronger).
+**Owner:** Hughie
+
+## 2026-12-03 — AI Reels: "Ảnh minh họa" moves inside the Reels safe zone; organic posts go out with Meta's AI label (proposed)
+**Context:** The cửa nhôm kính reel (`htp/ads/meta-reel-nhom-kinh-2026-12-03.md`) is the first "một ngày" reel written for the Facebook Page and Instagram as an organic Reel. ffmpeg-skill's `look.py --safe reels` showed the Reels account name, caption and buttons covering the bottom ~22% of the frame, where the cửa cuốn and cửa kéo builds put "Ảnh minh họa" (y 1590).
+**Decision:**
+- Done: in 9:16 reels "Ảnh minh họa" sits top left under the label (y 452 in the nhôm kính build), and end-card text stays inside the safe zone. Check every 9:16 export with `look.py --safe reels`.
+- Proposed, Hughie's call: organic AI Reels go out from Meta Business Suite or the apps with Meta's AI label on, not through `publish.py`, which posts a plain Page video with no label and no Instagram.
+**Why:** a tag the caption covers discloses nothing. Meta requires its AI label on organic posts with photorealistic AI video or realistic AI audio and may penalise posts without it; this reel has both (Veo scenes, Gemini TTS voice).
+**Trade-offs:**
+- Posting by hand skips `publish.py`'s archive step, so the queue file moves to `posted/` by hand.
+- The label may cost reach; nobody has measured that for HTP.
+- The Mitadoor reel stays unlabelled by Hughie's call (2026-11-26); this covers wholly AI-made scenes.
+**What would change it:** Meta adding the label to its API (then `publish.py` can post these), or Hughie deciding otherwise for a given reel, as with Mitadoor.
+**Owner:** Hughie
+
+## 2026-12-03 — Nhôm kính product page: a configurator in place of the photo grid (proposed, not live)
+
+**Context:** Hughie asked for the product choice on `/cua-nhom-kinh-can-tho` to be rebuilt so visitors see for themselves how each colour, glass (patterned or not) and accessory looks, with trượt quay, Slim and trượt không bản lề added (`htp/ads/nhom-kinh-configurator-2026-12-03.md`).
+**Decision:**
+- The 13-photo grid under the hero becomes "Tự chọn mẫu": 16 types, frame colour (fitting finish on frameless doors), glass look and build, handle and handle colour. Each option is a photo tile, and an SVG drawing redraws with every pick. The old grid stays on `/san-pham`.
+- The Zalo lead carries the whole pick ("Mẫu tự chọn: …"), so Hughie prices that exact door.
+- No prices in the configurator; the price gate stays as it is.
+- Option photos are AI-generated (Gemini), each with the HTP DOOR badge and an "Ảnh minh họa" label, and the footnote says which photo is a real job.
+- "Kính trượt không bản lề" is read as a frameless glass panel hung from a top rail.
+**Why:** visitors don't know trade names, and seeing beats reading (Baymard on swatches). People value a door they configured themselves more (Franke et al. 2010). One group at a time on phones keeps the choice manageable (Dellaert & Stremersch 2005).
+**Trade-offs:**
+- The option lists are market-standard and unconfirmed against HTP stock; a visitor could pick something HTP doesn't sell.
+- Generated photos are illustrations, not proof of HTP's work, which is why they are labelled.
+- More choices mean more code to keep right (`lib/nhom-kinh-config.ts` holds every option and the coercion rules).
+**What would change it:** Hughie or Dad striking options HTP can't supply, real job photos replacing the generated ones, or the configurator bringing fewer leads than the grid once live.
+**Owner:** Hughie (stock and types to confirm with Dad)
+
+## 2026-12-03 — Reels start from research and are cut with ffmpeg-skill; both skill packs installed in Enki
+**Decision:** a new HTP Reel starts with `/ig-viral` (outlier multiple over each account's own median, from public YouTube Shorts when Instagram shows no counts), then `/ig-reel` (three scored hooks, `beats.py`), `/ig-caption` and `/ig-human`, and is edited as one ffmpeg-skill `render.py project.json`. The instagram-agent-skill pack lives in `.claude/skills/ig-*` with small Vietnamese patches; ffmpeg-skill 4.39.0 is a Claude Code plugin enabled at project scope in `.claude/settings.json`. The first such reel, "mở thử 4 cánh rồi mới trả tiền" (m0018), replaces the "một ngày" reel (m0017).
+**Why:** Hughie said the "một ngày" montage made no sense and that the two repos had not really been used (they were run from a scratchpad copy for a timer and a linter). The research put the door opening on camera with its type named at the top (6 of 16 top rows, 4 door accounts) and "một ngày" at the bottom (0.1×), which matches HTP's own search terms ("4 cánh", "2 cánh"). A project file makes the edit a document Hughie or an agent can change and re-render, in place of a 300-line hand-written build per reel.
+**Trade-offs:**
+- The ig pack's hook classifier, scorer and voice check read English only; Vietnamese hooks are classified by hand and scored through an English gloss.
+- The research corpus is YouTube Shorts, not Instagram; the swipe file says so and wants a monthly re-run.
+- A render project's text overlays take no colours, so the cards are white on ffmpeg-skill's dark box, not HTP red. Caption sizes are ASS units (×6.67 on a 1920 frame); a wrong unit still "passes" with captions off the frame, so look at the frames.
+- Patching the vendored ig scripts means re-applying the patches after an upstream update.
+**Rejected:** keeping the hand-written `build.py` per reel (the user asked for the repos' editing tool); installing the ig pack at user scope (its voice and swipe files are HTP-specific); posting from `publish.py` (no AI label, no Instagram).
+**What would change it:** HTP getting an Instagram business account (then research from Instagram itself, and `/ig-audit` on real posts); ffmpeg-skill gaining colour keys for project overlays.
+**Owner:** Hughie
+
+## 2026-12-03 — Nhôm kính configurator: photo-real previews from one garden scene, a step layout, arches and more options (proposed, not live)
+
+**Context:** Hughie asked for easier phone scrolling and PC choosing, hoa văn đồng and more phụ kiện ("dấu khớp nối"), the arched types, and a hyper-realistic picture of each visitor's own pick, staged in one scene like the reference living room seen from the garden (`htp/ads/nhom-kinh-configurator-2026-12-03.md`, second round).
+**Decision:**
+- One base scene (the reference room, turned around so the camera looks in from the garden) is the frame for every render. Each type is an edit of it and each colour or glass variant an edit of its type, all cropped at the same place, so only the door changes between photos.
+- The preview shows the render of the exact pick when it exists and the drawing otherwise. Renders say "Ảnh mô phỏng" and the footnote says they are AI-made, not job photos.
+- To give every combination a photo (1,140 images), render them all once through the Batch API rather than generate on demand. That costs about $19 (Nano Banana 2.1) to $74 (Nano Banana Pro), every photo can be checked first, and nobody waits. Waiting on Hughie: it needs billing on the Gemini key. Until then a demo set made through the Gemini web app covers every type in xám ghi with kính trong, plus the default door in 5 colours × 4 glass looks.
+- The pinned phone panel goes. Four steps with row tabs make each step fit one phone screen, so the page scrolls freely; on PC each step fits beside a sticky preview.
+- "Dấu khớp nối" is read as bản lề âm (giấu bản lề). Hoa văn đồng and nan đồng come only in kính hộp, so they force that build and are not offered on frameless doors.
+**Why:** a photo of their own door on a house like theirs is closer to what the visitor is buying than a drawing or a stock close-up. A fixed, checked render set has a known cost and never shows a broken or odd image to a customer. The pinned panel took about half a phone screen while the visitor scrolled under it.
+**Trade-offs:**
+- Until the full set exists, most picks fall back to the drawing, so the preview changes between photo and drawing as the visitor picks.
+- Renders are AI images in a made-up house, not proof of HTP's work.
+- Every new option multiplies the set: a new glass look adds 90 renders (18 types × 5 colours).
+- The arched types, hoa văn đồng, nan đồng, bản lề âm and the extras are unconfirmed against HTP's stock.
+**What would change it:** Hughie declining the paid set (the demo set and drawings stay); real job photos to stage instead of the made-up house; Dad striking options HTP doesn't sell.
+**Owner:** Hughie (billing, stock with Dad)
+
+## 2026-12-04 — Gemini image runs switch to the next Google account at the daily cap
+
+**Context:** image runs through the Gemini web app (`htp/ads/nhom-kinh-render/gen_nk_web.py`, `tools/gemini_img.py`) stop after about 15 to 20 images, when the subscription account's daily cap is spent. Hughie asked to switch between his free Gemini accounts when that happens.
+**Decision:**
+- The extra accounts are signed in to the same Edge profile as the subscription (CDP 9333, `~/.argon-web-profile`), where Gemini serves each one at `gemini.google.com/u/N/app`. At a cap the run moves the tab to the next N and retries the same image; it stops when Google sends it back to an account already spent.
+- `python tools/gemini_web.py accounts` lists the accounts a run will use, in order. `prompts.json` records "subscription" or "free account" for each image.
+**Why:** one browser and one login screen; no second Edge profile or port to keep alive; the order is Google's own sign-in order, so there is nothing to configure.
+**Trade-offs:**
+- Automating the consumer Gemini app and spreading one job over several accounts to get past the per-account cap may break Google's terms; an account could be limited or suspended, and the subscription account is the one that matters.
+- Free accounts may get a lighter image model, so their renders can look different from the subscription's; check them on the contact sheet before they go on the site.
+- The free accounts' cap notice is unverified: the runner knows the Vietnamese banner and replies that say "limit resets" or "hạn mức".
+**What would change it:** an account flagged; billing on the Gemini key (the Batch API plan in the 2026-12-03 entry); a cap notice the runner misses.
+**Owner:** Hughie (signs the extra accounts in)
+
+## 2026-12-04 — Nhôm kính page redesign built beside the live page, opening on the configurator (proposed, not live)
+
+**Context:** Hughie ran a Hallmark redesign of `/cua-nhom-kinh-can-tho` and asked to keep it separate from the current page. His picks: keep HTP's look (DESIGN.md), lead with the door the visitor picks, drop "500+ công trình", new files only.
+**Decision:**
+- A new route `/cua-nhom-kinh-can-tho-moi` (noindex, canonical to the live page, not in the sitemap) with its own page, scoped CSS and tokens. Shared components (nav, footer, floating buttons, configurator, forms) are reused unchanged and only restyled from the page's own CSS.
+- Screen 1 is a short navy banner ("Tự chọn mẫu cửa nhôm kính") over the configurator. The banner's one action is "Gửi mẫu, nhận giá" to the picker's send card; on a phone the banner has no button, so the door photo and its first row of tiles show above the bottom bar.
+- "500+ công trình", the "20+ năm" hero paragraph and the eyebrow are dropped; the dash headings and "bạn" lines are reworded (anh chị, per the copy rubric). Every link, field and handler of the live page is kept (Hallmark kept check: links 33/33, fields 11/11, handlers 21/21).
+- Leads from it come in as "Cửa nhôm kính (trang mới) · …", so the CRM can tell the two pages apart.
+**Why:** a side-by-side page can be compared on real visits before it replaces the live one, and new files only means the live page and the shared components carry no risk. The configurator is the page's strongest real thing, so it leads.
+**Trade-offs:**
+- Two pages say the same thing until one goes; noindex and the canonical keep the duplicate out of search.
+- The Google rating and the 30% deposit term were on the old first screen; now they sit below the picker.
+- Findings in the shared components stay until a separate change: the floating "Xem Bản Đồ" label contrast and 10px caps, footer links that wrap, the configurator's literal colour and amber-500 rings.
+- The renders carry the burned-in HTP DOOR badge and "Ảnh mô phỏng", which read like a watermark (the hero review's open finding).
+**What would change it:** Hughie's call after comparing the two pages (swap the route, or keep the live one); real job photos for the showcase; renders re-finished without the badge.
+**Owner:** Hughie
+
+## 2026-12-04 — The rest of the configurator's renders come from the free web app, one run a night (in progress)
+
+**Context:** the 2026-12-03 plan was to render all 1,140 combinations at once through the paid Batch API (about $19 to $74), waiting on billing. Hughie asked to make the rest using his Gemini accounts and switching between them at the cap.
+**Decision:**
+- `gen_scene.py` holds a job for every combination, ordered by how a visitor meets them: the default door's other glass looks, every type in every colour, then the glass looks, commonest first.
+- A Windows task ("HTP nhom kinh renders") runs the web-app runner every night at 03:00 until every signed-in account is capped. It writes raws only; each batch is checked on a contact sheet before it is finished and published.
+**Why:** no billing; the order puts photos where visitors look first, so the page improves from the first night; one night run fits a rolling 24-hour cap and never interrupts Hughie at the PC.
+**Trade-offs:**
+- Slow: about 2 months on one account, about 2 weeks with five.
+- Every night's batch needs a review before it reaches the site.
+- The account risk and the uneven model between subscription and free accounts in the account-switching entry above.
+**What would change it:** billing on the Gemini key (the Batch API finishes it in a day); a flagged account; a picker change that adds options (each new glass look adds 90 jobs).
+**Owner:** Hughie (reviews, accounts), the nightly task (generation)
+
+## 2026-12-04 — Render runs go one at a time through the accounts, every hour (not five agents side by side)
+
+**Context:** with 5 Google accounts signed in, Hughie asked for 5 Sonnet agents, one per account, making different images at once.
+**Decision:**
+- One run at a time moves through the accounts in turn (`gen-raw/.run.lock` makes a second run exit at once).
+- The Windows task runs it every hour instead of nightly at 03:00.
+**Why:**
+- Tried first: the five workers, side by side in the one Edge, kept each other's upload menu from opening, and every account failed within minutes.
+- Side by side would not raise the total anyway, since each account stops at its own cap; it only finishes a batch sooner.
+- The free accounts' caps reset 1.5 to 4.5 hours later (seen 04/12), so an hourly run gets far more out of them than a nightly one.
+**Trade-offs:**
+- A run opens a Gemini tab in that Edge window every hour, even when every account is still capped (a couple of minutes).
+- The reset pattern was seen on one afternoon.
+- `/u/4` can't edit images, so it adds nothing.
+**What would change it:**
+- If a batch must finish faster: one Edge per account (separate profiles and ports), each with its own runner.
+- If Google stretches the caps to a day: back to one run a night.
+**Owner:** Hughie (reviews, accounts), the hourly task (generation)
+
+## 2026-12-04 — Every option from every angle through a 3D door in the browser, not more renders (prototype, not live)
+
+**Context:** the picker's photos multiply every option (type × colour × glass: 1,140), and Hughie asked how to show the whole door from every angle without generating about 1,000 pictures.
+**Decision:**
+- Build the door live in the browser with Three.js, from the data the picker already holds (`NK_TYPES`: size, transom, each leaf's hinge and handle side).
+- Colours are materials and glass looks are glass settings, so any pick appears at once, from any angle, with the leaves opening.
+- First a one-door prototype on an unlinked, noindex route (`/thu-3d`) for Hughie to try on his phone.
+- Keep the photos as the picker's first view; 3D sits behind a "Xem 3D" button.
+**Why:**
+- No picture per combination, so no account juggling and no daily review.
+- New options cost a material or a data row, not 90 more renders.
+- The 2D drawing proves the data already describes every type.
+**Trade-offs:**
+- It looks like a clean product render, not the warm garden photos.
+- About 140 KB of three.js, loaded only with the viewer.
+- How smoothly it runs on a mid-range Android phone is unknown until Hughie tries it.
+- The full build is about 3 to 4 days: every type (sliding, top-hung, folding, arched, frameless), the other glass looks, hoa văn đồng; AR about a day more.
+**What would change it:**
+- The prototype stutters on HTP's customers' phones.
+- Hughie prefers photo-real over every angle: then the 96 door × colour photos and the glass shown as a close-up.
+**Owner:** Hughie (tries it, decides), Claude (the build)
+
+## 2026-12-05 — A tổng tự điền belongs to the hạng mục it was typed for (CRM, not deployed)
+
+**Context:** the audit of 05/12 proved that "Tự điền" stored the difference (`tay:-500000`), so a discount sized for a 10tr đơn stayed on the 1.2tr left after its cửa was deleted (700.000 instead of 1.200.000; for a đại lý the same 500.000 also went into sổ nợ). Hughie: "fix 2" (store the tổng typed, not the gap).
+**Decision:**
+- Store `tay:<tổng>@<gốc>`: the tổng typed and the total (after VAT) it was typed for.
+- It applies only while the total is still that gốc. Any hạng mục or VAT change drops it; the Làm tròn card opens and says so, and the family types the new tổng.
+- At startup, the 03/12 rows are converted to the tổng they show today (a difference that wasn't applying is dropped).
+**Trade-off:** adding a cửa no longer keeps the old discount by itself (03/12 wanted "a cửa added later still adds its price" with the discount kept). Someone has to type the tổng again, and for a đại lý the sổ nợ shows the jump and then the correction.
+**What would change it:** the family finds re-typing after every change annoying; then keep the discount when the total only grows, and drop it when it shrinks.
+**Owner:** Hughie
+
+## 2026-12-05 — Số tiền: read "500k" / "1tr5", refuse anything unclear (CRM + Sổ Thu Chi, not deployed)
+
+**Context:** both apps kept only the digits of an amount: "500k" saved 500đ, "1tr5" 15đ, "1.500.000,50" 150.000.050đ, "-500.000" a +500.000 expense. Hughie: "fix 3".
+**Decision:**
+- One grammar in four copies (each app's `_parse_vnd` and its page `vnd()`): grouped or plain digits, an optional đ / vnd, `k` = nghìn, `tr` = triệu with decimals before or after (`1tr5`, `1,5tr`).
+- Refused: a minus, a trailing 1–2-digit group (`1.500.000,50`, `12.5`), other letters, anything over 10 tỷ. The CRM answers 400; Sổ Thu Chi bounces with `loi=so-tien`; on the page the field blocks Lưu with a message.
+- Nothing is rewritten while typing any more (the GBoard rule holds); on blur the field shows the real amount ("1tr5" → 1.500.000).
+**Trade-off:** phones open the number pad, so `k` / `tr` only matter on a computer or a paste; the value is in refusing instead of guessing. Sổ Thu Chi's bảng lương / thợ forms still turn an unclear amount into 0 on the server (only the page check stops it there).
+**Owner:** Hughie
+
+## 2026-12-05 — "xong N" is the đơn's id, not its place on the board (CRM + Zalo bot, not deployed)
+
+**Context:** the board numbered đơn 1, 2, 3 by position and re-saved the numbering on every send, so a "viec" sent between reading and replying shifted the numbers and "xong 3" closed another đơn (proven on a temp db). Hughie: "fix 4, keep đơn ID the same".
+**Decision:**
+- Each job is headed 【đơn id】 and `xong <id>` closes that đơn; `xong <id>.<M>` is hạng mục M counted over all its hạng mục, so ticked ones keep their numbers.
+- The `bot_digest` tables and `save_digest` / `get_digest_*` are gone (dropped at startup); the stage check still allows only đơn chờ sản xuất.
+- Same change set: a failed group send goes to Hughie's Telegram (one per batch), and the bot keeps `creds.json` through network errors, falls back to QR only after 3 refusals in a row, and sends one Telegram when it needs a QR.
+**Trade-off:** thợ type 3 digits (`xong 138`) instead of 1, and anyone who types an old position by habit gets "Không thấy đơn" or "đã xong rồi"; the footer of every list shows a real example.
+**Owner:** Hughie
+
+## 2026-12-05 — Every đại lý đơn counts in sổ nợ; money on a đơn stays on that đơn (CRM, live)
+
+**Context:** Hughie had to press "Ghi vào sổ nợ" for a đại lý's quick / việc đơn, and making a khách lẻ a đại lý dropped its đơn's nợ from Công nợ altogether. Once #46 went in, #166's "Trả hết sổ nợ" (naming no đơn) showed up on #46, because what the sổ holds was laid on đơn by creation date.
+**Decision:**
+- A đại lý đơn goes into its sổ nợ by itself: on any hạng mục / VAT / làm tròn change, and every đơn when the khách becomes a đại lý. The charge is value − tiền thu while KH; that money stays on the đơn.
+- What the sổ still holds sits on the đơn that went into the sổ last (by its first line), so a lump payment clears what was in the sổ when it came.
+- "Đã thu đủ" on a đại lý đơn pays that đơn alone (a payment naming it); the whole sổ is settled from Công nợ only. The phiếu tính tiền of several đơn treats a đại lý like a khách lẻ: chips, only owing đơn ticked, Đã thanh toán / CÒN LẠI of the đơn printed.
+- Old đơn outside the sổ: 6 charged once by hand on Hughie's go; Hoàng lính's 4 wait until its hand-typed 15.101.330đ line is checked.
+**Trade-off:** an old đại lý đơn that was paid but never recorded gets charged the next time someone edits its hạng mục (Đã thu đủ fixes it). The phiếu no longer prints the whole sổ's CÒN NỢ, only what the đơn printed still owe. doc_paid's second pass (a ghi nợ typed without a đơn sits on the newest đơn) stays, for anh Cường's case.
+**Owner:** Hughie
+
+## 2026-12-05 — A ghi nợ that names no đơn never reopens a paid đơn (CRM, live)
+
+**Context:** with the đại lý sổ nợ page showing each đơn as còn nợ / đã thu đủ, doc_paid's second pass would lay any ghi nợ typed without a đơn on the newest đơn up to its value — so a đơn just ticked Đã thu đủ flipped back to còn nợ.
+**Decision:** that pass only reaches a đơn with no charge line of its own (its charge was typed without the đơn, as anh Cường's was); everything else the sổ holds beyond its đơn shows as "Ghi nợ không theo đơn" on the sổ nợ page.
+**Trade-off:** that money is not printed on any đơn's biên nhận / phiếu; it shows on Công nợ and the sổ nợ page only.
+**Owner:** Hughie
+
+## 2026-12-05 — Follow Facebook ads by reading the Page inbox, not the webhook (live)
+
+**Context:** the Messenger ads are live, but the CRM's `/fb/webhook` gets no customer events: HTP Automation has only Standard Access to `pages_messaging`, so Meta sends events only for people with a role on the app. The first ad lead waited 3h16m for a reply and never reached the CRM.
+**Decision:** a daily read-only report on the VPS (`htp/ads/agent/meta_daily.py`, 07:05 VN → Telegram 📘 Facebook Ads) joins Meta's spend and chats, the Page inbox read through the Graph API (reply times, typed numbers) and the CRM (báo giá, chốt by phone or `fb_psid`). No App Review for now; the webhook stays as it is for when Advanced Access comes.
+**Trade-off:** it reports the next morning, not live. A Messenger lead still reaches the CRM only when someone adds it. The inbox also lists threads that didn't come from an ad, and auto-replies are told apart only by timing (30 s).
+**What would change it:** a lead lost to a slow reply (then a live 15-minute alert), or Advanced Access granted (then the webhook feeds the CRM and the report matches by `fb_psid`).
+**Owner:** Hughie
+**Update (same day):** Hughie asked for live pings, so the Page inbox is also read every minute and each new customer message goes to his @BaoBei09bot with a Business Suite reply link (`meta_daily.py --ping`). Still read-only; replies stay in Business Suite.
+
+## 2026-12-05 — The CRM is designed desktop-first, phones kept working (CRM, live)
+
+**Context:** DESIGN.md made 390×844 the primary viewport (the parents on phones). Hughie, 05/12/2026: "optimize for phone just a bit, largely on pc".
+**Decision:** interaction decisions are judged on a PC first (1280px): every board column visible, the SĐT printed where a PC can't dial, search on the long lists. Phone layouts keep working and keep their tap sizes.
+**Trade-off:** in the narrower desktop board columns some secondary buttons wrap to two lines; DESIGN.md's "phone is the design target" no longer holds for Hughie's own use.
+**Owner:** Hughie
+
+## 2026-12-05 — Ad question buttons answer themselves; the CRM bot stays parked (live)
+
+**Context:** Hunonic ad leads asked the price and waited for a person (14 s to 3h17m). The CRM bot can't reply to strangers without `pages_messaging` Advanced Access (App Review and business verification).
+**Decision:** use Meta's own ad template: each question button on H1 to H3 carries a fixed answer (fit, trọn gói 800k + warranty, Wi-Fi) that ends by asking for a phone number or Zalo. HTP Automation was switched to Live mode so the API can edit ads.
+**Trade-off:** fixed text only: no catalog image, no CRM lead, and nothing for questions typed outside the buttons. Changing an answer means a creative swap and a Meta re-review.
+**What would change it:** Messenger becoming a main lead channel past 12/12 (then App Review for the CRM bot), or the answers drawing no phone numbers.
+**Owner:** Hughie
+
+## 2026-12-05 — Messenger bot: one reply that answers, then asks once; the switch line states its price (live)
+
+**Context:** once the app went Live the bot reached real customers, and its first reply (greeting, a 3-item numbered list, a 15-minute promise, then a second "cho em xin số" message) answered none of the price and warranty questions Meta's suggested-question chips send, 2 or 3 at a time.
+**Decision:** one message per lead: `Dạ` + an answer + one ask for a phone number or Zalo. No nudge. The bot stays quiet on a tap on an ad's question button, which Meta has already answered. The Hunonic switch reply states the fixed price (800k, gồm công tắc và công lắp) and HTP's 1 đổi 1 warranty: Hughie's call, which relaxes the 24/11 "prices only as the catalog image" rule and the guardrail on warranty in automated replies for this fixed-price product only. Door replies keep the catalog-only rule, and "trọn gói" stays banned in bot text.
+**Trade-off:** a customer who doesn't give a number after the first reply waits for a person (no second ask). The button titles live in two places (`messenger.AD_ANSWERED`, `htp/ads/meta_launch_hunonic.py`), and a renamed button would get a double answer until both match.
+**Owner:** Hughie
+
+## 2026-12-05 — Retarget site visitors on Facebook and Instagram, no consent banner (Pixel live 5/12)
+
+**Context:** Hughie wants people who click the Google ads followed onto Facebook, Instagram and other sites. The runbook (G6) kept remarketing off until visitors tick an opt-in box, because PDPL Art. 28(8)(a) allows tracking site visitors for targeted ads only with consent (fines under Decree 330). The ad account's "HTP Website Pixel" (`932809946465124`, made 25/11) has never fired: `NEXT_PUBLIC_META_PIXEL_ID` was never set on Vercel.
+**Decision:** Hughie: "i dont care about rule, i care about conversion." The Pixel goes live on every page with no banner. Two website audiences, 30 days: Google Ads visitors (URL contains `/lp/`, `gclid=`, `gbraid=` or `wbraid=`) and all visitors. A small Messenger retargeting campaign aimed at all visitors follows once they fill. Google remarketing (YouTube, Gmail, display) is a later step.
+**Trade-off:** reach over legal exposure under the PDPL; the lawyer question (G6) was never answered. The audiences fill only from the day the Pixel goes live, at about 100–150 Google Ads clicks a week, less whoever Meta can't match.
+**What would change it:** a complaint, a regulator's notice or the lawyer's G6 answer: then put an opt-in banner in front of the Pixel.
+**Owner:** Hughie
+
+## 2026-12-05 — Meta ads run in three tiers: entertain the mass, educate the interested, sell the committed
+
+**Context:** Hughie: "make more doors ads, that dont sucks… entertain the mass, educate the interested and sell the committed… people on facebook and instagram are there for entertainment not buying our products." Every door ad made in November was an offer (cọc 30%, lắp xong mới trả) planned for cold audiences, and none ran; the door Messenger campaign has had no ads.
+**Decision:** every Meta ad belongs to one tier with its own audience. Tier 1 (cold, 20 km): 8–20 s entertainment Reels, no price and no offer, brand only on a 2 s end card, optimised for ThruPlay. Tier 2 (≥50% viewers of tier 1, Page engagers, site visitors): explainers. Tier 3 (Google Ads visitors, site visitors, Messenger contacts, ≥75% tier-2 viewers): the November offer ads. AI only for made-up skits, labelled "Ảnh minh họa" with Meta's AI label on; proof is always real footage. Rules, audiences and the ad queue: `htp/ads/meta-ads-3-tang-2026-12-05.md`.
+**Trade-off:** tier-1 money buys reach that won't message at once; it shows up later in tier 3 and the CRM. AI skits depend on Flow credits (the free account gives about two clips a day). The keep/kill thresholds are starting guesses, not HTP data.
+**What would change it:** after 2–3 weeks, tier-1 viewers not converting in tier 3 at a lower cost per job won than cold offer ads.
+**Owner:** Hughie
+
+## 2026-12-05 — Messenger bot stops replying to customers; people answer every chat (live)
+
+**Context:** Hughie: "turn off the current auto responds on facebook." Live read of today's Page threads: the CRM bot answered a switch-ad price question ("Chi phí lắp thế nào e", 18:42) with the general line ("bên em làm cửa cuốn, cửa kéo và cửa nhôm kính…"); people answered every other chat within seconds to minutes off the Telegram ping.
+**Decision:** the CRM bot sends nothing unless `FB_BOT_REPLY=1` (blank on the VPS). The webhook keeps the lead card, the Zalo group ping, phone capture and the callback loop. The Business Suite Instant reply is switched off by hand (UI only). The ads' greetings and question-button answers stay: they belong to the live ads.
+**Trade-off:** out-of-hours chats wait for a person; no thank-you when a number comes in. Session 125's replies stay behind the switch instead of being deleted.
+**What would change it:** chats regularly waiting past the 15-minute Telegram escalation. Then `FB_BOT_REPLY=1`, after fixing the general-line reply on switch-ad chats.
+**Owner:** Hughie
+
+## 2026-12-06 — Messenger bot answers with AI (Claude Haiku via OpenRouter) and follows up; built, not live
+
+**Context:** Hughie: "use claude haiku and route it through openrouter … each message should wait for 3s … 2 hours, 6 hours, 1 day, 2 days push them to buy through asking … dont message from 10:30pm to 7am." This reverses the 24/11 rule that no LLM writes to a customer, and skips the 21/11 roast's gate of 30 unedited drafts before any auto-send, on his call. The Claude subscription was ruled out (Anthropic keeps OAuth for its own apps; products need an API key), and so was Gemini's free API tier (Google may read the chats).
+**Decision:** with `OPENROUTER_API_KEY` set, `messenger_ai.py` writes every answer and follow-up from `messenger_ai.md` (facts, rules, Hughie's own words) and the chat so far. Answers go 3 s after the last bubble. Follow-ups are timed from the customer's last message: 2 h, 6 h, 23 h by Messenger; the 2-day one goes to Hughie's Telegram as a draft, because Meta lets a Page write only within 24 h of the customer's last message. No follow-up 22:30–07:00 VN; after the night only the latest due one goes out. A person's reply, a phone number or the model's SKIP stops them. Code checks every text: a guardrails phrase or a money amount the guide doesn't give means it isn't sent; a first reply then falls back to the fixed one and the group is pinged. Without the key, the bot is the fixed one from 24/11.
+**Trade-off:** a model can still say something true-sounding that is wrong where no check reaches (lead times, what the xưởng can do); the guide lists what's unconfirmed and asks for a call instead. Costs about $1–10 a month (the earlier $1–5 estimate for answers, plus up to four follow-up calls per chat). Hughie's draft-by-hand job moves to the 2-day follow-up only.
+**What would change it:** a wrong promise to a customer, or follow-ups that get complaints or blocks. Then follow-ups off first (they ride `/bot/sla`), the key out second.
+**Owner:** Hughie
+
+## 2026-12-06 — A Messenger chat becomes a CRM lead only once the customer types a phone number (bot off)
+
+**Context:** Hughie: "dừng việc mọi người tap vào quảng cáo facebook và biến thành lead trên crm". After HTP Automation went Live (05/12), every Hunonic ad chat made a lead card, a Zalo group ping and a callback clock. All 7 cards (#176, 177, 179–183) were deleted by hand, and none had a phone number. Across 12 ad chats in the first day, nobody left a number.
+**Decision:** with `FB_BOT_REPLY` blank (live), the webhook ignores a chat until one of its messages carries a phone number. That message makes the card (stage lead, clock running) and the group ping with the number. With the bot on, every chat still gets a card, because the bot and the AI keep the conversation there.
+**Trade-off:** Meta sends the ad title only with the first message, so a card made from a later message usually reads `facebook_messenger`, not `facebook_ads:<title>`. Everything said before the number stays in Messenger only. Turning the AI on brings back one card per chat.
+**Rejected:** cutting Messenger off from the CRM entirely. A number would then reach only Hughie's Telegram, and the family's call-back loop would miss it.
+**What would change it:** the AI going live (then decide whether no-phone cards stay off /leads), or Hughie wanting every chat on /leads again.
+**Owner:** Hughie
+
+## 2026-12-07 — Messenger AI: FLAG hands an answer to Hughie; the Hunonic answers come from his own words
+
+**Context:** Hughie answered the Hunonic switch questions in his own words, asked to be flagged for three (a 2-door discount, a motor photo, Vĩnh Long), and asked for a humanizer and Hormozi pass on the replies.
+**Decision:**
+- The model can start an answer with `FLAG`. The customer then gets only a holding line ("để em xem/hỏi lại rồi báo… liền", or "sáng mai" from 21:00 to 07:30), Hughie gets a Telegram with their last words and the Business Suite link, and no follow-up goes out until the customer writes again. FLAG covers discounts, a photo in a switch chat, places outside the old Cần Thơ city (Vĩnh Long, Hậu Giang, Sóc Trăng…), complaints, warranty claims and anything the guide doesn't answer. A price the guide doesn't give (motor, bình lưu điện, chống xô, khóa, a door) still goes to the phone-number ask.
+- `messenger_ai.md` holds his answers as facts plus 19 sample replies, and adds 495k for the switch alone. Each reply answers and then asks one question, the next one still missing: bấm remote → khu vực → ngày → số điện thoại.
+- Hormozi moves on top of his words. Price vs Shopee: say what the 800k includes (comes to the house, pay after it runs, an at-home swap within the year), and offer the 495k switch alone only if they push again. A manual door, a remote close and a power cut each lead to the add-on that solves them: motor, chống xô, bình lưu điện. The pay-after promise comes up wherever they hesitate.
+- The first switch reply asks "Cửa nhà mình đang bấm bằng remote phải không ạ?" instead of asking for a motor photo.
+- "Trọn gói" stays blocked: his "đã gồm lắp đặt, không phát sinh gì thêm" says the same thing. The bot keeps 0963 021 639, because the 0974 burner never answers strangers.
+**Why:** a holding line without a ping is a promise nobody keeps. A discount or a judgment on a photo is Hughie's call, and a bot that guesses at either makes a fight when the real answer comes. A yes/no about the remote is easier to answer than going outside to photograph the motor, and most motors take the switch.
+**Trade-offs:** more Telegram pings. A flagged chat Hughie never answers gets no follow-up, and only the lead alerts catch it. Lines he didn't write are in the guide as drafts: cúp điện (from the O1 ad copy), nhà 5 người (from the H2 ad copy), motor for a manual door, tiền mặt, and the four follow-ups.
+**Rejected:** letting the bot say "trọn gói"; a fixed holding line in code (his voice belongs in the guide); flagging every door photo (doors still ask for size and area).
+**What would change it:** Hughie correcting any drafted line, or Telegram noise (then narrow "anything the guide doesn't answer").
+**Owner:** Hughie
+
+## 2026-12-07 — Messenger AI: an ad button tap keeps Meta's answer; its echo is not a person
+**Decision:** with the AI on, a tap on one of the Hunonic ads' question buttons is stored as Meta's answer (`messenger.AD_ANSWERED`, question → answer), so the model reads it as the Page's own message. An echo of that exact answer is never taken for a family member replying from the Page inbox, in any mode.
+**Why:** the dress rehearsal (`live_check_messenger_ai.py`) showed the bot greeting a second time and repeating 800k after a tap, because it never saw what Meta had said. Whether Meta's echo of its own answer carries the Page inbox app id is unknown, and the live database has no Messenger chats yet to check. If it does, every tap chat would mark `fb_human` and silence the bot for a week.
+**Trade-offs:** the answer texts now live in two places, `htp/ads/meta_launch_hunonic.py` ANSWERS and `messenger.py`, so they must change together. A drifted copy only makes the AI's view of the chat slightly wrong, and the echo check then misses the edited answer. Without the AI, a tap still records nothing, so the fixed first reply still follows it.
+**Rejected:** importing ANSWERS from `htp/ads` (that folder isn't deployed to the VPS); treating every echo as Meta's (it would hide real replies from the family).
+**What would change it:** a live tap showing Meta's echo arrives without the inbox app id (then the echo check is just a safety net), or new ad buttons (add them to both files).
+**Owner:** Hughie
+
+## 2026-12-07 — Messenger AI live; Meta's own messages and the family's chats never overlap with it
+**Decision:** the AI went live on Hughie's "make sure it dont overlap with the messenger auto respond. then push to live". The guards against overlap:
+- Meta's own Page messages never count as a person, whatever app id they echo with: the ads' greeting, the button answers and Business Suite's Instant reply (`messenger.meta_sent`).
+- An Instant reply that is still switched on is kept as the Page's message. A first message that didn't come from an ad waits 8 s instead of 3 s, so the AI answers after it without a second greeting, and Hughie gets a Telegram to turn it off.
+- A sender someone at the shop already wrote to that week, before the CRM had their card, gets no bot (`messenger.shop_wrote`, one Graph API call when the card is made).
+
+Deployed as the live files plus the Messenger hunks only.
+**Why:** Meta has no API to read or switch off the Instant reply, and the only organic first message since 05/12 15:00 still got it, so whether it's off can't be verified from here. Meta doesn't document which app id its automated messages echo with, so guessing wrong would silence the bot on every chat. The cards for this week's chats were deleted while the bot was off, so without the Graph check the AI would greet warm leads the family is already talking to as if they were new. The working tree also holds unshipped work (the "xong 138.2" digest, hand-typed totals, VND input, the copy button), so copying whole files would have shipped it unreviewed.
+**Trade-offs:**
+- An organic first reply takes about 11 s instead of about 6 s.
+- One extra Graph call happens on each new card, and if it fails the bot answers.
+- `startswith("Chào ")` treats a family message beginning "Chào …" as Meta's greeting. It's rare, since the family opens with "Dạ".
+- Old CRM bot replies from before 05/12 count as the shop writing, which errs on the side of staying quiet.
+- The answer texts live in two places (`messenger.py` and `htp/ads/meta_launch_hunonic.py`).
+
+**Rejected:** guessing the Instant reply's app id; switching the Instant reply off through the Business Suite UI from here (no logged-in session, and it's the owner's setting); importing the old Messenger history into the AI's chat (it would then talk over a person).
+**What would change it:** Hughie confirming the Instant reply is off (the 8 s wait then only costs 5 s and could go), or a live echo showing Meta's automations use another app id.
+**Owner:** Hughie
+
+## 2026-12-07 — While the AI answers Messenger, its alerts go to Hughie's Telegram, never the Zalo group
+**Decision:** with the AI on (`FB_BOT_REPLY` + `OPENROUTER_API_KEY`), the CRM sends nothing about Messenger to the Khách hàng qua web group. Hughie gets a Telegram with the chat link when a customer types a phone number (the callback clock restarts then), when the bot FLAGs, and when it can't answer or can't send. `/bot/sla` drops those leads' group alerts and sends the 15-minute Telegram only for a lead with a number. Without the AI (the rollback), the group pings come back unchanged. The pickup address for a switch bought on its own is 235-237 Võ Văn Kiệt, which the bot's guide already gives.
+**Why:** Hughie, 07/12: "send ping to telegram not zalo group". He was answering the go-live report's point that the group got "Trả lời khách… trong 5 phút" for every new chat, and that a family reply in Business Suite silences the bot for that customer for a week. The group's 5-minute callback alerts told the family the same thing.
+**Trade-offs:**
+- When a number arrives, the bot promises a call within 15 minutes (07:30–21:00), and now only Hughie is told.
+- If Telegram fails, the alert is lost. The Zalo path fell back to Telegram; this path has no fallback.
+- A returning customer whose number is already on the card gets no number ping. The 15-minute Telegram still comes if nobody marks them called.
+- Hughie's Telegram also gets every customer message from `meta_daily.py --ping`, so a number arrives twice.
+
+**Rejected:** a Telegram for every new chat (the ads job's per-message ping already sends every message); sending the 5-minute owner alerts to Telegram too (up to five messages per lead).
+**What would change it:** Hughie wanting the family to call the numbers (a phone ping in the group doesn't silence the bot), or the per-message ping going off.
+**Owner:** Hughie
+
+## 2026-12-07 — The nhôm kính configurator shows photos; the 3D door prototype is off the branch
+**Context:** the 04/12 entry built a one-door 3D prototype (`/thu-3d`) as a way round rendering 1,140 photos. Since then the hourly render task has made most of the grid for free, and on 07/12 Hughie kept only `/cua-nhom-kinh-can-tho-moi` and chose to remove the 3D test.
+**Decision:**
+- The picker's preview stays the garden photo of the exact pick, with the drawing standing in where no photo exists yet.
+- `/thu-3d`, `components/NhomKinh3D.tsx`, `lib/nhom-kinh-3d.ts`, `e2e/thu-3d.spec.ts` and the `three` dependency are gone from the Website worktree. Copies are in `C:\Users\mth97\Website-HTP-nhom-kinh-3d-backup-2026-12-07\`.
+**Why:** the photos look like a real house, which the 3D render didn't, and the grid is nearly done (767 of 1,140 published on 07/12, about 370 to go).
+**Trade-offs:**
+- No every-angle view and no opening leaves.
+- Each new option costs up to 90 renders and a review pass, not a material or a data row.
+- Gemini changes the room behind the glass in about 2% of edits, so every batch needs a look before it goes up.
+**What would change it:** options outgrowing what the renders can cover, or customers asking to see the door from inside or at an angle. The backup restores the prototype.
+**Owner:** Hughie
+
+## 2026-12-07 — Cửa kéo is sold as "cửa kéo Đài Loan"; brand and plastic negatives on Werich only
+**Decision:**
+- HTP's cửa kéo goes by the buyers' name, "cửa kéo Đài Loan". The cửa kéo ad has the headline "Cửa Kéo Đài Loan Cần Thơ", pinned to position 1 together with "Cửa Kéo Cần Thơ". `/lp/cua-keo-can-tho` says it in the hero line. `/cua-keo-can-tho` has it in the title ("Cửa Kéo Cần Thơ — Đài Loan, Sắt, Nhôm, Inox") and at the start of the H1.
+- The ad says "sắt" where it said "thép", as the ad page has since 26/11.
+- austdoor, titadoor, nhựa and nhua are phrase negatives on the Werich campaign only, so SUA-CT can still show for Austdoor repair searches.
+- No new keywords. Phrase match already brings these searches in; what was missing was the word in the ad and on the page.
+**Why:** Session 136 traced each clicked search term to its ad and page. Đài Loan searches (34 clicks, ₫249k, 0 taps) met an ad and a page without the word, Austdoor searches cost ₫145k for 0 taps, and "cửa xếp" bought plastic and glass folding doors (now paused). Hughie, 07/12: "yes it is cửa kéo đài loan. block austdoor and titadoor."
+**Trade-offs:**
+- The organic H1 no longer starts with the exact phrase "Cửa Kéo Cần Thơ" (the title still does), so the #8 ranking for it could move. Check around 21/12.
+- With two headlines pinned to position 1, each shows only some of the time. Google picks one for each search.
+- Werich no longer shows to someone weighing Austdoor against other makes.
+- The cửa kéo ad's descriptions still say "thép".
+**Rejected:** negating "đài loan" and pausing its keywords (the answer if HTP's door weren't the Đài Loan type); account-level negatives, which would also block SUA-CT's Austdoor repair searches; Search partners off (offered; Hughie kept them on).
+**What would change it:** HTP selling Austdoor; Đài Loan searches still not tapping by about 21/12; `/cua-keo-can-tho` losing its place for "cửa kéo cần thơ".
+**Owner:** Hughie
+
+## 2026-12-07 — Hughie answers every online customer on 0974 387 181; Dad's 0963 021 639 is the website's second number
+
+**Context:** Calls and Zalo from the ads and the website went to Dad (0963 021 639 on the pages and ad images, 0913 574 077 as the site's Zalo and the Google Ads call button). Three Messenger chats on Sunday 6/12 waited about 32 hours for a reply. Hughie: "i will be the one answer everything… from now i will be handing digital customer… keep my dad on the webpage as the secondary phone number."
+**Decision:**
+- 0974 387 181 (until now the Zalo bot's burner) is the number and the Zalo for every online customer: website call buttons, Zalo link and schema, Meta ad captions and images, the Google Ads call asset, the Messenger AI's "gọi thẳng" line and the catalog DM's "Cần gấp, anh/chị gọi".
+- Dad's 0963 021 639 stays on the website as the second number ("Kỹ thuật & bảo hành" slot, second ContactPoint). 0913 574 077 comes off the site.
+- Printed documents (báo giá, biên nhận, phiếu tính tiền: `COMPANY_PHONE`), uniforms and business cards keep 0963 021 639 | 0913 574 077.
+**Why:** one person answering every online lead fast (Hormozi, Lead Nurture Pillar I: under 5 minutes) instead of leads split between Dad's two numbers and a bot account nobody answered.
+**Trade-offs:** Google Maps still lists 0913 while the site's schema says 0974, so the phone no longer matches across Maps and the site. The new call asset must pass Google's review. If 0974 goes unanswered, every online channel goes quiet at once.
+**Rejected:** keeping 0913 as a third number on the site (Hughie asked for one secondary number); changing the GBP phone without asking (a phone change can send the listing back to verification).
+**What would change it:** Hughie handing online customers back, or calls on 0974 going unanswered.
+**Owner:** Hughie
+
+## 2026-12-08 — Werich back on Manual CPC; the Hunonic Meta ads paused until the chat closes; the morning report watches every ad account
+**Context:** Hughie saw ₫50k Google clicks and Facebook spend with no jobs. Werich had been switched to Maximize conversions on 7/12 by the shared login; on the same day "giá cửa cuốn" cost ₫38k a click against the old ₫15k cap, with 18 taps in 30 days to learn from. Meta 1–8/12: ₫712k, 14 chats, 1 phone, 0 báo giá; ₫253k of it was a boost from the Phan Hồng account shown to all of Vietnam, which the 7am report never saw. Hughie: "go 2 3 and 4".
+**Decision:**
+- Werich runs on Manual CPC again with its stored bids: Cửa cuốn ₫15k, Cửa kéo ₫6k (the 7/12 cut kept). Search partners stay on, as Hughie chose on 7/12.
+- "HTP · Công tắc Hunonic · Messenger · 12/2026" is paused. It is relaunched only with question-button answers that end in an easy question instead of asking for a phone, and with Hughie answering within 15 minutes, Sundays included.
+- Boosts run only from HTP Door - Ads, 20 km around the workshop. `meta_daily.py` reads every ad account the token sees and flags campaigns on any other account or shown to a whole country.
+**Why:** the bidding switch cost 2.5× a click on the cửa cuốn price searches, and changing ads and bidding on the same day hides which one worked. On Meta the targeting was right and the chat was the leak: more chats at ₫57k would have ended the same way (Hormozi, Lead Nurture: answer in minutes and ask for the next step).
+**Trade-offs:** Cửa kéo at ₫6k sits below the first-page bid on most of its keywords, so it gets few clicks; that includes [cửa kéo đài loan], which took 2 taps from 4 clicks on 7/12. No Meta ads run until the answers change. The report's flags catch a boost the next morning, not before it spends.
+**Rejected:** keeping Maximize conversions until 21/12 (the 7/12 plan); undoing the ₫6k cửa kéo bid without asking; blocking boosts by removing a Page role.
+**What would change it:** about 30+ taps a month with CRM outcomes (then smart bidding can learn from real jobs); the new answers turning chats into phones and báo giá.
+**Owner:** Hughie
+
+## 2026-12-08 — The Hunonic ads sell HTP's install with its price and the pay-after promise; buttons end on an easy question (live)
+**Context:** 14 chats on 5–8/12 and no job. 9 asked the price and stopped at a bare 800k; 4 asked whether their door fits and none sent the motor photo the answer asked for. The ads named the model, which hunonic.com sells at ₫625k. Hughie switched the paused campaign back on and asked: "fix my facebook ads offer".
+**Decision:**
+- Captions and the headline carry the price and what it buys, in Hughie's own words (Session 133): 800k gồm công tắc và công lắp, làm tại nhà khoảng 1 tiếng, lắp xong bấm thử chạy được rồi mới trả tiền, trong 1 năm có lỗi nhà sản xuất thì qua tận nhà đổi cái mới. The model name "Datic" leaves the copy.
+- Buttons: "Cửa cuốn nhà mình lắp được không?", "800k gồm những gì?", "Khi nào qua lắp được?". Each answer ends on the AI guide's next step (bấm remote? / khu nào?), not a phone number.
+- The fixed ads go into the running ad set and the old H2 is paused there, not deleted. Budget, end date and targeting stay as Hughie left them.
+**Why:** per $100M Offers (the commodity problem), a product anyone can price-check gets bought on price. HTP's install with "chạy rồi mới trả tiền" (copy rubric §3 #1, no competitor says it) answers both "how much?" and "will it fit?". A yes/no question keeps the chat going where the phone ask ended 10 of 14.
+**Trade-offs:** with the price in the ad, chats get fewer and warmer, so the cost per chat will rise; judge on phones and báo giá per ₫. A new creative resets Meta's learning. The image badges don't show the price. When a motor won't take the switch, the promise means HTP pays for that trip.
+**Rejected:** a second campaign beside the running one (same 20 km auction, and Hughie's budget and end date lost); keeping the Wi-Fi button (no tap in 14 chats); a discount (the 495k switch alone stays the AI's fallback on a second push).
+**What would change it:** after about 30 conversations, phones per chat no better than the first run; or Hughie rewording a line.
+**Owner:** Hughie
+
 ## 2026-12-08 — The báo giá PDF is the biên nhận's HTML sheet printed by WeasyPrint, not a converted xlsx (CRM, live)
 **Context:** Hughie asked for "Xuất Báo Giá (PDF)" beside the Excel export, and "Giá chưa bao gồm thuế VAT." on everything without VAT.
 **Decision:**
@@ -2782,6 +3181,93 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Trade-offs:** the PDF's đơn giá is thành tiền ÷ m², as on the biên nhận, so the xlsx and the PDF can differ in that column for a cửa Úc under 8 m² (flat 600k); thành tiền and the tổng agree. Unlike the xlsx, a báo giá with 3+ cửa, or 2 cửa with the QR or with VAT + làm tròn, runs to a second page.
 **Rejected:** LibreOffice xlsx→PDF (image size, a second layout to keep in step); a separate HTML preview page for the báo giá (the button downloads straight away, as Excel does).
 **What would change it:** the family wanting every báo giá on one page whatever its length (then smaller drawings, or a fit loop that re-renders smaller); fixing the PDF font path so the PDFs print in Be Vietnam Pro.
+**Owner:** Hughie
+
+## 2026-12-08 — The Messenger bot's check blocks promises the guide can't back, not just banned phrases (live)
+**Context:** The research (`product/htp-crm/CHAT-BOT-RESEARCH-2026-12-08.md` §1) found 9 of 12 plausible made-up answers passed `messenger_ai.problems`: a discount, a visit time, a Vĩnh Long install, a lifetime warranty, a price in words, a lead time, free measuring, "làm được hết", a staff name. No real customer had chatted yet. Hughie: "plug the hole".
+**Decision:** `problems(text, ok)` also blocks:
+- words no answer may use: bớt, giảm, chiết khấu, khuyến mãi, ưu đãi, tặng, miễn phí, free, trọn đời, suốt đời, vĩnh viễn, chắc chắn, đảm bảo, cam kết, được hết, and money in words (triệu, nghìn, ngàn, trăm, củ, xị; amounts in digits keep the price check);
+- any time or count ("3 ngày", "chiều nay", "10%", "thứ 7", "8h") that the shop's own answers in `messenger_ai.md` never use. The customer's quoted words and the follow-up clock ("2 ngày") don't count; the handoff sentence's times pass (`ok`);
+- a sentence with "bảo hành" but not "1 đổi 1";
+- a sentence naming a Delta town near Cần Thơ together with an install verb (lắp, làm, qua, đi…);
+- "em là" / "em tên" followed by a name, "nhân viên" or "người".
+**Why:** the model writes free text, and only code that runs on every message can stop a made-up promise before a customer sees it. The guide's own answers are the whitelist, so Hughie allows a new time by writing it into an answer in the guide, not by editing code.
+**Trade-offs:** it over-blocks, though the rehearsal on 08/12 (12 chats, 46 answers from the real model) blocked none. A good answer that writes "một tiếng" for "1 tiếng", asks "trong tháng này?" or says "bớt lo" is not sent: a first answer falls back to the fixed reply, a later one goes to Hughie on Telegram, a follow-up is skipped. Still passes: "1 đổi 1" claimed for a door, an install in a far province (left out because the honest "không lắp ở Hà Nội" names the place too), "liền" at night, a promise in words the lists don't hold.
+**Rejected:** a checker model now (research Phase 2; it needs Hughie's labelled answers first); one automatic rewrite of a blocked answer (measure the false blocks first); blocking every number (the guide's "1 tiếng" and "800k" must pass).
+**What would change it:** real chats showing good answers blocked (widen the guide's answers or the lists); the Phase 2 checker model replacing the word lists.
+**Owner:** Hughie
+
+## 2026-12-09 — Release Keeper: an Orca bot checks live-vs-git drift from the PC, read-only
+**Context:** Deploys go by `scp`, so git can't say what's live. `history/sessions.md` kept recording drift (`hopdong.py` live but uncommitted across three sessions; `6ca889a` titled "not deployed" while live; smoke tests failing on the working tree), and each new session worked it out again.
+**Decision:** `agents/release-keeper/check.py` compares the code inside the running containers with HEAD and the working tree, runs the smoke tests, and checks containers, backups and disk. An Orca bot ("Release Keeper", Claude) runs it nightly at 21:00 and drafts commits and sessions entries. It commits only after Hughie says yes, on the branch already checked out, and never deploys, pushes or messages anyone.
+**Why:** only this PC sees all three copies (the uncommitted work lives here; `ssh hermes` works from here). Hashing inside the containers, not `/opt`, also catches a file that was scp'd but never rebuilt. The script makes the facts deterministic; the model only explains and drafts.
+**Trade-offs:** it runs only while Orca is open on the PC, so a missed night waits for the next one. Only files present in a container are compared, so a new file that was never deployed shows up only through the files that import it. A file with mixed line endings shows as drift.
+**Rejected:** a check on the VPS (it can't see the working tree); auto-committing (splitting the changes needs Hughie); moving Hermes or customer-facing jobs into Orca (no Telegram or Zalo connector, not 24/7).
+**What would change it:** deploying from git (CI, or `git pull` on the VPS) would make most of this unnecessary.
+**Owner:** Hughie
+
+## 2026-12-09 — Monday scorecard: an Orca bot reads the week's numbers; Google spend comes from the Ads script
+**Context:** Three daily feeds (Google Ads, Facebook, the workshop digest) and many ad-hoc analysis sessions, but nothing said what a week added up to or weighed ad spend against the customers it brought (CRM: Google 1 and Facebook 1 of 123 customers).
+**Decision:** `agents/scorecard/scorecard.py` reads the CRM and Thu Chi databases (`mode=ro`), the Google Ads payloads and Meta's Graph API over `ssh hermes`, and prints last week against the 4 weeks before plus a 4-week source table. An Orca bot ("Monday scorecard") posts it Mondays 08:00 with one move for the week, and checks last week's move from its memory. It changes nothing.
+**Why:** a weekly cadence fits a bot that lives on the PC, and the numbers come from code, so the model only explains them and picks the move. Google's total spend wasn't on the VPS (the intake carried only the open search terms), so `daily-review.js` now sends `spend` with the payload it already posts, which is smaller than adding Google Ads API credentials.
+**Trade-offs:** Google spend is n/a until the script is pasted into Google Ads. A day with no open search terms sends no payload, so a Sunday without one falls back to the newest earlier payload in the week (labelled "7 days to dd/mm"); a week with none is n/a. Money is before VAT and rounding. Thu Chi data starts 21/11 and the dealer debt book was bulk-entered on 05/12, so early comparisons are thin. Sources are what customers say.
+**Rejected:** a daily dealer-calls bot (Hughie: skip); summing the intake's term costs (undercounts); the Google Ads API (credentials and setup for one number).
+**What would change it:** a Google Ads API connection, or the CRM recording ad clicks per lead, would replace the payload route.
+**Owner:** Hughie
+
+## 2026-12-09 — Google Ads daily review: 20:00 the same day, not 07:00 the day after
+**Context:** The review posted at 07:00 on the previous day. Hughie wants it at night, covering the day just ended.
+**Decision:** The script runs daily 8–9 PM (Google picks the minute) and `buildDates` ends on the run day (`end = today`). The ads stop at 19:00, so the day's spend is done by then.
+**Trade-offs:** Google's stats can lag up to 3 hours, so the day's last clicks, leads and new search terms can be missing from "Today" and the new-terms count. They still land in the next evening's 7- and 28-day totals, and Claude still judges them (it gets every open term in the 28-day window, not only new ones). A Sunday report reads 0 (no Sunday ads); before, that zero came on Monday morning. Claude's read now runs at 20:00, when Hughie may be using the same subscription.
+**Rejected:** keeping yesterday at 20:00 (a report 20 hours old); a later slot like 23:00 (more complete, but not when Hughie asked).
+**What would change it:** if the evening numbers keep coming in short next to the next day's 7-day totals, move the run to 22:00–23:00.
+**Owner:** Hughie
+
+## 2026-12-09 — Browser work in Orca uses Orca's built-in browser; Google logins live in Orca profiles
+**Context:** Hughie moved from Claude in Antigravity IDE to the Orca chat and asked whether Orca's browser is better and cheaper than `playwright-cli`. If so, switch to it and move the logins over.
+**Decision:** Inside Orca, agents use Orca's built-in browser (`orca` CLI) first. `playwright-cli` stays as the fallback outside Orca. The live Google sessions now sit in two Orca profiles: "Google Pro (Flow, Gemini)" (hitsu9703) and "Google Ads" (mth9703, which also has Business Profile). The ids are in `~/.claude/CLAUDE.md`. `tools/gemini_web.py` keeps its own Edge profile on CDP 9333.
+**Trade-offs:** 8x faster and about 6x less output on the same flow (16 s / 11 KB vs 126 s / 64 KB), it needs no install, and Hughie can watch the tab inside Orca. The cost is that it works only while Orca runs. Moving the cookies keeps the same Google sessions, so when one gets signed out, Hughie signs in again by hand in that profile's tab.
+**Rejected:** Chrome DevTools MCP (Antigravity's Gemini agent had it, Claude never did); Orca's import-from-Chrome/Edge (it reads only the standard browser folders, not `~/.playwright-profiles/`); putting all sessions in the Default profile (the Google cookies of the two accounts would overwrite each other).
+**What would change it:** working outside Orca again, or Orca's browser failing on a site that playwright-cli handles.
+**Owner:** Hughie
+
+## 2026-12-10 — Gemini web image generation runs in Orca's browser, not Edge
+**Context:** After moving browser work to Orca (09/12), image generation still drove Edge on CDP 9333 through `gen_nk_web.py` and `gemini_img.py gen`. Hughie asked to fix that.
+**Decision:** Both run through `tools/gemini_orca.py` (the `orca` CLI) in the Orca profile "Gemini renders (Edge accounts)", which holds the same Google accounts. Text work through `tools/gemini_web.py` stays on Edge for now.
+**Trade-offs:** Hughie can watch the run in Orca, the clipboard stays untouched, and there's no Edge window. But image runs need Orca open: a scheduled run while it's closed exits at once, where the Edge version started Edge itself. Each step is a CLI call, about the same 40–90 s per image as before.
+**Rejected:** Playwright over Orca's internal CDP proxy (per-session and undocumented); keeping two copies of the Orca code in each script.
+**What would change it:** needing unattended night runs with Orca closed, or Gemini's UI moving away from what the `orca` selectors find.
+**Owner:** Hughie
+
+## 2026-12-10 — Page keeper posts one real job to four places, each only after Hughie's ok; its website step may push content commits
+
+**Context:** The Facebook Page had no posts since 07/08/2026 (before that, July 2023) while the Meta ads run under it. The content machine existed but nobody ran it. Hughie: "built it, also built to post on zalo and google blog post as well. make sure the content is reliable, easy on reading."
+**Decision:**
+- An Orca bot, Page keeper, runs Tue + Fri 09:00. One khách lẻ job per post, written four ways: Facebook Page, Zalo Nhật ký, Google Business Profile post, website job page (`/cong-trinh/<id>`).
+- Every fact carries its source; one must come from the khách's side, and the bot asks Hughie for it instead of writing without it. `check_post.py` gates every draft before Hughie reads it and again in `publish.py`.
+- Nothing publishes without Hughie's `ok` for that post. Then the bot publishes all four: the website via `publish_web.py` (a content commit pushed to Website-HTP main), Facebook through the Graph API, Google through Orca's browser, Zalo as the clipboard + folder handoff.
+**Why:** one write-up feeds four surfaces (`htp/search-domination-plan.md` §3.1, weekly Google posts are lever 3 in `htp/gbp-maps-ranking.md`). Per $100M Leads, content earns attention by rewarding it (a real job, a usable tip) and asks little; per the Proof Checklist, real photos, recent jobs and numbers beat claims.
+**Trade-offs:**
+- Posts wait for Hughie twice: the khách-side fact and the ok.
+- The Google step drives Google's web UI and breaks when Google changes it.
+- This bot pushes to the website repo, which the other bots never do. Only `lib/cong-trinh-data.ts` and the job's photo folder, only after the ok, and only when that job's record is the only one that changed.
+- The gate bans em dashes although the social-pack samples use them (easier reading, fewer AI tells).
+**Rejected:** writing from photos or CRM rows alone (fails copy-rubric §1); Zalo posting through zca-js (no feed write, rechecked on 2.4.0) or the OA (~0 followers); a hand-written `/blog` article per job (a 13–19 KB TSX page each; the job page is data-driven); scheduling Facebook posts for evenings (publish.py posts on approval).
+**What would change it:** Hughie approving a month of drafts without edits (then Facebook could post without the ok); Google rejecting posts made this way; Zalo opening a feed API.
+**Owner:** Hughie
+
+## 2026-12-10 — hormozi-skills installed as a user-scope plugin; its HTP outputs are proposals in one dated folder
+
+**Context:** Hughie asked to install github.com/alexsmedile/hormozi-skills (17 business skills, a `create-plugin` skill and an orchestrator agent) and run all of it on HTP. The repo's own notes default to project scope.
+**Decision:**
+- Installed with `claude plugin install hormozi-skills@hormozi-skills` at user scope, not copied into `.claude/skills/`.
+- The run's outputs live in `htp/hormozi-skills-2026-12-10/` as proposals. Nothing in them is live until Dad answers the ⚠️ list in its `SUMMARY.md` §3 (Đức +10%, the 1 Jan +5%, three-configuration báo giá, đúng hẹn on the báo giá, trade account terms).
+**Why:** a plugin stays namespaced (`/hormozi-skills:*`), updates with `claude plugin update`, and puts nothing in Enki's git tree. Enki's own `/hormozi` skill and `references/hormozi/` stay the source for citations; the plugin's skills produce the structured files.
+**Trade-offs:**
+- Orca bots, cloud sessions and other machines don't have the plugin until it's installed there.
+- Two Hormozi tools now overlap: `/hormozi` answers questions, `/hormozi-skills:*` writes files.
+**Rejected:** project scope (plugin config in the repo's `.claude/settings.json` for a tool only Hughie runs); copying the SKILL.md files into `.claude/skills/` (no updates, and `hormozi-offer` and friends would sit next to `hormozi` with no namespace).
+**What would change it:** the agency agents or an Orca bot needing these skills; then install at project scope.
 **Owner:** Hughie
 
 ## 2026-12-10 — Xuất Báo Giá (PDF) opens the báo giá on screen first, as the biên nhận does (CRM)
@@ -2795,6 +3281,49 @@ This reverses "thu chi never writes to the CRM" (2026-07-23). It keeps the reaso
 **Rejected:** making the form button itself share the PDF. The tap would have to wait on a WeasyPrint render, and share() only works straight from a tap, so the báo giá page would have to render a PDF on every load, for every tick of the QR box.
 **What would change it:** iOS letting a web app share a file after an async fetch; then the button could share directly.
 **Owner:** Hughie
+
+## 2026-12-10 — Model routing: the Claude plan does substantive work; agy is Hydrogen-only
+
+**Context:** prompt audit. `agy models` lists only Gemini 4 Hydrogen and `/usage` only `gemini-weekly`; Argon and Claude Opus are gone, so `tools/agy_opus.py` (Argon plans, Opus executes) can't run. The browser route (`gemini_web.py`, Neon → Hydrogen on hitsu9703) is in doubt since Gemini was restricted on that account on 07/12. The rubric hook still told Claude to start every substantive task with the agy check.
+**Decision:** CLAUDE.md §7 now says the Claude plan plans and executes. agy Hydrogen stays for second opinions and bulk output through `/argon`. The per-message `<model-routing>` hook block is removed; §7 is the one source. `agy_opus.py --check` reports missing models as "not offered" and exits 3 instead of crashing.
+**Why:** the old instructions sent every big task through a check that always failed, and the three routing descriptions (hook, §7, `agy_opus.py`) disagreed.
+**Trade-offs:** more work runs on the Claude plan's allowance. The pipeline code stays in `agy_opus.py`, unused.
+**What would change it:** Argon or Opus back in `agy models` (`--check` shows it), or the browser route passing `gemini_web.py status`. Then restore the routing in §7, and the hook line if it's still wanted.
+**Owner:** Hughie
+
+## 2026-12-10 — Before and after photos for HTP installations
+
+Hughie wants readers to recognize the same frontage in both photos. Photo 1 looks straight into the empty opening from outside, before installation. Photo 2 shows the installed door from the same side, ideally from the same spot. Keep the whole composition, including the surroundings, and use each selected photo at its existing dimensions. A clean full-frame after photo works. Cropping, zooming or enlarging it for the cover defeats the comparison.
+
+Use the pair in that order for Facebook, Zalo Nhật ký, the Google Business update and the website gallery. In a before/after draft, `media:` lists the filenames in posting order. Save the same list, one filename per line, in the project's `_anh-dang.txt` so the website uses the chosen cover and gallery even when the folder contains other versions.
+
+Music is an editorial choice. For a Story or Reel, a quiet instrumental can mark the change from before to after. Keep the pictures still and use music HTP made or has permission to use. The Trường Long photo post uses `02.jpg` then `01.jpg`; its separate eight-second Story uses the same views and an original instrumental.
+
+**Owner:** Hughie
+
+## 2026-12-10 — HTP company introduction and roller shutter sourcing
+
+Hughie confirmed that HTP distributes and installs cửa cuốn công nghệ Đức and Úc. Describe workshop production at the product-category level in the company introduction. The technology names belong on the line describing what HTP distributes.
+
+The five lines give the legal name, Mitadoor distributorship in Cần Thơ, general business activities, technology lines distributed, and service area, in that order. [Vietnamese wording for posts](../htp/copy-rubric.md)
+
+**Owner:** Hughie
+
+## 2026-12-11 — Hóa đơn nháp bot: Viettel's draft API under a draft-only login; that login's password lives on the VPS
+
+**Context:** Hughie wants to send an invoice request from his phone (a forwarded customer message, or an HTP báo giá PDF) and get back a draft VAT invoice PDF to forward to the customer for checking. He issues (phát hành) every invoice himself. The 2026-11-27 decision kept Viettel credentials out of Enki; a bot that runs unattended needs one.
+**Decision:**
+- Its own Telegram bot (BotFather, long-polling), as service `hoadon` in the CRM's compose: same image, no port, no public route. It answers only `TELEGRAM_CHAT_ID`.
+- Claude Haiku (OpenRouter, the CRM's key) reads the request. The code checks the MST check digit, SL × đơn giá = thành tiền and the quote's printed totals.
+- Viettel's official API (`api-vinvoice.viettel.vn`, Basic auth): `createOrUpdateInvoiceDraft` saves the draft in the portal, `createInvoiceDraftPreview` returns its PDF. Nothing else: `viettel()` refuses any other path, and `tests_smoke_hoadon.py` fails if any other endpoint name appears in `hoadon.py`.
+- Its vInvoice login is a "Thường" user in group "Bot hóa đơn nháp" (created 11/12/2026 with three rights: Danh sách, Lập hóa đơn nháp, Cập nhật hóa đơn chưa phát hành; no Phát hành, no Xóa), Địa chỉ IP = the VPS. Its password is kept only in `/opt/htp-crm/.env`.
+- Money (Hughie, 11/12): "chưa thuế / chưa VAT / trước thuế" adds VAT on top; otherwise the money is the total with VAT. VAT 10% unless the request says otherwise.
+**Why:** A no-save preview of Hughie's 11/12 SÀI GÒN HẬU GIANG draft, sent through the same API, came back identical to the one he made by hand. The API needs no browser on the VPS and keeps working when the portal's pages change. The admin login 1800711124 would also work today (its Địa chỉ IP is 0.0.0.0/0), but that password can issue and cancel invoices.
+**Trade-offs:**
+- A Viettel password now lives on the VPS: the bot login only, and it can't issue. The admin password stays out of Enki.
+- The AI can misread. The caption shows how the money was read and Hughie checks the PDF before forwarding. A quote total that differs from its lines gets a ⚠️ line, not a refusal.
+- Each correction is a new draft. Old drafts stay in "Hóa đơn chưa phát hành" until Hughie deletes them.
+- The admin account keeps Địa chỉ IP 0.0.0.0/0, so its password works on the API from anywhere. Unchanged; tightening it is Hughie's call.
 
 ## 2026-12-11 — The workshop picks ngang làm for each 2 cánh line
 
@@ -2813,3 +3342,160 @@ Each cửa kéo can be set to Ray thường or Máng treo in the intake, quote a
 ## 2026-12-11 — Each cọc and thanh toán dated inside the Đã thanh toán row
 
 Customer documents list every khoản with its ngày inside the Đặt trước / Đã thanh toán label ("cọc 14.000.000đ ngày 30/11/2026; 40.000.000đ ngày 11/12/2026") in small type, not as rows of their own: separate rows pushed a full A4 biên nhận onto a second page. Two khoản fit on one line; three or more wrap inside the row. When the dated khoản don't add up to the total, for example a đại lý payment in sổ nợ that names no đơn, the document shows no list, because a list that disagrees with the total invites the argument it is meant to prevent. Price cuts after chốt are not money and stay out. A sổ nợ line counts as a cọc when its nội dung starts with "Cọc". Once money is in, the báo giá shows Đã thanh toán / Còn lại, and its VietQR asks for Còn lại instead of the 30% tạm ứng.
+
+
+## 2026-12-12 — Post all HTP installations, including đại lý (ĐL) jobs
+
+Hughie overturned the earlier 2026-07-18 rule in `htp/social-pack.md` and `agents/page-keeper/README.md` that excluded đại lý (ĐL) jobs from public posts. All real installations — both khách lẻ (KH) and đại lý (ĐL) — are eligible for Facebook, Zalo, Google Business Profile, and the website gallery. Privacy rules remain unchanged: never publish customer or dealer names, personal phone numbers, house/hẻm numbers, or prices. Updated `htp/social-pack.md`, `agents/page-keeper/README.md`, and `agents/page-keeper/job_facts.py`.
+
+**Owner:** Hughie
+
+## 2026-12-12 — HTP editor bot: how TRƯỚC/SAU images and job reels are made
+
+**Context:** Hughie asked for a bot that turns job photos and videos into professional before/after comparison images and reels, and edits photos to fit.
+**Decision:**
+- It's a Claude Code skill (`/htp-editor`) on Hughie's PC that drives `htp/video/editor.py`, not a Telegram bot: the media, ffmpeg, fonts and logo are there, and Claude's vision does the sorting. A phone front end can be added later on the same engine.
+- TRƯỚC/SAU images keep both photos whole (the 10/12 framing rule) and sit side by side or stacked, whichever stays inside the 4:5 to 1.91:1 feed window. Each carries an HTP footer with both phones and the website. The website gallery and Google keep the two separate photos.
+- Reels keep photos still (10/12). Movement comes from cuts on the beat, the before-to-after sweep and real video. Every reel ends on the HTP card with both phones. The default music is composed in code, so HTP owns it.
+- Every edited photo gets the same gentle auto-fix and loses its EXIF (GPS). Privacy blur hides fully inside its box.
+- Output stays in `_editor/` beside the inputs. A finished TRƯỚC/SAU image is copied into a project folder only when a post uses it, and that project needs `_anh-dang.txt`.
+**Trade-offs:** The generated music is plain next to a licensed track; a reel spec can name any file HTP owns or licenses. The auto-fix is mild on purpose, because the photos are proof.
+
+**Owner:** Hughie (built 12/12; his review pending)
+
+## 2026-12-12 — Installers' Zalo captions are the source of truth for job pages
+
+**Context:** The website job pages were labelled by eye from photos ("Nhà xưởng cửa cuốn xanh"), and the automatic grouping split some jobs and merged others. Anh Dương and anh Hải caption each install on Zalo with the door type, size and place.
+**Decision:** Hughie: "their caption is the truth and kept it that way." Job titles, sizes, places and dates come from the caption, with typos fixed and nothing added. Where a caption and the CRM disagree (p72: cao 4m vs 3.9m), the copy uses the caption. Posts don't say how the customer found HTP. A Zalo post is one job, so pages that split one post are merged into the lower-numbered page and the old URL gets a 301. House numbers stay off as before.
+**Trade-offs:** Captions are short and some places are abbreviations ("đg Nvc" read as Nguyễn Văn Cừ). 22 of the 36 new pages have no place because the caption gives none.
+
+**Owner:** Hughie
+
+## 2026-12-12 — HTP Editor runs as an Orca bot; Hughie finishes reels in Shotcut; one style file
+
+**Context:** Hughie wants the editor as a bot in Orca, its look set to the style he likes, and an app where he can finish a reel himself. CapCut isn't installed, and a script can't build a CapCut project that it opens reliably.
+**Decision:** HTP Editor is an Orca bot that follows `.claude/skills/htp-editor/SKILL.md`. His look lives in `htp/video/editor-style.json` (notes, pace, music, clean); the bot changes it when he says what he likes, and a single reel can override it. Every reel also comes as a Shotcut project: shots on V1, each text, badge and size line on its own track, music on A1. Shotcut is free and open source, and its MLT project format is plain XML.
+**Trade-offs:** Shotcut is less familiar than CapCut and has fewer trendy effects. The kit's parts still drop into CapCut, but without the timeline. Text sits on the frame as images, so changing the words means asking the bot (seconds) or adding a Shotcut text. The default music is a licensed house track until a classical one is added.
+
+**Owner:** Hughie (review pending)
+
+
+## 2026-12-12 — Official HTP logo only (`htp/brand/logo-htp-door*.png`); `logo-tron.png` banished
+
+**Decision:** Banish the old circular `htp/catalog/anh/logo-tron.png` (4/11/2026). The sole official HTP logo for all channels (website, CRM, ads, video/Reels, CTA cards, print) is the HTP Door roller-shutter wordmark in `htp/brand/`: `logo-htp-door.png` (light backgrounds) and its transparent dark/light siblings `logo-htp-door-gold.png`, `logo-htp-door-white.png`, and `logo-htp-door-ink.png`.
+
+**Why:** Hughie explicitly flagged and banished the circular placeholder logo; using two different logos splits brand recognition across reels, ads, website, and storefront signage.
+
+**Updated:** `htp/brand/` (promoted `-gold`, `-white`, `-ink`), `htp/video/editor.py`, `htp/video/build_ad.py` (proportional aspect scaling), `htp/video/cta-card.png`, `.claude/skills/htp-editor/SKILL.md`, `htp/SYSTEM-MAP.md`.
+
+**Owner:** Hughie
+
+## 2026-12-13 — HTP films are built in huashu-motion and use nothing generated, so no AI or huashu label appears anywhere
+**Context:** Hughie compared HyperFrames and huashu-motion (both make video from HTML with an editor to finish in) and chose huashu-motion, with "No AI label, No huashu label allow anywhere." TikTok and Meta ask for their AI label on realistic AI video and voices, and huashu-motion signs every film of 4 s or more with "Made with huashu-motion" unless told not to.
+**Decision:**
+- HTP reels and ads are huashu-motion films built by `editor.py motion` from the usual reel spec and finished by Hughie in `om studio` in Orca's browser. `editor.py reel` + Shotcut is the fallback.
+- Nothing generated goes into them: real job photos and clips, the HTP logo, graphics drawn in code, licensed music, Hughie's own voice. With no AI material, no platform label is due, which keeps his rule without hiding anything. Veo b-roll, Gemini images and retouches, and AI voices and music are out of new work.
+- Every film carries `data-om-signature="off"`; `motion` deletes a render that doesn't confirm it; `om share` / `om export html` are never used.
+- huashu-motion is used from a local clone with a one-line `OM_WORKERS` patch (7 browsers time out on this laptop).
+**Why:** Hughie's choice of tool; real job media is HTP's proof anyway; dropping generated media is the only way to have no AI label and stay within the platforms' rules.
+**Trade-offs:** No mood b-roll or AI voice-over, so a film is only as good as the job footage (the five-shot card on jobs matters more). huashu-motion is two months old, tested on macOS only by its author, and the local patch must be re-applied after a `git pull`. The studio's own toolbar shows its name (only Hughie sees it). Renders are slower than ffmpeg alone (~3x real time with 3 browsers). The older AI creatives stay unposted unless they carry the label, which his rule rules out.
+**Rejected:** HyperFrames (bigger and Windows-tested, but downloads its own Chrome and sends usage stats by default; Hughie chose huashu-motion). Turning off platform AI labels on generated footage (against TikTok's and Meta's rules).
+
+**Owner:** Hughie
+
+## 2026-12-13 — HTP films may use AI material again; each film starts as three directions
+
+**Context:** Earlier today the HTP Editor was set to use nothing generated, because Hughie asked for "no AI label anywhere" and TikTok and Meta require their AI label on realistic AI video and voices. Hughie then said "keep the AI in" and "I need more creativity": one fixed template made every film look alike.
+**Decision:** Veo/Flow clips, Flow or Nano Banana images, AI voices and huashu's music (`om music`, composer scores) may go into a film as mood or context. Proof stays real: TRƯỚC/SAU, the finished door, size lines and job facts come only from HTP's own photos, videos and records, and no AI shot is shown or captioned as an HTP job. No film carries a huashu signature or the words "AI", "huashu" or "made with". `materials.md` names the tool for every AI file, and the hand-over says when a film has realistic AI video or voice, so Hughie can switch on TikTok's AI toggle when he posts. Every film starts as three directions (huashu's director method: fit, amplify, unexpected; one in 3D), each with one key frame; Hughie picks, then the bot builds. The studio opens only when he asks.
+**Why:** Hughie's call. AI shots give the films places and moods HTP has no footage of (the Trường Long river shot), and three directions put the creative choice in his hands before any build time is spent.
+**Trade-offs:** Posts with realistic AI shots carry the platform's AI label when he turns it on, and the bot doesn't strip or hide it. Three key frames take about half an hour before a film; "cứ làm" (just make it) skips them and builds direction A.
+**Rejected:** Removing the AI marks that platforms read or posting AI footage as real jobs (misleads buyers and breaks TikTok's rules). Keeping the single template with more options (every film would still look alike).
+
+**Owner:** Hughie
+
+## 2026-12-13 — Lead Scout classifies with Sonnet 5.5 through OpenRouter, not Opus on the Anthropic API
+
+The lead filter in `htp-agency/tools/lead_scout.py` now calls `anthropic/claude-sonnet-5.5` through OpenRouter on the CRM's key, the same route as the Messenger AI and hóa đơn bot.
+**Why:** Hughie's call, after the Anthropic API org ran out of credits (12/12) and Lead Scout's Opus calls were the only thing using them. One OpenRouter balance now pays for every HTP bot.
+**Trade-offs:** Sonnet may judge borderline posts a little less well than Opus; the 3-post check was clean. The Anthropic-only server-side fallback beta is gone; OpenRouter routes between Claude's own providers instead. Lead Scout and the CRM share one OpenRouter key, so running out stops both.
+**Rejected:** Topping up the Anthropic credits (a second balance to watch for one bot).
+
+**Owner:** Hughie
+
+## 2026-12-13 — HTP copy: one rubric, Sett style retired, 100% compensation, no prices, named customers with a Zalo yes
+
+**Context:** Hughie received a content-writing guideline written outside Enki (htp-copywriter: SKILL.md, examples.md, research-notes.md). It overlapped `htp/copy-rubric.md`, `agents/page-keeper/README.md` and the post gate `htp/content-machine/check_post.py`, and contradicted them in places.
+**Decision:**
+1. The guideline merges into `htp/copy-rubric.md` as §7 to §12 (law and platform rules, consent, formats C3 to C6, humour limits, wording, AI shots). It is not installed as a skill. The three files sit unchanged in `htp/research/copywriter-2026-12-13/`.
+2. The Sett style (`htp/content-style-sett.md`) is retired for every HTP post: no family characters, invented anecdotes, confessions, cliffhangers or "bữa sau em kể tiếp". This supersedes the 2026-12-11 Sett style note in the rubric and `htp/SYSTEM-MAP.md`.
+3. Compensation for wrong materials is 100%, as the contract and the live site say: "bồi thường 100% nếu sai vật tư". The rubric's "đền 200%" was wrong; every 200% claim in the Markdown under `htp/` and `.claude/skills/` now says 100%.
+4. No prices in posts or in comment replies. A public reply names what changes the price, never a number; the house's details move to Zalo.
+5. A customer's name, face, chat screenshot or review text may appear once the customer says yes on Zalo. That message is the record, noted in the draft's Facts as `[khách · đồng ý nêu tên qua Zalo, dd/mm]`. Dealer (đại lý) names stay off; house and hẻm numbers, personal phones and prices stay off as before. For customers who say yes, this supersedes the 2026-12-12 "never publish customer names" rule. Names come from that yes, never from the CRM (`job_facts.py` is unchanged).
+- Pay-after wording for door jobs is the site's: "Chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại". The báo giá asks for a 30% tạm ứng first, so "lắp xong… rồi mới trả tiền" overstated it. The 800k Hunonic switch install has no deposit and keeps its own line (2026-12-08).
+- New banned words in the rubric's §2, which the gate reads: duy nhất · dẫn đầu · số một · no.1 · đơn vị đầu tiên · đầu tiên tại (Thông tư 12/2026/TT-BVHTTDL, in force 05/07/2026, wants a named market survey or award certificate in the ad), and engagement bait: like nếu · share để · tag người · tag bạn · cmt · ib giá · inbox giá (Meta demotes it).
+- Hughie confirmed on 13/12 that "21 năm, chưa một khách nào gọi lại vì sai vật tư" is true. The rubric keeps it as its example.
+- Hughie also decided on 13/12 to reword the website's "Chất Lượng Hàng Đầu" and "đơn vị đầu tiên" lines. That is a separate website change.
+- The CRM's hợp đồng template now carries the 100% clause too (`product/htp-crm/hopdong.py`, Điều 8): "Nếu bên A lắp đặt sai vật tư đã cam kết trong hợp đồng, bên A bồi thường cho bên B 100% giá trị hợp đồng." Bên A is HTP. Live and committed (f9d9949).
+- Customer flyers (`to-roi-cua-a5`, `to-dan-cua-a4`, `to-roi-khach-le`) carry hotline / Zalo 0974 387 181, with 0963 021 639 as a smaller second number, and their Zalo QR opens zalo.me/0974387181 (`qr-zalo-khach.svg`). The báo giá, biên nhận and dealer copy (`to-roi-dai-ly`, 0913 574 077, `qr-zalo.svg`) keep their numbers.
+- Cương Trương Kim said yes on Zalo to being named, so the flyers keep the review quote with the name.
+**Why:** Hughie's calls. Page Keeper reads the rubric on every run and `check_post.py` reads §2's code blocks, so one file keeps the bot, the gate and any writer on the same rules. 100% and the 30% cọc are what the contract and the site say; a post must not promise more than the contract. A yes on Zalo is the written consent Luật Quảng cáo 16/2012 Điều 8 asks for, at the cost of one message.
+**Trade-offs:**
+- "Bồi thường 100%" is a smaller number to lead with than 200% was.
+- Naming a customer takes one more Zalo message per post, and the gate can't check consent: the Facts line and Hughie's read are the only checks.
+- A quoted customer comment containing "cmt" or "ib giá" now trips the gate.
+- The live material that still said 200% was fixed on 13/12: the CRM's public lead form (`product/htp-crm/views.py`, `ec765b7`) is live with the new wording, and the flyers' HTML and `htp/flyers/to_roi_cua.py` were regenerated with 100% but not printed. `ANIMATION-BRIEF.md` in the website repo still says 200%.
+**Rejected:** installing the guideline as its own skill (two rulebooks that disagree, and Page Keeper reads only the rubric). The guideline's parts that Hughie's earlier decisions overrule: the finished door as the first photo, mandatory hashtags or a size-and-colour first line, the Zalo OA broadcast rules, "cửa xếp" as the word in the text, the "Comment 'báo giá'" call to action and a pinned colour poll, any "Giá từ" line, the "Tìm hiểu thêm" Google button, its 13-line output template.
+
+**Owner:** Hughie
+
+
+## 2026-12-13 — Dot-first HTP Editor + Astra video critic gate + Page Keeper ↔ HTP Editor handoff (no 3rd Supervisor bot)
+
+**Context:** Hughie asked whether to add a third Supervisor bot to manage and rate HTP Editor and Page Keeper before returning outputs, and noted that driving ChatGPT Dot (GPT-6.3 Astra on `Shebbu`, ChatGPT Plus web quota) burns zero Claude/Codex/AGY quota while natively watching and listening to MP4s.
+**Decision:**
+1. **No 3rd Supervisor bot.** Keep two clear specialists (`bot:HTP Editor` produces visuals; `bot:Page Keeper` writes copy and publishes after Hughie's `ok`).
+2. **Dot-first creation + Astra Video/Audio Critic Gate in HTP Editor:** `tools/dot_orca.py` adds `--until`, `create` (`directions` / `build` on `Shebbu`), and `review` (fresh MP4+audio inspection returning `DOT_VERDICT: PASS|FAIL`, `DOT_SCORE: X.X/10`, `DOT_FIXES`, threshold `>= 7.5/10`, exit `0`/`2`). HTP Editor delegates directions, huashu-motion builds, and mandatory MP4+audio critic review to Dot first (local `om` stays fallback), allowing **at most 1 auto-revision** on `FAIL` before handing off.
+3. **Automatic Page Keeper ↔ HTP Editor handoff:** When Page Keeper picks a job with a before/after pair or 3+ good shots and no `_editor/` visuals yet, it sends a `--type handoff` to `bot:HTP Editor`, waits for finished media + `story:` MP4 + Dot critic score, and shows the complete package to Hughie for one single `ok`.
+**Why:** Saves Claude Pro / Codex CLI / Antigravity quota by offloading heavy creative generation and video/audio QA to ChatGPT Dot (Plus subscription), closes Claude's video/audio blind spot with GPT-6.3 Astra, and removes manual juggling between the two Orca bots without introducing middle-manager bot sprawl.
+**Trade-offs:** Dot shares one conversation thread and requires the ChatGPT desktop app running on `Shebbu` plus the signed-in Orca browser tab (`Google Ads` profile); if Dot/Orca browser is offline, HTP Editor falls back to local `om` and static-still review.
+**Rejected:** Adding a 3rd Claude Supervisor bot to grade Page Keeper copy and HTP Editor output (extra tokens, latency, and same-model blind spots; Page Keeper already has `check_post.py` + `/humanizer` + Hughie's `ok`).
+
+**Owner:** Hughie
+
+
+## 2026-12-13 — Video strategy research (`video-strategist-2026-12-13`) archived and merged into HTP Editor & Dot; scattered work consolidated
+
+**Context:** On 13/12, the `htp-copywriter` research had been archived in `htp/research/copywriter-2026-12-13/` and merged into `htp/copy-rubric.md`, while the companion `htp-video-strategist` research (`SKILL.md`, `research-notes.md`, `examples.md` — 40 viral short-video examples) remained unfiled in `C:\Users\mth97\Downloads\`. Several related files were also scattered or drifted: loose `htp/video/HTP-OMon-1165m-Dot.mp4`, unique 12/12 classical reel notes in `Downloads\Cửa kéo hôm nay\reel\`, duplicate copywriter downloads, stray `tools/gen-fail.png`, stale rules in `.claude/skills/content-machine/SKILL.md` and `htp/content-machine/check_post.py`, and swapped video/copy memories across the two Orca bots (`bot:HTP Editor` and `bot:Page Keeper`).
+**Decision:**
+1. Archive the three `htp-video-strategist` files unchanged in `htp/research/video-strategist-2026-12-13/` (mirroring `htp/research/copywriter-2026-12-13/`). Do **not** install it as a second video skill.
+2. Merge its proof-first video strategy (format menu F1–F8, first-3s motion/hook rules, real-door sound/speed priority, safe zones, legal superlative ban under Thông tư 12/2026/TT-BVHTTDL, plain installer voice) into `.claude/skills/htp-editor/SKILL.md` §4b, `tools/dot_orca.py` (`create_film` & `review_video`), and `htp/video/editor-style.json`.
+3. **Hughie's earlier overrides win where the guideline disagrees:** no `"Minh họa AI"` / `"AI"` / `"huashu"` text burned onto films (handle disclosure via `materials.md` + platform toggle at hand-over), `"cửa kéo Đài Loan"` stays the primary product term (`cửa xếp` secondary/hashtag only), no `"Comment 'báo giá'"` engagement bait (banned by `copy-rubric.md` §2), both hotlines (`0974 387 181` & `0963 021 639`) appear on end cards, and fast ~11–15 s huashu-motion cuts stay the default for photo-led job reels.
+4. Add `htp/video/README.md` as the central video pipeline map and built-reels inventory; move per-job media back into `htp/cong-trinh/projects/<job>/_editor/`; align `content-machine/SKILL.md`, `page-keeper/README.md`, `check_post.py`, and both Orca bots' `MEMORY.md` files to one consistent rulebook.
+**Why:** Same principle as the `copywriter-2026-12-13` merge — one live skill per specialist (`htp-editor` for visuals, `copy-rubric.md` for copy) prevents conflicting rulebooks, ensures ChatGPT Dot automatically applies the research on every future build/review, and gives Hughie and future agents one central place to find every built reel and research pack.
+**Trade-offs:** Keeping the raw research untouched under `htp/research/video-strategist-2026-12-13/` means a few lines inside that archive still differ from Hughie's overrides (noted explicitly in `htp-editor/SKILL.md` and `htp/video/README.md`). Recently downloaded MP4 previews in `Downloads` (`mang-cong-om-goc-p92-motion-v1.mp4`, etc.) were left untouched so active viewing is not interrupted.
+**Rejected:** Installing `htp-video-strategist` as a separate `.claude/skills/` skill (would duplicate and conflict with `htp-editor` on AI labels, product naming, and Dot/huashu-motion workflow).
+
+**Owner:** Hughie
+
+
+## 2026-12-13 — Do not blur HTP employees/installers in photos or videos
+
+**Decision:** Never blur HTP staff/installers in job photos, `TRƯỚC/SAU` images, or reels. Blur only customers or bystanders without Zalo consent, house numbers, non-HTP phone numbers, and other door brands.
+**Why:** Hughie's instruction (13/12/2026) — showing real HTP installers builds authenticity and trust on site-proof content; over-blurring staff weakens real-work credibility.
+**Updated:** `htp/video/editor-style.json`, `.claude/skills/htp-editor/SKILL.md`, `tools/dot_orca.py`, `~/.orca/bots/htp-editor/MEMORY.md`.
+
+**Owner:** Hughie
+
+
+## 2026-12-13 — Video editing workflow upgrade: pre-edit cleanup gate (`cleanup.py`), 7 editing approaches (`editing-methods.md`), SHA-256 review/handoff/results (`reels.py`), and CRM capture reminders
+
+**Context:** Hughie asked how to improve the video editing workflow and then asked to apply the improvements plus: (1) object/clutter/installer cleaning on images and videos before editing using Google Flow / Veo / Nano Banana, and (2) researching more video editing approaches so "3 directions with 1 keyframe each" is not the only way reels are made.
+**Decision:**
+1. **Pre-edit cleanup gate (`htp/video/cleanup.py`):** Every job shot must pass `prepare` → optional removal (`flow-nano-banana` / `gemini` via `--nano` for stills; `flow-omni` / `flow-agent` / `flow-veo` for clips) → `receive` → visual/audio inspection → `select` into `<job>/_editor/selected.json` (SHA-256 locked) before planning or building. For video clips, `receive` rejects aspect-ratio drift (>1%) and duration drift (>0.05 s) and remuxes the original camera soundtrack (`-map 0:v:0 -map 1:a:0?`) so real door sound is never lost or replaced. `editor.py` (`camera_mix`) and `dot_orca.py` enforce `selected.json`, keep `crew` shots at the close, and lock `operation` clips to full takes from time zero with original camera audio.
+2. **7 editing approaches (`htp/research/video-strategist-2026-12-13/editing-methods.md`):** Supersedes "3 directions + 3 keyframes on every film" as the sole workflow. `tools/dot_orca.py create` now supports `--mode cleanup|plan|directions|build` and `--approach auto|take|match|radio|sequence|hooks|animatic|pitch`. `pitch` (3 directions + 3 keyframes) is reserved for flagship/custom requests or still-only jobs needing a fresh visual device; routine jobs pick the method matching their footage (`take`, `match`, `radio`, `sequence`, `hooks`, `animatic`).
+3. **SHA-256-locked review, handoff, and performance loop (`htp/video/reels.py`):** `dot_orca.py review` takes `--channel zalo|facebook+zalo` and `--opening`, verifies with a unique `DOT_REVIEW_<hex>` ticket, and saves `<mp4>.review.json` bound to the export's SHA-256 and `selected.json`. `reels.py handoff` emits exact `media:`/`story:`, `reel-sha256:`, and `reel-opening:` lines enforced by `check_post.py` and `publish.py`. `reels.py status` derives live delivery state from `queue/` and `posted/`, and `reels.py record` / `results` feed observed hold/watch/messages back into opening selection.
+4. **Capture reminder at the source (`product/htp-crm/`):** Added `INSTALL_SHOTS` / `INSTALL_REMINDER` to CRM installation views (`views.py`) and the morning crew Zalo digest (`app.py`) so installers capture cleaner real before/after + steady full-take audio clips up front.
+**Trade-offs:** Adds an explicit cleanup/selection step (`selected.json`) and fresh `.mp4.review.json` gate before drafting (pre-existing exports from earlier today will need a fresh `dot_orca.py review` before `reels.py handoff` passes them). Google Flow clip removal still runs through the Flow web UI and is imported via `cleanup.py receive` (stills support `--nano` via `tools/gemini_img.py`). CRM capture reminder is local/uncommitted until deployed to the VPS.
+**Rejected:** Keeping "3 directions + 3 keyframes" mandatory on every routine job (slow and encourages gimmicks over real footage); allowing Flow/Veo to replace real operation audio or generate substitute proof doors.
+
+**Owner:** Hughie
