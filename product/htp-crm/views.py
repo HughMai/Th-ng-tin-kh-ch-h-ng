@@ -639,6 +639,12 @@ def _don_dates(o: dict) -> str:
     return f"{chot}{_install_text(o)}{stage}"
 
 
+INSTALL_SHOTS = ("Khi đi lắp, chụp trước và sau cùng góc, thêm một ảnh cận máng hoặc khóa. "
+                 "Dọn đồ, đứng ngoài khung rồi quay dọc, giữ máy yên, lấy trọn lượt mở cửa và tiếng thật. "
+                 "Tránh mặt khách và số nhà.")
+INSTALL_REMINDER = f'<details class="sub mt-2"><summary>Ảnh và video trước khi về</summary>{INSTALL_SHOTS}</details>'
+
+
 def _install_text(o: dict) -> str:
     """'lắp/giao 14/11/2026' / 'Chưa lắp/giao': always lắp/giao, since a đơn may be
     ráp tại nhà khách or only giao hàng. A đơn đã lắp with no ngày (marked before
@@ -878,6 +884,7 @@ def today_page(chase: list, checkins: list, expiring: list, debts: list,
       f' — {esc(o["address"])}' if o.get("address") else ""}</div>
   {contact_buttons(o["phone"], o["zalo_phone"], customer_id=o["customer_id"])}
   <div class="row"><a class="btn done" href="/don-hang/{o["id"]}">Xem đơn</a>{maps_button(o.get("address"))}</div>
+  {INSTALL_REMINDER}
   <div class="row">
     <form method="post" action="/don-hang/{o["id"]}/giai-doan" class="flex grow" data-ajax="remove">
       <input type="hidden" name="stage" value="dang_lap">
@@ -2971,6 +2978,8 @@ def orders_page(active: list, completed: list, today: str, loai: str = "",
         step = _NEXT_STAGE.get(o.get("stage") or "cho_san_xuat") if not dim else None
         if step:
             stage, lbl, btn_cls = step
+            if stage == "dang_lap":
+                actions += INSTALL_REMINDER
             actions += f"""
 <div class="row mt-2">
   <form method="post" action="/don-hang/{o["id"]}/giai-doan" class="flex grow" {swap}>
@@ -3316,6 +3325,7 @@ def order_detail_page(o: dict, calls: list, today: str,
 <h2>Tiến độ sản xuất</h2>
 <div class="card">
   <div class="sub mb-2">Giai đoạn hiện tại: {stage_badge(stage_now)}</div>
+  {INSTALL_REMINDER if stage_now != "dang_lap" else ""}
   <div class="row">{stages_row}</div>
   <div class="row mt-2">{gap_btn}</div>
 </div>{_make_checklist(o, items) if is_order_items else ""}

@@ -98,6 +98,7 @@ store.set_order_install(bare, today)
 texts = app._morning_texts(today)
 lap = [t for t in texts if t.startswith("🚚") or "\n🚚 " in t]
 assert texts[0].startswith(f"🚚 LẮP/GIAO HÔM NAY · {views.fmt_date(today)}\n2 đơn đi lắp/giao"), texts[0]
+assert sum(t.count(views.INSTALL_SHOTS) for t in texts) == 1
 phat = next(t for t in lap if "Đại lý Phát" in t)
 assert "⏰ LẮP/GIAO HÔM NAY" in phat and "📍 45 Mậu Thân, Ninh Kiều" in phat and f"🧭 Chỉ đường: {link}" in phat, phat
 assert "📞 0905000111" in phat and "10.000.000" not in phat, phat

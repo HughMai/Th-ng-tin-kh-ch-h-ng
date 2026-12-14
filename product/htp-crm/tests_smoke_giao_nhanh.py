@@ -53,6 +53,7 @@ card1 = page.split(f'id="don-{o1}"')[1].split('id="don-')[0]
 card2 = page.split(f'id="don-{o2}"')[1].split('id="don-')[0]
 assert "Sản xuất xong</button>" in card1, "chờ sản xuất card should offer Sản xuất xong"
 assert "Đã giao</button>" in card2, "sản xuất xong card should offer Đã giao"
+assert "trọn lượt mở cửa và tiếng thật" in card2 and "trọn lượt mở cửa và tiếng thật" not in card1
 print("1. per-card next-step buttons OK")
 
 # ---- 2. Đã giao from the list stays on the list and stamps ngày lắp ----------
@@ -64,6 +65,7 @@ o = store.get_order(o2)
 assert o["stage"] == "dang_lap" and o["install_date"] == TODAY, o
 done_card = client.get("/don-hang").text.split(f'id="don-{o2}"')[1].split('id="don-')[0]
 assert "Đã giao</button>" not in done_card, "a done card must not offer Đã giao again"
+assert "Ảnh và video trước khi về" not in done_card
 print("2. Đã giao stamps ngày lắp OK")
 
 # ---- 3. a planned date: past is kept, future is pulled back to today ----------

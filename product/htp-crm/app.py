@@ -3151,7 +3151,7 @@ def _install_messages(today: str) -> list:
         blocks.append("\n".join(lines))
     if blocks:
         blocks[0] = (f"🚚 LẮP/GIAO HÔM NAY · {views.fmt_date(today)}\n"
-                     f"{len(rows)} đơn đi lắp/giao\n{_DIGEST_RULE}\n" + blocks[0])
+                     f"{len(rows)} đơn đi lắp/giao\n📷 {views.INSTALL_SHOTS}\n{_DIGEST_RULE}\n" + blocks[0])
     return blocks
 
 
