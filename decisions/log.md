@@ -3499,3 +3499,11 @@ The lead filter in `htp-agency/tools/lead_scout.py` now calls `anthropic/claude-
 **Rejected:** Keeping "3 directions + 3 keyframes" mandatory on every routine job (slow and encourages gimmicks over real footage); allowing Flow/Veo to replace real operation audio or generate substitute proof doors.
 
 **Owner:** Hughie
+
+## 2026-12-14 — NFC card pages redrawn as door shop drawings; Hiếu gets a card
+
+**Context:** Hughie asked for a card of his own and for all `htp-danh-thiep` pages to be remade with Nano Banana 3D images that move. The old pages were a brown/gold contact list. Impeccable dealt two rounds of directions; Hughie re-rolled the first and chose "Khung tên bản vẽ" in chat. The decision page also logged a click on "Cloud quarry" 48 s before that chat answer; the chat answer was taken as the choice.
+**Decision:** each page is one HTP shop drawing: a drafting grid, a door elevation with dimension lines, and the person's name, role, save, call and Zalo in a ruled title block. Each person gets a Nano Banana 3D render of their work (Trung: nhà phố; Hiếu: a three-door sample lineup, "Bộ mẫu cửa"; Hải: cửa cuốn and cửa kéo side by side; Dương: nhôm kính) and a Gemini line drawing on the same framing. A plotter scan line wipes the drawing into the render, then the image floats slowly under a light sweep (none with reduced motion). Hiếu: "Quản lý kinh doanh", calls and Zalo on 0974 387 181 (the bot number he answers himself), URL `/hieu/`.
+**Trade-off:** the renders are illustrations, not HTP jobs; the footer says so and PRODUCT.md bans presenting them as real work or using staff portraits. The dimension numbers are illustrative. Gemini web makes the images (no API), so a new person needs a manual generation run (`art/gen.sh`). Print cards keep the old brown/gold design for now.
+**Rejected:** a link-in-bio button stack (the category default); the LED ticker and 7-segment price totem directions; looping video (heavy on a phone opened by an NFC tap).
+**Owner:** Hughie
