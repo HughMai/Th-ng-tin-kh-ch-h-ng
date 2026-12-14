@@ -69,6 +69,14 @@ delete, and free the media (`used_in`).
 Run `python htp/content-machine/publish.py queue/<file>.md`. Add `--dry-run` to preview
 without posting. It posts the `## Facebook Page` caption + media to the Page via the Graph
 API, stages the Zalo half, and moves the draft to `posted/` with the FB permalink appended.
+It refuses a draft that fails `check_post.py` (run that yourself before Hughie reads a draft:
+sourced facts, phone 0974 387 181, no prices or house numbers, rubric §2 phrases, a §3 lane,
+sentence length; `tests_check_post.py` is its test and holds a full example post).
+
+A post with a `## Website` section and a `project:` line also goes to its job page on
+hungthanhphat.vn via `python htp/cong-trinh/publish_web.py <file>`; the `## Google` section
+is posted by hand or by the Page keeper bot in Orca's browser (`agents/page-keeper/README.md`,
+which runs this whole loop twice a week).
 
 **Zalo is a handoff, not a post — this is a platform limit, not a gap to fix later.** Zalo
 exposes no timeline/story write API: not the official OA API, and not zca-js (all 139 of its
@@ -78,7 +86,17 @@ drops the exact media into `zalo-ready/<slug>/` as `01.jpg, 02.jpg…`, and open
 Mom posts the story in ~20 seconds: select all → drag → paste. Don't "improve" this into
 fake automation.
 
-Only the Facebook Page is automated. An OA broadcast **could** be (official API, real
+**Every push to live also sends the Zalo kit to the "Khách Hàng qua web" group** (Hughie's
+rule, 10/12/2026): the Zalo caption, the photos in post order, and the `story:` video.
+Hughie saves them from the group on his phone and posts Nhật ký himself. `publish.py`
+does it through the group bot's `/send` (`send_zalo_group`); when a post goes live by any
+other route (browser, by hand), call `send_zalo_group(caption, media)` yourself. With
+several files the bot posts the caption first, then the files, so don't resend the caption
+after a partial failure.
+
+Automated: the Facebook Page (`publish.py`), the website job page (`publish_web.py`) and,
+through Orca's browser, the Google post. Zalo stays the handoff above (zca-js 2.4.0 rechecked
+10/12/2026: still no Nhật ký write). An OA broadcast **could** be (official API, real
 endpoint) but the OA has ~0 followers and isn't OAuth-connected — revisit if that changes.
 
 ### `status`
@@ -91,6 +109,11 @@ days since last file in `posted/` (cadence floor is 1 post/week — flag if brea
 # DRAFT — tuần 1 công trình — cửa cuốn Bình Thủy
 media: m0012 m0013 m0017   (đóng, mở, cận motor)
 post-when: tối T5–T7, 19h–21h
+(a job from htp/cong-trinh instead: `project: <folder>`, `crm: <order id>`, `media: <file names in that folder>`)
+
+## Facts
+- [CRM #167] <what was made, size, colour>   ← every line has its source in [ ]
+- [khách · Hughie kể, 10/12] <what was wrong before they called>   ← one from the khách's side
 
 ## Facebook Page
 <caption đầy đủ — template + chi tiết thật từ ảnh>
@@ -101,19 +124,20 @@ post-when: tối T5–T7, 19h–21h
 ## TikTok (only if the post has video)
 hook overlay: <dòng chữ 5–8 từ đè lên giây đầu>
 caption: <1–2 câu + hashtags>
+
+## Google (optional: Business Profile post, no phone, no shop address, link to the job page)
+
+## Website (optional: the job page; first line `title: ...`, then paragraphs)
 ```
 
-## Hard rules (from social-pack + growth plan — locked)
+## Hard rules (from copy-rubric + decisions/log.md — locked)
 
-- **`htp/copy-rubric.md` gates every caption.** No facts → no draft. Zero banned phrases.
-  At least one HTP-only lane (200% đền · 24h/30-phút · lắp xong mới trả tiền · xưởng thật)
-  in every post. If a competitor could post it unchanged, it does not ship.
-- **Vietnamese only**, family-shop register ("bên em", "anh/chị") — match the social-pack
-  samples, not corporate VN.
-- **No specific prices in public posts.** Giá theo kích thước → kéo vào inbox/gọi.
-- **No dealer-job photos** (kênh lẻ là của khách lẻ).
-- Every FB/Zalo post ends with: 📞 0945 042 345 · 235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ
-  · hungthanhphat.vn — hashtags `#cuacuoncantho #nhomkinhcantho #hungthanhphatdoor`.
+- **`htp/copy-rubric.md` (§0–§12) gates every caption.** Read it every run; backing research & 40 examples live in `htp/research/copywriter-2026-12-13/` (rubric wins where they differ). No facts → no draft. Zero banned phrases, engagement bait (`cmt`, `ib giá`, `like nếu`, `share để`), or superlatives (`nhất`, `số 1`, `hàng đầu`, `duy nhất` — Thông tư 12/2026/TT-BVHTTDL). Sett style is retired (13/12/2026). If a competitor could post it unchanged, it does not ship.
+- **Vietnamese only**, plain local installer voice ("bên em", "anh/chị") — succinct, crisp, punchy (Hughie 10/12). Lead with the job or result.
+- **No specific prices in public posts or comment replies.** Giá theo kích thước → nhắn Zalo.
+- **All real HTP installs (khách lẻ & đại lý) are eligible** (Hughie 12/12/2026). Never publish dealer names, house/hẻm numbers, or personal phones. A customer's name, face, chat or review goes in only after their yes on Zalo (`copy-rubric.md` §8).
+- **Hotlines:** when phone numbers appear in FB/Zalo posts, include both `0974 387 181` and `0963 021 639` (Google posts stay phone-free and use Call now). Footer/address/hashtags are optional per Hughie's 10/12 preference; when used, use `235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ · hungthanhphat.vn`.
+- **Video/Reels:** visual strategy & built-reels index live in `htp/video/README.md`, `.claude/skills/htp-editor/SKILL.md` §4b, and `htp/research/video-strategist-2026-12-13/`. Only write "ảnh chụp tại công trình" / "quay nguyên tiếng" when every shot in the post is real (`copy-rubric.md` §12).
 - Media from suppliers/other shops (watermarks, logos): tag `doi-thu-xau`, never queue it.
 - No paid ads, no buying likes (ads wait for 20+ Google reviews).
 

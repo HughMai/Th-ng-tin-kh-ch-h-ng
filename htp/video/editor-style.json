@@ -1,0 +1,23 @@
+{
+  "_": "Hughie's look for HTP reels and ads. editor.py reads pace, music, music_start and clean for every film (motion) and reel; a spec can override any of them. The HTP Editor bot reads the notes before every job and changes this file when Hughie says what he likes. pace = seconds per shot type; music = a file in htp/video/music (HTP-owned or licensed), \"auto\" or \"none\"; music_start = where in that track the reel starts; clean = no words, badges, size lines or end card.",
+  "notes": [
+    "13/12: all 11 huashu-motion music tracks are installed at C:\\Users\\mth97\\.cache\\huashu-motion\\music (`om.cmd music`: warm-luminance, forward-motion, forward-drive, calm-tech, bright-step, grand-reveal, gentle-story, city-groove, focus-minimal, playful-spark, wide-horizon) — use `om.cmd music use <id> <dir>` so reels don't recycle the 4 Mixkit MP3s.",
+    "13/12: pre-edit cleanup is now gated by htp/video/cleanup.py (_editor/selected.json): Nano Banana / Gemini for stills, Google Flow Omni/Agent/Veo for clips with original camera audio preserved and zero duration/aspect drift. Three-direction keyframe pitch is no longer the only approach — pick from the 7 approaches in htp/research/video-strategist-2026-12-13/editing-methods.md (take, match, radio, sequence, hooks, animatic, pitch) via dot_orca.py --mode plan --approach auto, and tie every review/handoff to the exact MP4 SHA-256 via htp/video/reels.py.",
+    "13/12: remove installers and site clutter (ladders, buckets, tools, plastic sheeting, debris) from every door photo and reel frame. Use object removal on copies as needed and preserve the real door. Blurring and cropping do not count as removal. Installers may appear only in the closing image(s), with the door area still clear of clutter.",
+    "13/12: privacy blurs cover customers/bystanders without Zalo consent, house numbers, non-HTP phones and other door brands. Keep HTP installers unblurred when they appear in the optional closing crew shot.",
+    "13/12: proof-first video strategy & 8 formats (F1-F8) + 40 viral examples live in htp/research/video-strategist-2026-12-13/ and are merged into .claude/skills/htp-editor/SKILL.md §4b and tools/dot_orca.py; Hughie's overrides win (no AI/huashu text, cửa kéo Đài Loan primary, both hotlines 0974 387 181 & 0963 021 639, fast ~11-15s photo-reel pace).",
+    "13/12: Dot-first creation & mandatory Astra MP4+audio critic review (>= 7.5/10, max 1 retry) via python tools/dot_orca.py (saves Claude quota; local om is fallback).",
+    "13/12: reels and ads are huashu-motion films (editor.py motion) he finishes in the studio; the Shotcut kit (editor.py reel) is only the fallback.",
+    "13/12 (later): keep the AI in: Veo b-roll, AI images and voices and huashu's music are fine when they make a film better; proof shots stay real. No huashu signature: every film keeps data-om-signature=\"off\".",
+    "13/12: he wants more creativity: three genuinely different directions per film, one key frame each, before building.",
+    "12/12: fast cuts, about 13 s a reel, very few words.",
+    "12/12: size lines go on the door itself: the width along the hanging track (máng), the height down the door's edge, never on the roof truss.",
+    "12/12: cửa kéo install steps are called 01 Gắn lá and 02 Treo máng.",
+    "12/12: music: he picked the classical cut for the Ô Môn reel and called the generated music disturbing. The house track below is the default for now; htp/video/music has no classical track yet.",
+    "12/12: when he asks for no writing on it: \"clean\": true for a reel, compare --clean for an image."
+  ],
+  "pace": {"pair": 4, "photo": 1.5, "video": 3, "end": 2.5},
+  "music": "music/mixkit-house-02.mp3",
+  "music_start": 5.5,
+  "clean": false
+}

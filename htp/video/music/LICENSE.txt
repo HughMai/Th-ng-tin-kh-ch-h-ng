@@ -1,0 +1,19 @@
+# HTP Video Music Library — License Record
+
+All tracks in this folder are licensed under the **Mixkit Stock Music Free License**
+(https://mixkit.co/license/#musicFree):
+- Free for commercial and non-commercial social media videos & online marketing
+  (Facebook, Instagram, Zalo, TikTok, YouTube, website).
+- Attribution appreciated, not required.
+- Not permitted for TV/radio broadcast, CD/DVD distribution, video games, or standalone music redistribution.
+
+## Tracks (downloaded & auditioned 12/12/2026)
+
+- `mixkit-house-02.mp3` — "House 02" by Lily J (Deep House / upbeat reveal drop at 7.5 s)
+  Source: https://assets.mixkit.co/music/744/744.mp3 (https://mixkit.co/free-stock-music/deep-house/)
+- `mixkit-cat-walk.mp3` — "Cat Walk" by Arulo (Sleek House / luxury reveal drop at 14.5 s)
+  Source: https://assets.mixkit.co/music/371/371.mp3 (https://mixkit.co/free-stock-music/house/)
+- `mixkit-hip-hop-02.mp3` — "Hip Hop 02" by Lily J (Warm Rhodes chill-hop groove)
+  Source: https://assets.mixkit.co/music/738/738.mp3 (https://mixkit.co/free-stock-music/hip-hop/)
+- `mixkit-sleepy-cat.mp3` — "Sleepy Cat" by Alejandro Magaña (A. M.) (Warm Lo-Fi beat)
+  Source: https://assets.mixkit.co/music/135/135.mp3 (https://mixkit.co/free-stock-music/lo-fi-beats/)

@@ -5,6 +5,7 @@ Account: hitsu9703@gmail.com (Google One / Gemini subscription).
 
 Usage:
   python tools/gemini_web.py status
+  python tools/gemini_web.py accounts   # Google accounts signed in to the profile; image runs move to the next one at a cap
   python tools/gemini_web.py ask brief.md --model neon --thinking high -o plan.out.md
   python tools/gemini_web.py ask brief.md --model hydrogen -o code.out.md
   python tools/gemini_web.py ask -p "Quick query" --model hydrogen
@@ -12,6 +13,7 @@ Usage:
 """
 import argparse
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -159,14 +161,78 @@ def select_model(page, model="neon", thinking="high"):
     return get_current_model(page)
 
 
+def app_url(url):
+    """The Gemini app address of the account a tab is on: /app or /u/0/app for the first Google account signed in
+    to this Edge profile, /u/N/app for the others."""
+    m = re.match(r"https://gemini\.google\.com(?:/u/\d+)?/app", url)
+    return m.group(0) if m else APP
+
+
+def account_index(url):
+    m = re.search(r"/u/(\d+)/", url)
+    return int(m.group(1)) if m else 0
+
+
 def start_fresh_chat(page):
     new_chat = page.get_by_role("link", name=L_NEW_CHAT).or_(page.get_by_role("button", name=L_NEW_CHAT))
+    base = app_url(page.url)  # stay on the account the tab is on (see next_account)
     if "/app/" in page.url and new_chat.count():
         new_chat.first.click()
-    elif not page.url.startswith(APP):
-        page.goto(APP)
+    elif not page.url.startswith(base):
+        page.goto(base + "?hl=vi")  # the labels this file looks for are the Vietnamese UI's (see next_account)
     page.wait_for_timeout(2500)
     ensure_input_ready(page)
+
+
+def dismiss_upsell(page):
+    """Close Gemini's 'Nâng cấp' upsell dialog via 'Để sau' (never the upgrade button)."""
+    later = page.get_by_role("button", name="Để sau")
+    if later.count():
+        later.first.click()
+        page.wait_for_timeout(800)
+        return True
+    return False
+
+
+def cap_notice(page, resp=None):
+    """Gemini's notice that this account's image cap is spent, or None: a banner in the Vietnamese UI while it
+    works, or a plain reply ("...as soon as your limit resets", "...hạn mức...")."""
+    if page.get_by_text("Đã đạt đến hạn mức").count():
+        reset = page.get_by_text("Đặt lại vào")
+        return reset.first.inner_text()[:80] if reset.count() else "Đã đạt đến hạn mức"
+    text = resp.inner_text() if resp is not None else ""
+    return text[:120] if re.search(r"limit resets|hạn mức", text) else None
+
+
+def account_email(page):
+    """The Google account the Gemini tab is signed in as, from its account button; None when signed out."""
+    btn = page.locator("a[aria-label*='@']").first
+    m = re.search(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", (btn.get_attribute("aria-label") or "") if btn.count() else "")
+    return m.group(0) if m else None
+
+
+def restricted(page):
+    """Google has banned this account from Gemini: its Gemini pages land on myaccount.google.com/.../restrictions/
+    (hitsu9703 and mth914b since 07/12)."""
+    return "/restrictions/" in page.url
+
+
+def next_account(page, spent):
+    """When one account's image cap is spent: move the tab to the next Google account signed in to this Edge
+    profile (gemini.google.com/u/N/app), skipping any restricted() one. `spent` collects the used-up accounts.
+    Returns the new account, or None once every account is spent: Google sends a /u/N/ past the last account back
+    to the first."""
+    while True:
+        spent.add(account_email(page))
+        # hl=vi: an account set to English shows "Upload & tools" etc., which the L_* labels above would not find
+        page.goto(f"https://gemini.google.com/u/{account_index(page.url) + 1}/app?hl=vi")
+        page.wait_for_timeout(4000)
+        dismiss_upsell(page)  # a free account opens with an upgrade dialog
+        who = account_email(page)
+        if not who or who in spent:
+            return None
+        if not restricted(page):
+            return who
 
 
 def ask(ctx, page, prompt, attach=None, model="neon", thinking="high", timeout=300):
@@ -285,6 +351,9 @@ def main():
     # login
     subparsers.add_parser("login", help="Launch browser to verify account login")
 
+    # accounts
+    subparsers.add_parser("accounts", help="List the Google accounts image runs switch between when one is capped")
+
     # ask
     ask_p = subparsers.add_parser("ask", help="Send a prompt to Gemini")
     ask_p.add_argument("brief", nargs="?", help="Path to markdown brief file")
@@ -318,6 +387,22 @@ def main():
             account = page.locator("a[aria-label*='Tài khoản Google'], a[href*='SignOutOptions']").first
             if account.count():
                 print("Signed in as:", account.get_attribute("aria-label").replace("\n", " "))
+            return 0
+
+        if args.cmd == "accounts":
+            tab, seen = ctx.new_page(), []  # a spare tab: the Gemini tab keeps its chat
+            try:
+                while True:
+                    tab.goto(f"https://gemini.google.com/u/{len(seen)}/app")
+                    tab.wait_for_timeout(4000)
+                    who = account_email(tab)
+                    if not who or who in seen:  # past the last account Google goes back to the first
+                        break
+                    print(f"/u/{len(seen)}: {who}")
+                    seen.append(who)
+            finally:
+                tab.close()
+            print(f"{len(seen)} account(s). To add one: in this Edge window, the avatar at the top right > add another account.")
             return 0
 
         if args.cmd == "status":

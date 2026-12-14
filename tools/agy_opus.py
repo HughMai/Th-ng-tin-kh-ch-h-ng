@@ -55,8 +55,10 @@ def allowance():
     """{bucket id: % left} for Argon and Claude+GPT, plus a one-line summary, from agy's /usage."""
     groups = last_json(run("agy", "-p", "/usage", "--output-format", "json").stdout)["command"]["data"]["groups"]
     b = {x["id"]: x for g in groups for x in g["buckets"]}
-    pct = {i: b[i]["remaining_fraction"] * 100 for i in LABELS}
-    return pct, " | ".join(f"{LABELS[i]} {pct[i]:.0f}% (resets {b[i]['reset_time']})" for i in LABELS)
+    # A bucket agy stopped reporting counts as 0%. On 10 Dec /usage had only gemini-weekly, and `agy models` had dropped Argon and Opus.
+    pct = {i: b[i]["remaining_fraction"] * 100 if i in b else 0 for i in LABELS}
+    return pct, " | ".join(f"{LABELS[i]} {pct[i]:.0f}% (resets {b[i]['reset_time']})" if i in b
+                           else f"{LABELS[i]} not offered" for i in LABELS)
 
 
 def snapshot():

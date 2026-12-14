@@ -19,7 +19,7 @@ Reels safe zones (9:16): keep text out of the top 270px, bottom 670px and 65px s
 import argparse, json, subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 HERE = Path(__file__).parent
 FONT = {w: str(HERE / "fonts" / f"Inter-{w}.ttf") for w in ("Regular", "Medium", "SemiBold", "Bold", "ExtraBold")}
@@ -50,18 +50,24 @@ def layout(W, H):
 
 
 # ---------- stills ----------
+def blur_regions(im, boxes, radius=28):
+    """Blur [x0,y0,x1,y1] boxes (fractions of the photo) with a feathered edge, no visible box."""
+    w, h = im.size
+    blurred = im.filter(ImageFilter.GaussianBlur(radius))
+    mask = Image.new("L", im.size, 0)
+    md = ImageDraw.Draw(mask)
+    for b in boxes:
+        md.rectangle((int(b[0] * w), int(b[1] * h), int(b[2] * w), int(b[3] * h)), fill=255)
+    feather = mask.filter(ImageFilter.GaussianBlur(max(6, w // 60)))
+    return Image.composite(blurred, im, ImageChops.lighter(mask, feather))   # fully hidden inside, soft only outside
+
+
 def prep_still(src, sc, W, H, out):
     """Crop/blur the photo and render it at 2x so zoompan stays sharp."""
     im = Image.open(src).convert("RGB")
     w, h = im.size
     if sc.get("blur"):                             # cover stamps / third-party signs before cropping
-        blurred = im.filter(ImageFilter.GaussianBlur(28))
-        mask = Image.new("L", im.size, 0)
-        md = ImageDraw.Draw(mask)
-        for b in sc["blur"]:
-            md.rectangle((int(b[0] * w), int(b[1] * h), int(b[2] * w), int(b[3] * h)), fill=255)
-        mask = mask.filter(ImageFilter.GaussianBlur(max(6, w // 60)))   # feathered edge, no visible box
-        im = Image.composite(blurred, im, mask)
+        im = blur_regions(im, sc["blur"])
     if "crop" in sc:
         c = sc["crop"]
         im = im.crop((int(c[0] * w), int(c[1] * h), int(c[2] * w), int(c[3] * h)))
@@ -139,10 +145,11 @@ def end_card(e, logo, W, H, out):
     im.paste(Image.new("RGB", (W, H), NAVY_DEEP), (0, 0), g.resize((W, H)))
     d = ImageDraw.Draw(im)
     top = 300 if H == 1920 else 70
-    size = 360 if H == 1920 else 280
-    lg = Image.open(logo).convert("RGBA").resize((size, size), Image.LANCZOS)
-    im.paste(lg, ((W - size) // 2, top), lg)
-    y = top + size + 50
+    max_w = 640 if H == 1920 else 500
+    max_h = 360 if H == 1920 else 280
+    lg = ImageOps.contain(Image.open(logo).convert("RGBA"), (max_w, max_h), Image.LANCZOS)
+    im.paste(lg, ((W - lg.width) // 2, top), lg)
+    y = top + lg.height + 50
 
     def center(text, f, fill, gap):
         nonlocal y
@@ -151,17 +158,18 @@ def end_card(e, logo, W, H, out):
         d.text(((W - d.textlength(text, font=f)) / 2, y), text, font=f, fill=fill)
         y += f.size + gap
 
-    for line in e["headline"]:
+    for line in e.get("headline", []):
         center(line, font("ExtraBold", 66), AMBER, 14)
     y += 18
     center(e["products"], font("Medium", 38), MIST, 30)
     if e.get("cta"):
         center(e["cta"], font("SemiBold", 40), WHITE, 22)
     pf = font("ExtraBold", 96)
-    pw = d.textlength(e["phone"], font=pf)
-    d.rounded_rectangle(((W - pw) / 2 - 40, y - 8, (W + pw) / 2 + 40, y + 118), radius=60, fill=AMBER)
-    d.text(((W - pw) / 2, y), e["phone"], font=pf, fill=NAVY)
-    y += 150
+    for phone in [e["phone"]] if isinstance(e["phone"], str) else e["phone"]:   # a list gives one pill each
+        pw = d.textlength(phone, font=pf)
+        d.rounded_rectangle(((W - pw) / 2 - 40, y - 8, (W + pw) / 2 + 40, y + 118), radius=60, fill=AMBER)
+        d.text(((W - pw) / 2, y), phone, font=pf, fill=NAVY)
+        y += 150
     center(e["address"], font("Regular", 32), MIST, 12)
     center(e["web"], font("SemiBold", 34), AMBER, 0)
     im.save(out)

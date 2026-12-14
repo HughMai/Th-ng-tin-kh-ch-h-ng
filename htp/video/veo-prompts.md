@@ -1,5 +1,10 @@
 # Veo b-roll prompts for HTP (paste into Flow — labs.google/flow)
 
+> **Back in use since 13/12/2026** (Hughie: "keep the AI in"). The HTP Editor puts Veo clips into its
+> huashu-motion films as mood or context; the job's proof shots stay real (`.claude/skills/htp-editor/SKILL.md`).
+>
+> **Removing clutter/installers from real job media (separate from mood b-roll):** use `htp/video/cleanup.py` (`prepare` -> Nano Banana / Google Flow Omni / Flow Agent / Flow Veo video edit -> `receive` -> `select`), which keeps original camera sound, checks aspect/duration drift, and locks `_editor/selected.json`. Never replace a real door take with a generated Veo clip.
+
 **Rules — read before generating**
 - Veo clips are **mood b-roll only**: rain, light, motion, a family at home. Never present one as an HTP job ("công trình của bên em"). Proof shots must stay real Timemark photos or phone video.
 - When posting a reel that contains Veo footage, turn on TikTok's **AI-generated content** label; Meta adds its own "AI info" label.
@@ -18,5 +23,6 @@
 ## 4. `veo-night-secure` — security
 > Vertical 9:16 night shot of a Vietnamese townhouse street after rain; a closed matte grey roller shutter on a shopfront, warm downlights, wet road reflections, a scooter passes with motion blur. Slow dolly sideways. Realistic, calm and safe mood, no text, no logos. Sound: light rain, distant traffic.
 
-## Using a clip in a reel
-Add it as a scene in the reel's JSON, as `"video": "../veo/veo-shutter-up.mp4"` — *not wired up in `build_reel.py` yet; ask Claude to add video-scene support when the first clip lands.*
+## Using a clip in a film
+Use it as a `video` shot in the film's spec (`editor.py motion`, which takes `start`/`dur` from the clip), or as a
+`<video>` scene in the film's `index.html`, and add its line to the film's `materials.md` ("Veo 3, Google Flow").

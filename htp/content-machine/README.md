@@ -13,7 +13,9 @@ The brain lives in the `/content-machine` skill; this folder is the assembly lin
    without your eyes; the title line becomes `# APPROVED — ...`.
 5. **Publish** — `python publish.py queue/<file>.md`. Posts to the Facebook Page for real,
    and for Zalo copies the caption + drops the media in `zalo-ready/<slug>/` and opens it
-   (Zalo has no story API — that half stays a 20-second manual post). Add `--dry-run` to
+   (Zalo has no story API — that half stays a 20-second manual post). The same caption,
+   photos and `story:` video also go to the "Khách Hàng qua web" Zalo group through the
+   group bot, so Hughie can save them on his phone for Nhật ký. Add `--dry-run` to
    preview. The draft then moves to `posted/` with the FB permalink appended.
 
 ## Folders
@@ -33,4 +35,4 @@ The brain lives in the `/content-machine` skill; this folder is the assembly lin
 - No prices in public posts. No dealer-job photos.
 - Nothing publishes without an explicit APPROVED — `publish.py` refuses otherwise.
 - Media tagged `doi-thu-xau` is a hard stop; `publish.py` refuses to post it.
-- Every post carries: 📞 0945 042 345 · 235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ · hungthanhphat.vn
+- Every post carries: 📞 0974 387 181 · 235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ · hungthanhphat.vn

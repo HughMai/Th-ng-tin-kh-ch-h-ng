@@ -15,6 +15,7 @@ APPROVED (in the filename or the title line); --dry-run works on anything.
 ASCII-only output (Windows console safe).
 """
 import argparse
+import base64
 import json
 import os
 import re
@@ -25,6 +26,8 @@ from datetime import date
 from pathlib import Path
 
 import requests
+
+from check_post import parse, problems_of, reels
 
 ROOT = Path(__file__).resolve().parent
 LIB = ROOT / "library"
@@ -56,35 +59,23 @@ def parse_draft(path):
     prefix, so the drafting skill can keep its longer headings
     ('## Zalo (OA / story ba me)') without breaking this.
     """
-    lines = path.read_text(encoding="utf-8").splitlines()
-    title = lines[0].lstrip("#").strip() if lines else ""
-
-    media_ids = []
-    for line in lines[:10]:
-        if line.lower().startswith("media:"):
-            # Trailing "(dong, mo, can motor)" is a human note -- drop it first
-            # so an id-looking word inside the note can't be picked up.
-            media_ids = re.findall(r"\bm\d{4}\b", line.split("(")[0])
-            break
-
-    sections, current = {}, None
-    for line in lines:
-        if line.startswith("## "):
-            head = line[3:].strip().lower()
-            current = ("facebook" if head.startswith("facebook")
-                       else "zalo" if head.startswith("zalo")
-                       else "tiktok" if head.startswith("tiktok") else None)
-            if current:
-                sections[current] = []
-        elif current is not None:
-            sections[current].append(line)
-    return title, media_ids, {k: "\n".join(v).strip() for k, v in sections.items()}
+    title, head, sections = parse(path.read_text(encoding="utf-8"))
+    return title.lstrip("#").strip(), reels.media_ids(head.get("media", "")), sections
 
 
-def resolve_media(media_ids):
-    """Manifest ids -> [(id, Path, kind)], failing loudly on anything unusable."""
+def resolve_media(media_ids, project=None):
+    """Manifest ids (or a project's file names) -> [(id, Path, kind)], failing loudly on anything unusable."""
     if not media_ids:
         return []
+    if project:
+        folder = reels.cleanup.inside(ROOT.parent / "cong-trinh" / "projects", project)
+        out = []
+        for fn in media_ids:
+            path = reels.cleanup.inside(folder, fn)
+            if not path.is_file():
+                sys.exit("thieu file: %s" % path)
+            out.append((fn, path, "photo" if path.suffix.lower() in PHOTO_EXTS else "video"))
+        return out
     if not MANIFEST.exists():
         sys.exit("chua co manifest.json -- chay ingest.py truoc")
     rows = {m["id"]: m for m in json.loads(MANIFEST.read_text(encoding="utf-8"))["media"]}
@@ -186,6 +177,31 @@ def stage_zalo(slug, caption, media):
     return folder
 
 
+# Runs inside the group bot's container: the bot's port is only on the VPS Docker network.
+_BOT_SEND_JS = ('let b="";process.stdin.on("data",d=>b+=d).on("end",async()=>{'
+                'const r=await fetch("http://localhost:"+(process.env.PORT||8100)+"/send",'
+                '{method:"POST",headers:{"X-Bot-Token":process.env.BOT_TOKEN},body:b});'
+                'console.log(r.status,await r.text());process.exit(r.ok?0:1)})')
+
+
+def send_zalo_group(caption, media):
+    """Post the caption + every file to the Khach Hang qua web group (Hughie's own
+    Zalo), so he can save them on his phone and post them to Nhat ky."""
+    from PIL import Image, ImageOps  # zca-js needs each photo's size; the bot has no image library
+    files = []
+    for n, (_, path, kind) in enumerate(media, 1):
+        f = {"name": "%02d%s" % (n, path.suffix.lower()), "data": base64.b64encode(path.read_bytes()).decode()}
+        if kind == "photo":
+            with Image.open(path) as im:
+                f["width"], f["height"] = ImageOps.exif_transpose(im).size
+        files.append(f)
+    payload = json.dumps({"group": "web", "text": caption, "files": files})
+    r = subprocess.run(["ssh", "hermes", "docker exec -i htp-crm-bot node -e '%s'" % _BOT_SEND_JS],
+                       input=payload.encode(), capture_output=True, timeout=300)
+    if r.returncode != 0:
+        raise RuntimeError((r.stdout + r.stderr).decode(errors="replace").strip()[-300:])
+
+
 def archive(draft_path, fb_post_id):
     POSTED.mkdir(exist_ok=True)
     dest = POSTED / ("%s-%s" % (date.today().isoformat(), draft_path.name))
@@ -209,17 +225,28 @@ def main():
     if not draft_path.exists():
         sys.exit("khong thay file: %s" % draft_path)
 
+    sys.stdout.reconfigure(errors="replace")
     title, media_ids, sections = parse_draft(draft_path)
     fb_caption = sections.get("facebook", "").strip()
     zalo_caption = sections.get("zalo", "").strip() or fb_caption
     if not fb_caption:
         sys.exit("thieu muc '## Facebook Page' trong draft")
 
-    media = resolve_media(media_ids)
+    text = draft_path.read_text(encoding="utf-8")
+    head = reels.draft_header(text)
+    project = head.get("project")
+    media = resolve_media(media_ids, project)
+    story = head.get("story", "").split(" (")[0].strip()
+    zalo_media = media + (resolve_media([story], project) if story else [])
+    problems = problems_of(text)  # check_post.py: the same gate the draft passed before Hughie read it
+    for p in problems:
+        print("LOI: " + p)
     approved = "approved" in (draft_path.name + " " + title).lower()
 
     print("bai:    %s" % (title or draft_path.name))
     print("media:  %d file (%s)" % (len(media), ", ".join(m[0] for m in media) or "khong co"))
+    if story:
+        print("zalo story: %s" % story)
     print("duyet:  %s" % ("APPROVED" if approved else "CHUA DUYET"))
     print("-" * 60)
     print(fb_caption)
@@ -227,9 +254,13 @@ def main():
 
     if args.dry_run:
         print("dry-run: khong dang gi ca.")
+        if problems:
+            raise SystemExit(1)
         return
     if not approved:
         sys.exit("draft chua duyet -- chay /content-machine review truoc (hoac --dry-run).")
+    if problems:
+        sys.exit("draft chua qua check_post.py (%d loi) -- sua roi duyet lai." % len(problems))
 
     env = load_env()
     page_id, token = env.get("FB_PAGE_ID"), env.get("FB_PAGE_TOKEN")
@@ -240,16 +271,24 @@ def main():
         if input("Dang len Facebook Page? [y/N] ").strip().lower() not in ("y", "yes"):
             sys.exit("da huy.")
 
+    if draft_path.read_text(encoding="utf-8") != text:
+        sys.exit("draft da thay doi, hay duyet lai.")
+    reels.check_draft(head)
     post_id = fb_publish(page_id, token, fb_caption, media)
     print("facebook: da dang -> https://facebook.com/%s" % post_id)
+    # Preserve the Facebook receipt first. A Zalo failure must not leave the post in the queue.
+    dest = archive(draft_path, post_id)
+    print("archive:  %s" % dest)
 
     slug = draft_path.stem
-    folder = stage_zalo(slug, zalo_caption, media)
-    print("zalo:     caption da copy, %d file san sang o %s" % (len(media), folder))
-    print("          -> mo Zalo > Nhat ky > chon anh trong thu muc > dan caption")
-
-    dest = archive(draft_path, post_id)
-    print("archive:  %s" % dest.relative_to(ROOT.parents[1]))
+    reels.check_draft(head)
+    folder = stage_zalo(slug, zalo_caption, zalo_media)
+    print("zalo:     caption da copy, %d file san sang o %s" % (len(zalo_media), folder))
+    try:  # Facebook is already out: a failed group send must not stop the archive
+        send_zalo_group(zalo_caption, zalo_media)
+        print("          da gui vao nhom 'Khach Hang qua web' -> luu ve dien thoai, dang Nhat ky")
+    except Exception as e:
+        print("LOI gui nhom Zalo: %s -- dang tay tu thu muc tren" % e)
 
 
 if __name__ == "__main__":

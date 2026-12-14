@@ -1,9 +1,11 @@
 ---
 name: argon
-description: Delegate a task to Gemini 4 Argon through the Antigravity CLI (agy) and bring the result back for Claude to verify. Use for second-opinion code review, whole-repo or huge-document reading (1M context), bulk/long-output generation, and image/video/PDF analysis. Trigger on "/argon", "ask argon", "send this to argon", "get gemini's take", "second opinion from argon".
+description: Delegate a task to Gemini through the Antigravity CLI (agy), which since 10 Dec 2026 offers only Gemini 4 Hydrogen, and bring the result back for Claude to verify. Use for second-opinion code review, reading a whole folder or long document, bulk/long-output generation, and image/video/PDF analysis. Trigger on "/argon", "ask argon", "send this to argon", "get gemini's take", "second opinion from argon".
 ---
 
 # /argon — send work to Gemini 4 Argon, Claude verifies
+
+Argon itself was gone from agy by 10 Dec 2026, so this skill now runs Gemini 4 Hydrogen. Below, "Argon" means whichever Gemini model `agy models` offers.
 
 Claude is the orchestrator. Argon is a worker. Claude writes the brief, runs Argon headless, reads the result, checks it against the code, and reports. Never paste Argon's output to Hughie unverified.
 
@@ -27,12 +29,12 @@ If unsure, don't delegate — a round trip costs ~1 min.
 ```bash
 mkdir -p "$TEMP/argon"
 agy -p "$(cat "$TEMP/argon/<slug>.brief.md")" \
-  --model gemini-4-argon-high \
+  --model gemini-4-hydrogen-high \
   --sandbox --dangerously-skip-permissions \
   --print-timeout 600s > "$TEMP/argon/<slug>.out.md" 2>&1
 ```
 
-- Models: `gemini-4-argon-low|medium|high` (`agy models` lists all). Use `medium` for reading/summaries, `high` for review/reasoning.
+- Models: `gemini-4-hydrogen-low|medium|high|xhigh` (`agy models` lists all; on 10 Dec 2026 that was the whole list). Use `medium` for reading/summaries, `high` for review/reasoning.
 - `--sandbox` restricts its terminal; `--dangerously-skip-permissions` is required headless (otherwise every shell call is auto-denied). For read-only jobs, run `git status --porcelain` before and after and flag any file it changed.
 - Long jobs: add `run_in_background: true` on the Bash call and keep working.
 - Don't use `--mode plan` — headless it only prints a plan and stops.
