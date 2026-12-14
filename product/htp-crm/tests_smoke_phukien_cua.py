@@ -43,11 +43,18 @@ assert client.post("/login", data={"password": "test-pass-123"},
 assert pricing.phu_kien_nhanh("KH") == {
     "motor": [[12, "Motor + remote 300kg", 3_300_000], [14.5, "Motor + remote 400kg", 3_500_000],
               [None, "Motor + remote 500kg", 4_000_000]],
-    "motor_uc": ["Motor + remote Úc", 4_500_000],
-    "binh": ["Bình tích điện", 2_200_000]}, pricing.phu_kien_nhanh("KH")
+    "motor_uc": ["Motor + remote Úc", 5_500_000],
+    "binh": ["Bình tích điện", 2_200_000],
+    "catalog": {"Khóa ngang (tole)": 350_000, "Khóa ngang (Úc)": 450_000,
+                "Bình tích điện YH": None, "Bình tích điện SH": None}}, pricing.phu_kien_nhanh("KH")
 assert pricing.phu_kien_nhanh("DL")["motor"][0][2] == 3_100_000
 assert pricing.phu_kien_nhanh("DL")["binh"][1] == 2_000_000
-# the legacy motor tiers read the same table
+assert pricing.gia_nhanh("DL")["Khóa ngang (Úc)"] == 400_000
+assert "Bình tích điện YH" not in pricing.gia_nhanh("KH")
+# the legacy motor string retains the historical Úc price
+legacy_door = {"product": "cua_cuon", "ngang_mm": 3000, "cao_mm": 3000}
+assert pricing.calc_phukien("Moto + rmoc Úc x1", [legacy_door], "KH") == 4_500_000
+assert pricing.phukien_line_items("Moto + rmoc Úc x1", [legacy_door], "KH")[0]["total"] == 4_500_000
 assert pricing.resolve_motor_label("Moto + rmoc", 11.9) == "Moto + rmoc 300kg"
 assert pricing.resolve_motor_label("Moto + rmoc", 12) == "Moto + rmoc 400kg"
 assert pricing.resolve_motor_label("Moto + rmoc", 14.5) == "Moto + rmoc 500kg"
@@ -110,13 +117,14 @@ page = client.get(f"/bao-gia/{qid}").text
 for needle in ("+ Motor + remote 300kg", "+ Chống xô", "Đã bao gồm", "Phụ kiện theo cửa",
                "Chi phí khác", "Phí vận chuyển - 300.000"):
     assert needle in page, f"báo giá page missing {needle!r}"
-assert "_chk" not in page and "Khóa ngang (tole)" not in page, "the old phụ kiện checkboxes are back"
+assert "_chk" not in page, "the old phụ kiện checkboxes are back"
+assert 'class="pk-catalog"' in page and "Bình tích điện YH" in page and "Khóa ngang (tole)" in page
 edit = client.get(f"/bao-gia/{qid}/hang-muc/{cuon['id']}/sua").text
 for needle in ('value="Motor + remote 300kg"', 'value="3.300.000"', 'data-form="1"',
                "+ Motor + remote", "+ Bình tích điện", "+ Phụ kiện khác", "const PK_NHANH"):
     assert needle in edit, f"item form missing {needle!r}"
 wiz = client.get("/khach/tiep-nhan").text
-assert "pkBox()" in wiz and "const PK_NHANH" in wiz
+assert "pkBox(type)" in wiz and "const PK_NHANH" in wiz and "const PK_CATALOG" in wiz
 assert "Chi phí khác & đặt cọc" in wiz and "acc-chk" not in wiz
 print("3. báo giá page, item form and wizard show phụ kiện under each cửa OK")
 

@@ -1,7 +1,7 @@
 """Một sheet Excel: giá lắp (KH) + giá giao đại lý (ĐL) cho mọi mục đang in trên catalog 4 trang.
 
-Danh sách mục lấy thẳng từ htp/catalog/generate.py, giá lấy từ CRM pricing.py + htp/gia_them.py,
-cùng luật với catalog (GIA_DUC, MOTOR_UC_KH thắng CRM). Ô thiếu giá để trống, tô vàng, để ghi tay.
+Danh sách mục lấy thẳng từ htp/catalog/generate.py, giá lấy từ CRM.
+Ô thiếu giá để trống, tô vàng, để ghi tay.
 
     cd htp/bang-gia && PYTHONIOENCODING=utf-8 python gia_lap_giao.py
 """
@@ -29,24 +29,16 @@ def build() -> list:
     """[(nhóm, [(sản phẩm, mẫu, ĐVT, KH, ĐL, ghi chú)])] — đúng thứ tự catalog."""
     duc = []
     for code, _pic, brand, _spec, name in C.DUC_MODELS:
-        note = ""
-        if name in G.GIA_DUC:
-            kh, dl = G.GIA_DUC[name], crm("cua_cuon", C.DUC, name, "DL")
-            note = "Giá lắp: Hughie 10/11/2026 (gia_them.py), CRM chưa có"
-        else:
-            kh, dl = crm("cua_cuon", C.DUC, name, "KH"), crm("cua_cuon", C.DUC, name, "DL")
-        if code == "KV380R":
-            note = "Giả định KV380R = \"KV 380\" trong CRM"
+        kh, dl = crm("cua_cuon", C.DUC, name, "KH"), crm("cua_cuon", C.DUC, name, "DL")
+        note = 'Giả định KV380R = "KV 380" trong CRM' if code == "KV380R" else ""
         duc.append((f"Nan nhôm Đức · {brand}", code, "đ/m²", kh, dl, note))
 
     phu_kien = [("Motor cửa cuốn", lbl.replace("Moto + rmoc ", "Motor "), "đ/bộ",
                  P.motor_cost(lbl, "KH"), P.motor_cost(lbl, "DL"), area)
                 for lbl, _kg, area in C.MOTOR_TIERS]
-    phu_kien.append(("Motor cửa cuốn", "Motor Úc", "đ/bộ", G.MOTOR_UC_KH,
-                     P.motor_cost("Moto + rmoc Úc", "DL"),
-                     "ĐL lấy từ CRM, đi với giá lắp cũ 4.500.000 — kiểm tra lại"))
-    phu_kien += [("Bình tích điện", b, "đ/bộ", None, None,
-                  "Catalog để trống. CRM có 1 dòng chung 2.200.000 / 2.000.000") for b in C.BINH]
+    phu_kien.append(("Motor cửa cuốn", "Motor Úc", "đ/bộ", P.motor_cost("Moto + rmoc Úc", "KH"),
+                     P.motor_cost("Moto + rmoc Úc", "DL"), ""))
+    phu_kien += [("Bình tích điện", b, "đ/bộ", None, None, "Nhập giá tay trong CRM") for b in C.BINH]
     phu_kien += [("Khóa ngang", lbl, "đ/cái", P.accessory_cost(k, "KH"), P.accessory_cost(k, "DL"), "")
                  for lbl, k in [("Cửa cuốn tole", "Khóa ngang (tole)"), ("Cửa cuốn công nghệ Úc", "Khóa ngang (Úc)")]]
 
@@ -62,7 +54,7 @@ def build() -> list:
             continue
         for m, kh, dl in variants:
             if kh is not None:  # catalog chỉ in dòng có giá (song tròn chưa có giá → không in)
-                tam.append((name, m, "đ/m²", kh, dl, "Giá lắp: gia_them.py (bảng DNC / Hughie 10/11)"))
+                tam.append((name, m, "đ/m²", kh, dl, ""))
 
     keo = [(f"Cửa kéo {loai.lower()}", f"Dày {C.zem(m)}", "đ/m²",
             crm("cua_keo", loai, m, "KH"), crm("cua_keo", loai, m, "DL"), "")

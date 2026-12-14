@@ -1,44 +1,23 @@
-"""Sản phẩm thêm vào catalog + bảng giá ngày 04/11/2026, CHƯA có trong CRM.
+"""Mô tả sản phẩm và các dòng bảng giá ngoài catalog nhập từ bảng DNC.
 
 Nguồn: bảng giá DNC Door Hughie gửi (Downloads/ewq), chép đúng tên, quy cách và giá.
 - Giá KH = giá lắp ráp (khách lẻ), đã gồm vận chuyển + lắp đặt, chưa VAT.
 - Giá ĐL = giá giao (đại lý): CHƯA CÓ → None → bảng giá đại lý in "Liên hệ".
 
-Vì CRM (product/htp-crm/pricing.py) chưa có các dòng này, báo giá trong CRM
-phải nhập đơn giá tay cho chúng. Khi ba thêm giá vào pricing.py thì xóa dòng
-tương ứng ở đây, để giá chỉ nằm một chỗ.
-
-Đọc bởi: htp/catalog/generate.py và htp/bang-gia/generate.py.
-
-10/11/2026: Hughie gửi giá mới — giá 13 mẫu nan Đức (GIA_DUC), giá mới cho tole sơn tĩnh điện,
-tole siêu trường, song ngang thép, và motor Úc (MOTOR_UC_KH). Giá KH = None nghĩa là chưa có giá:
-catalog không in dòng đó, bảng giá in "Liên hệ".
+Giá của các dòng đang in trong catalog đọc từ CRM. Giá KH = None thì catalog
+bỏ dòng đó và bảng giá in "Liên hệ".
 """
+import pricing
 
-# Giá KH (đ/m²) cho mẫu nan công nghệ Đức mà CRM chưa có giá — Hughie gửi 10/11/2026.
-# Khóa = tên mẫu trong CRM (cột cuối của DUC_MODELS trong catalog/generate.py).
-# Có giá ở đây thì catalog dùng giá này, kể cả khi CRM có giá khác.
-# Xóa dòng khi ba đã thêm giá vào CRM (product/htp-crm/pricing.py).
-GIA_DUC = {
-    "KV412": 1_500_000,
-    "VIS 46R": 2_300_000,
-    "VIS 50R": 3_500_000,
-    "X205R": 1_600_000,
-    "SD5231": 3_700_000,
-    "MT502R": 2_200_000,
-    "CT5122": 1_600_000,
-    "OT70": 1_050_000,
-    "AL70": 1_030_000,
-    "AL503": 1_650_000,  # Hughie 10/11/2026 (lần 2)
-    "AL75 khe thoáng": 2_200_000,
-    "AL-VIP50": 1_900_000,
-    "B5": 1_500_000,
-    "B7": 1_700_000,
-}
 
-# Motor + rmoc Úc, đ/bộ, giá KH. Giá của Hughie 10/11/2026; CRM vẫn ghi 4.500.000
-# ("Moto + rmoc Úc" trong pricing.py). Catalog dùng giá này. Xóa khi ba sửa giá trong CRM.
-MOTOR_UC_KH = 5_500_000
+def _crm_price(cn: str, mau: str, tier: str) -> int | None:
+    value = pricing.get_price("cua_cuon", cn, mau, tier)
+    return value * 1000 if value is not None else None
+
+
+def _crm_variants(cn: str, *models: str) -> list[tuple[str, int | None, int | None]]:
+    return [(m, _crm_price(cn, m, "KH"), _crm_price(cn, m, "DL"))
+            for m in (models or pricing.CUON_CATALOG_KH[cn])]
 
 # (tên, ảnh trong catalog/anh/ hoặc None, các ý đặc điểm, [(mẫu, giá KH đ/m² | None, giá ĐL đ/m² | None)])
 # Tole mạ màu: catalog không in nữa (Hughie 10/11/2026), giữ lại cho bảng giá.
@@ -56,16 +35,12 @@ TOLE = [
       "Khả năng bảo vệ công trình cao.",
       "Kích thước tối đa: 6 dem (4m × 4m), 8 dem (6m × 4m), 1 ly.",
       "Sử dụng cho nhà kho, Kios, garage ô tô."],
-     [("0.6mm (6 dem)", 700_000, None),     # giá 10/11/2026
-      ("0.8mm (8 dem)", 800_000, None),
-      ("1.0mm (1 ly)", 1_000_000, None)]),
+     _crm_variants("Tole sơn tĩnh điện")),
     ("Cửa cuốn tole siêu trường", "tole_sieu_truong",
      ["Tăng độ bền màu, hạn chế tối đa trầy xước.",
       "Khả năng bảo vệ công trình cao.",
       "Sử dụng cho nhà xưởng, kho bãi, khu công nghiệp."],
-     [("1.0mm (1 ly)", 800_000, None),      # giá 10/11/2026
-      ("1.2mm (1.2 ly)", 920_000, None),
-      ("1.4mm (1.4 ly)", 1_100_000, None)]),
+     _crm_variants("Tole siêu trường")),
 ]
 
 SONG_NGANG = [
@@ -73,9 +48,7 @@ SONG_NGANG = [
      ["Mắc võng thép sơn tĩnh điện Ø14, dày 1.2mm, tối đa 6m × 5m.",
       "Song vuông 13 × 26, dày 1.2mm, tối đa 7m × 5m.",
       "Sử dụng cho trung tâm thương mại, ngân hàng."],
-     [("Mắc võng", 900_000, None),          # giá 10/11/2026
-      ("Song tròn", None, None),            # 10/11/2026: giá cũ 1.900.000 hết hiệu lực, chưa có giá mới
-      ("Song vuông", 1_100_000, None)]),
+     _crm_variants("Song ngang thép sơn tĩnh điện", "Mắc võng", "Song tròn", "Song vuông")),
     # Song ngang Inox: catalog không in nữa (Hughie 10/11/2026), giữ lại cho bảng giá.
     ("Cửa cuốn song ngang Inox", "song_ngang_inox",
      ["Mắc võng Ø14 Inox 304, dày 1mm, tối đa 6m × 5m.",

@@ -67,24 +67,35 @@ RAY_MANG_TREO = "Máng treo"
 RAY_MANG_OPTIONS = ("Ray thường", RAY_MANG_TREO)
 RAY_MANG_AUTO = "Theo ghi chú/phụ kiện"
 
+CUON_DUC = "Cửa cuốn công nghệ Đức"
+CUON_CATALOG_KH = {
+    CUON_DUC: {
+        "KV412": 1500, "VIS 46R": 2300, "VIS 50R": 3500, "X205R": 1600,
+        "SD5231": 3700, "MT502R": 2200, "CT5122": 1600, "OT70": 1050,
+        "AL70": 1030, "AL503": 1650, "AL75 khe thoáng": 2200,
+        "AL-VIP50": 1900, "B5": 1500, "B7": 1700,
+    },
+    "Tole sơn tĩnh điện": {"0.6mm (6 dem)": 700, "0.8mm (8 dem)": 800, "1.0mm (1 ly)": 1000},
+    "Tole siêu trường": {"1.0mm (1 ly)": 800, "1.2mm (1.2 ly)": 920, "1.4mm (1.4 ly)": 1100},
+    "Song ngang thép sơn tĩnh điện": {"Mắc võng": 900, "Song vuông": 1100},
+}
+_CUON_MAU = {
+    "Cửa cuốn công nghệ Úc": ["", "Tole màu 5.2 zem", "Tole màu 5.2 zem blusc"],
+    CUON_DUC: ["", "KV 380", "KV 422 R", "KV 432 R", "KV 468 R", "MT 5222 R",
+               *CUON_CATALOG_KH[CUON_DUC], "CT 5222 R", "NO1"],
+    "Cửa cuốn công nghệ Đài Loan": ["", "6zem", "8zem", "1ly"],
+    "Inox": ["", "6zem", "8zem"],
+    **{cn: ["", *models] for cn, models in CUON_CATALOG_KH.items() if cn != CUON_DUC},
+}
+
 DOOR_CONFIG = {
     "cua_cuon": {
         "label": "Cửa Cuốn",
         "fields": [
             {"key": "cong_nghe", "label": "Công nghệ", "type": "select",
-             "options": ["", "Cửa cuốn công nghệ Úc", "Cửa cuốn công nghệ Đức",
-                         "Cửa cuốn công nghệ Đài Loan", "Inox"]},
+             "options": ["", *_CUON_MAU]},
             {"key": "mau", "label": "Chọn loại", "type": "select-dynamic", "depends_on": "cong_nghe",
-             "option_map": {
-                 # B7 / B5 / NO1 / AL75 khe thoáng: no bảng giá yet — the form
-                 # falls back to "nhập đơn giá tay" until prices are added below.
-                 "Cửa cuốn công nghệ Đức": ["", "KV 380", "KV 422 R", "KV 432 R",
-                                            "KV 468 R", "CT 5222 R", "MT 5222 R",
-                                            "B7", "B5", "NO1", "AL75 khe thoáng"],
-                 "Inox": ["", "6zem", "8zem"],
-                 "Cửa cuốn công nghệ Đài Loan": ["", "6zem", "8zem", "1ly"],
-                 "Cửa cuốn công nghệ Úc": ["", "Tole màu 5.2 zem", "Tole màu 5.2 zem blusc"],
-             }},
+             "option_map": _CUON_MAU},
         ],
     },
     "cua_keo": {
@@ -117,11 +128,8 @@ DOOR_CONFIG = {
     },
 }
 
-# Ported verbatim from the reference calculator (customer_form's index.html,
-# refreshed 2026-07-17 against a corrected copy of the source tool). Every
-# mẫu listed in DOOR_CONFIG has a price entry below for both tiers, except the
-# công nghệ Đức B7 / B5 / NO1 / AL75 khe thoáng (added 2026-11-04, prices
-# pending) — those price by hand until their rows land here.
+# Bảng giá from the original calculator plus the Cửa cuốn retail catalog.
+# Models without a price in a tier use the existing manual price field.
 _PRICES_KH = {
     "Cửa Kéo|Có lá - 6zem": 640, "Cửa Kéo|Có lá - 8zem": 700, "Cửa Kéo|Có lá - 1ly": 760,
     "Cửa Kéo|Có lá - 1.2ly": 820, "Cửa Kéo|Có lá - 1.4ly": 900,
@@ -135,6 +143,7 @@ _PRICES_KH = {
     "Cửa cuốn công nghệ Đài Loan|6zem": 500, "Cửa cuốn công nghệ Đài Loan|8zem": 560,
     "Cửa cuốn công nghệ Đài Loan|1ly": 780,
     "Cửa cuốn công nghệ Úc|Tole màu 5.2 zem": 700, "Cửa cuốn công nghệ Úc|Tole màu 5.2 zem blusc": 900,
+    **{f"{cn}|{mau}": price for cn, models in CUON_CATALOG_KH.items() for mau, price in models.items()},
     # Nhôm Việt
     "Nhôm Việt|Cửa đi 1.2ly": 2100, "Nhôm Việt|Cửa đi 1.4ly": 2200, "Nhôm Việt|Cửa đi 2.0ly": 2300,
     "Nhôm Việt|Cửa sổ 1.2ly": 2000, "Nhôm Việt|Cửa sổ 1.4ly": 2100,
@@ -311,7 +320,7 @@ _MOTOR_TIERS = ((12, "300kg"), (14.5, "400kg"), (None, "500kg"))
 # Motor cost by resolved weight tier (full VND). Motors + their ray/rmoc track
 # are priced per Cửa Cuốn bộ; the tier is picked from that door's area.
 _MOTOR_COST_KH = {"Moto + rmoc 300kg": 3_300_000, "Moto + rmoc 400kg": 3_500_000,
-                  "Moto + rmoc 500kg": 4_000_000, "Moto + rmoc Úc": 4_500_000}
+                  "Moto + rmoc 500kg": 4_000_000, "Moto + rmoc Úc": 5_500_000}
 _MOTOR_COST_DL = {"Moto + rmoc 300kg": 3_100_000, "Moto + rmoc 400kg": 3_300_000,
                   "Moto + rmoc 500kg": 3_900_000, "Moto + rmoc Úc": 4_300_000}
 # Non-motor accessory cost (full VND), charged once per báo giá.
@@ -319,6 +328,8 @@ _ACCESSORY_COST_KH = {"Khóa ngang (tole)": 350_000, "Khóa ngang (Úc)": 450_00
                       "Bình Tích Điện": 2_200_000}
 _ACCESSORY_COST_DL = {"Khóa ngang (tole)": 300_000, "Khóa ngang (Úc)": 400_000,
                       "Bình Tích Điện": 2_000_000}
+CUON_BATTERY_MODELS = ("YH", "SH")
+CUON_LOCKS = ("Khóa ngang (tole)", "Khóa ngang (Úc)")
 
 
 def resolve_motor_label(item: str, area: float) -> str | None:
@@ -336,6 +347,13 @@ def resolve_motor_label(item: str, area: float) -> str | None:
 
 def motor_cost(label: str, customer_type: str) -> int:
     return (_MOTOR_COST_DL if customer_type == "DL" else _MOTOR_COST_KH).get(label, 0)
+
+
+def _legacy_motor_cost(label: str, customer_type: str) -> int:
+    # Old quote strings store no price. Keep their original retail Úc rate.
+    if label == "Moto + rmoc Úc" and customer_type == "KH":
+        return 4_500_000
+    return motor_cost(label, customer_type)
 
 
 def accessory_cost(item: str, customer_type: str) -> int:
@@ -380,7 +398,7 @@ def calc_phukien(accessories_str: str, items: list, customer_type: str) -> int:
                 continue
             label = resolve_motor_label(name, area)
             if label:
-                motor_total += motor_cost(label, customer_type) * qty * so_luong
+                motor_total += _legacy_motor_cost(label, customer_type) * qty * so_luong
     accessory_total = 0
     for name, qty, price in parts:
         if price is not None:  # free-form 'chi phí khác' — explicit full-VND price
@@ -411,7 +429,7 @@ def phukien_line_items(accessories_str: str, items: list, customer_type: str) ->
             if not label:
                 continue
             if label not in tiers:
-                tiers[label] = [0, motor_cost(label, customer_type)]
+                tiers[label] = [0, _legacy_motor_cost(label, customer_type)]
             tiers[label][0] += qty * so_luong
     out = [{"name": lbl, "qty": qty, "unit_cost": uc, "total": uc * qty}
            for lbl, (qty, uc) in tiers.items()]
@@ -445,6 +463,8 @@ def phu_kien_nhanh(customer_type: str) -> dict:
                   for limit, kg in _MOTOR_TIERS],
         "motor_uc": ["Motor + remote Úc", motor_cost("Moto + rmoc Úc", customer_type)],
         "binh": ["Bình tích điện", accessory_cost("Bình Tích Điện", customer_type)],
+        "catalog": {**{name: accessory_cost(name, customer_type) for name in CUON_LOCKS},
+                    **{f"Bình tích điện {model}": None for model in CUON_BATTERY_MODELS}},
     }
 
 
@@ -452,7 +472,8 @@ def gia_nhanh(customer_type: str) -> dict:
     """{tên: giá} of the quick-adds on one bảng giá — how a KH ↔ ĐL switch
     spots a phụ kiện line still at the old bảng giá's price."""
     t = phu_kien_nhanh(customer_type)
-    return {ten: gia for _, ten, gia in t["motor"]} | dict([t["motor_uc"], t["binh"]])
+    return ({ten: gia for _, ten, gia in t["motor"]} | dict([t["motor_uc"], t["binh"]])
+            | {ten: gia for ten, gia in t["catalog"].items() if gia is not None})
 
 
 _CAP_AT = re.compile(r"(^|: |· )(\w)")

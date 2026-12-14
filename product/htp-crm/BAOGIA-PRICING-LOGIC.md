@@ -49,14 +49,16 @@ Chọn **Công nghệ** trước, rồi chọn **Mẫu** tương ứng:
 
 | Công nghệ | Các mẫu |
 |---|---|
-| Cửa cuốn công nghệ Đức | KV 380, KV 422 R, KV 432 R, KV 468 R, CT 5222 R, MT 5222 R |
+| Cửa cuốn công nghệ Đức | 19 mẫu trong catalog cùng CT 5222 R và NO1 |
 | Inox | 6zem, 8zem |
 | Cửa cuốn công nghệ Đài Loan | 6zem, 8zem, 1ly |
 | Cửa cuốn công nghệ Úc | Tole màu 5.2 zem, Tole màu 5.2 zem blusc |
+| Tole sơn tĩnh điện | 0.6mm, 0.8mm, 1.0mm |
+| Tole siêu trường | 1.0mm, 1.2mm, 1.4mm |
+| Song ngang thép sơn tĩnh điện | Mắc võng, Song vuông |
 
-⚠️ Danh sách mẫu Đức trước đây có thêm KV 412, OT 70, LQ 71, CT 5122, MT 500 R,
-CT 5222 (không R) — **không tồn tại trong bảng giá gốc**, đã bị xoá. Nếu những
-mẫu này thực sự có bán, cần Hughie xác nhận giá thật rồi mới thêm lại.
+`CUON_CATALOG_KH` trong `pricing.py` chứa các mức giá KH bổ sung từ catalog.
+Nhập giá tay cho mẫu thiếu giá ở bảng đang chọn, gồm các dòng bổ sung khi báo giá ĐL.
 
 ### 2.2 Cửa Kéo (`cua_keo`)
 Chọn **Loại**: Có lá / Không lá, rồi chọn **Mẫu**: 6zem, 8zem, 1ly, 1.2ly,
@@ -270,17 +272,20 @@ giá nhập bao nhiêu tính bấy nhiêu: `thành_tiền = SL × đơn_giá`. �
 **"Đã bao gồm"** (in đúng chữ đó, như mẫu nhôm kính — VD "Phụ kiện đồng bộ: 8
 bản lề, 1 bộ khóa đa điểm").
 
-Chỉ còn **2 nút chọn nhanh** (điền sẵn tên + giá, sửa lại được):
+Các nút chọn nhanh điền sẵn tên và giá, sửa lại được:
 
 | Nút | Tên điền sẵn | Giá KH | Giá ĐL |
 |---|---|---|---|
 | + Motor + remote | theo diện tích **cửa đó**: < 12 m² → "Motor + remote 300kg" | 3.300.000 | 3.100.000 |
 | | 12 – < 14.5 m² → "Motor + remote 400kg" | 3.500.000 | 3.300.000 |
 | | ≥ 14.5 m² → "Motor + remote 500kg" | 4.000.000 | 3.900.000 |
-| | Cửa cuốn công nghệ Úc → "Motor + remote Úc" | 4.500.000 | 4.300.000 |
+| | Cửa cuốn công nghệ Úc → "Motor + remote Úc" | 5.500.000 | 4.300.000 |
 | + Bình tích điện | "Bình tích điện" | 2.200.000 | 2.000.000 |
+| + Phụ kiện cửa cuốn | Khóa ngang (tole) | 350.000 | 300.000 |
+| | Khóa ngang (Úc) | 450.000 | 400.000 |
+| | Bình tích điện YH / SH | Nhập tay | Nhập tay |
 
-Nút thứ 3 **"+ Phụ kiện khác"** thêm 1 dòng trống để gõ tay. SL điền sẵn = số
+Nút **"+ Phụ kiện khác"** thêm 1 dòng trống để gõ tay. SL điền sẵn = số
 lượng của cửa. Dòng chọn nhanh **chưa ai sửa** sẽ tự đổi theo cửa (đổi kích
 thước, số lượng, KH/ĐL); gõ vào dòng nào thì dòng đó giữ nguyên như đã gõ.
 Mỗi dòng bắt buộc có tên **và** giá (ghi 0 nếu đã bao gồm) — để trống giá thì

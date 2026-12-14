@@ -5,12 +5,12 @@ catalog: mỗi mục mở bằng một nan, giá nằm trên một nan. Màu và
 xanh navy #0A2540 + vàng hổ phách #FBBF24, một họ chữ Inter (đã kèm trong fonts/).
 
 Chạy:  PYTHONIOENCODING=utf-8 python generate.py
-Ra:    catalog-htp.html → catalog-htp.pdf → trang/catalog-htp-trang-1..5.jpg
+Ra:    catalog-htp.html → catalog-htp.pdf → trang/catalog-htp-trang-1..4.jpg (bản đầy đủ = bản gốc để sửa thiết kế)
+       + 3 bản theo dòng sản phẩm, cùng code nên sửa một chỗ là cả 4 bản đổi theo:
+       catalog-htp-cua-cuon.pdf (trang 1–3), catalog-htp-cua-keo.pdf, catalog-htp-nhom-kinh.pdf (1 trang)
+       — bot Zalo gửi bản đúng với trang web khách xin báo giá (CRM app.py catalog_line).
 
-Giá KHÔNG gõ tay ở đây:
-- dòng đã có trong CRM: đọc từ product/htp-crm/pricing.py (bảng KH) — chỉ đọc;
-- dòng chưa có trong CRM (tole sơn tĩnh điện, siêu trường, song ngang), giá 13 mẫu nan Đức
-  và giá motor Úc mới: đọc từ htp/gia_them.py. Giá trong gia_them.py thắng giá CRM.
+Giá cửa cuốn đọc từ product/htp-crm/pricing.py (bảng KH).
 Mẫu có trong CRM mà chưa có giá thì tự in "Liên hệ".
 """
 import sys
@@ -29,7 +29,6 @@ import gia_them as G  # noqa: E402
 TIER = "KH"
 LIEN_HE = "Liên hệ"
 SRC_IMG, IMG = HERE / "anh-ai", HERE / "anh"   # ảnh AI gốc (PNG 1024px) → ảnh nén dùng trong catalog
-TOTAL = 4
 PAGE_PHU_KIEN = 2  # trang motor, bình tích điện, khóa ngang — các ghi chú "xem trang N" đọc số này
 
 HOTLINE = "0963 021 639"
@@ -116,7 +115,7 @@ def mau_img(name: str, cls: str) -> str:
 
 
 # ── Khối dùng chung ─────────────────────────────────────────────────────────
-def foot(page: int) -> str:
+def foot(page: int, total: int) -> str:
     """Chân trang: một nan navy — cam kết, hotline, số trang (export dò "Trang i/n")."""
     return f"""
   <footer class="foot">
@@ -124,7 +123,24 @@ def foot(page: int) -> str:
     <span class="foot-c">Đặt cọc 30%, lắp đặt xong mới thanh toán · Sai vật tư đã cam kết, HTP bồi thường 100% giá trị hợp đồng</span>
     <span class="foot-h">Hotline / Zalo <b>{HOTLINE}</b></span>
   </footer>
-  <div class="pnum">Hưng Thành Phát Door · {ADDR} · Hình ảnh mang tính minh họa · Trang {page}/{TOTAL}</div>"""
+  <div class="pnum">Hưng Thành Phát Door · {ADDR} · Hình ảnh mang tính minh họa · Trang {page}/{total}</div>"""
+
+
+def cover(sub: str) -> str:
+    """Bìa (đầu trang 1 của mọi bản catalog): tên, dòng sản phẩm, cam kết, showroom."""
+    today = date.today().strftime("%d/%m/%Y")
+    return f"""
+  <header class="cover">
+    <div class="cv-brand">HƯNG THÀNH PHÁT</div>
+    <h1>BẢNG BÁO GIÁ</h1>
+    <p class="cv-sub">{sub} — Sản xuất · Lắp đặt · Bảo hành tại Cần Thơ, từ 2005</p>
+    <p class="cv-tag">Giá vật tư và công lắp đặt, áp dụng từ {today}, chưa gồm VAT</p>
+  </header>
+  <div class="promise">
+    <p><b>Đặt cọc 30%, lắp đặt xong mới thanh toán.</b> Sai vật tư đã cam kết, HTP bồi thường
+      100% giá trị hợp đồng.</p>
+    <p class="addr">Showroom 235–237 (281 cũ) Võ Văn Kiệt<br>P. Bình Thủy, TP. Cần Thơ<br>{EMAIL} · {WEB}</p>
+  </div>"""
 
 
 def slat(title: str, aside: str = "") -> str:
@@ -165,9 +181,9 @@ def item(name: str, bullets: list[str], rows_html: str, pic: str | None = None, 
 
 
 # ── Trang 1–2: cửa cuốn nhôm công nghệ Đức — ảnh chụp mẫu nan thật ───────────
-DUC = "Cửa cuốn công nghệ Đức"
+DUC = P.CUON_DUC
 # (mã in trên nan, ảnh trong anh-mau/, hãng · dòng, thông số đọc từ chữ in trên nan, tên mẫu trong CRM)
-# Giá: htp/gia_them.py GIA_DUC (giá Hughie 10/11/2026) nếu có, không thì pricing.py, theo "tên mẫu trong CRM".
+# Giá đọc từ pricing.py theo "tên mẫu trong CRM".
 # ⚠ KV380R ↔ "KV 380" trong CRM là giả định.
 DUC_MODELS = [
     ("KV380R", "kv380r", "Kovidoor", "", "KV 380"),
@@ -194,9 +210,7 @@ PER_PAGE1 = 10  # hai hàng 5 thẻ dưới bìa; 9 thẻ còn lại sang trang 
 
 
 def duc_price(crm: str) -> str:
-    """Giá gia_them.GIA_DUC thắng giá CRM; không có ở cả hai thì "Liên hệ"."""
-    v = G.GIA_DUC.get(crm)
-    return full(v) if v is not None else price("cua_cuon", DUC, crm)
+    return price("cua_cuon", DUC, crm)
 
 
 def duc_card(code: str, pic: str, brand: str, spec: str, crm: str) -> str:
@@ -213,30 +227,18 @@ def duc_card(code: str, pic: str, brand: str, spec: str, crm: str) -> str:
       </div>"""
 
 
-def page1() -> str:
+def page1(n: int, total: int, sub: str = "Cửa cuốn · Cửa kéo · Cửa nhôm kính") -> str:
     cards = "".join(duc_card(*m) for m in DUC_MODELS[:PER_PAGE1])
-    today = date.today().strftime("%d/%m/%Y")
     return f"""
-<section class="page p1">
-  <header class="cover">
-    <div class="cv-brand">HƯNG THÀNH PHÁT</div>
-    <h1>BẢNG BÁO GIÁ</h1>
-    <p class="cv-sub">Cửa cuốn · Cửa kéo · Cửa nhôm kính — Sản xuất · Lắp đặt · Bảo hành tại Cần Thơ, từ 2005</p>
-    <p class="cv-tag">Giá vật tư và công lắp đặt, áp dụng từ {today}, chưa gồm VAT</p>
-  </header>
-  <div class="promise">
-    <p><b>Đặt cọc 30%, lắp đặt xong mới thanh toán.</b> Sai vật tư đã cam kết, HTP bồi thường
-      100% giá trị hợp đồng.</p>
-    <p class="addr">Showroom 235–237 (281 cũ) Võ Văn Kiệt<br>P. Bình Thủy, TP. Cần Thơ<br>{EMAIL} · {WEB}</p>
-  </div>
+<section class="page p1">{cover(sub)}
   {slat("Cửa cuốn nan nhôm công nghệ Đức", "Ảnh chụp mẫu nan thật · đ/m²")}
   <div class="cards">{cards}
   </div>
-{foot(1)}
+{foot(n, total)}
 </section>"""
 
 
-def page2() -> str:
+def page2(n: int, total: int) -> str:
     """9 thẻ Đức còn lại + motor & phụ kiện cửa cuốn (dùng cho mọi dòng cửa cuốn)."""
     cards = "".join(duc_card(*m) for m in DUC_MODELS[PER_PAGE1:])
     m = motor_list()
@@ -262,7 +264,7 @@ def page2() -> str:
     <div class="col">{m[1]}{m[2]}
     </div>
   </div>
-{foot(2)}
+{foot(n, total)}
 </section>"""
 
 
@@ -313,7 +315,7 @@ def them_items(groups: list) -> str:
                    for name, pic, bullets, variants in groups if name not in BO_KHOI_CATALOG)
 
 
-def page3() -> str:
+def page3(n: int, total: int) -> str:
     return f"""
 <section class="page">
   {slat("Cửa cuốn tấm liền &amp; song ngang", "Tole · Úc · Inox 304 · Song ngang thép · đ/m²")}
@@ -327,7 +329,7 @@ def page3() -> str:
       "Đơn giá là <b>giá vật tư + công lắp đặt</b>, chưa gồm VAT 10%.",
       f"Motor, bình tích điện, khóa ngang tính riêng, xem trang {PAGE_PHU_KIEN}.",
   ])}
-{foot(3)}
+{foot(n, total)}
 </section>"""
 
 
@@ -335,7 +337,7 @@ def page3() -> str:
 MOTOR_TIERS = [("Moto + rmoc 300kg", "300kg", "cửa dưới 12m²"),
                ("Moto + rmoc 400kg", "400kg", "cửa 12m² đến dưới 14,5m²"),
                ("Moto + rmoc 500kg", "500kg", "cửa từ 14,5m² trở lên")]
-BINH = ["YH", "SH"]  # hai loại bình tích điện — ô giá để trống, viết tay
+BINH = P.CUON_BATTERY_MODELS  # ô giá để trống, viết tay
 
 
 def keo_table() -> str:
@@ -353,8 +355,7 @@ def motor_list() -> list[str]:
     # "Motor 300kg" đã nói sức nâng → dòng phụ chỉ ghi cỡ cửa (một dòng, trang 2 vừa khít)
     tiers = [(label.replace("Moto + rmoc ", "Motor "), area, P.motor_cost(label, TIER))
              for label, _kg, area in MOTOR_TIERS]
-    # Motor Úc: giá Hughie 10/11/2026 trong gia_them.py (CRM vẫn ghi giá cũ)
-    tiers.append(("Motor Úc", "cửa cuốn Úc, mọi kích thước", G.MOTOR_UC_KH))
+    tiers.append(("Motor Úc", "cửa cuốn Úc, mọi kích thước", P.motor_cost("Moto + rmoc Úc", TIER)))
     rows = "".join(f'<tr><td><b>{name}</b><span>{sub}</span></td><td class="pr">{full(v)}</td></tr>'
                    for name, sub, v in tiers)
     motors = item("Motor cửa cuốn",
@@ -389,30 +390,60 @@ def nhom_items(group: list) -> str:
                    for cn, pic, note in group)
 
 
-def page4() -> str:
+def keo_section() -> str:
     return f"""
-<section class="page">
   {slat("Cửa kéo", "Có lá · Không lá · đ/m²")}
-  <div class="menu">
+  <div class="menu keo">
     <div class="col keo-pics">
       <figure>{img("keo_co_la", alt="Cửa kéo có lá")}<figcaption>Cửa kéo có lá</figcaption></figure>
       <figure>{img("keo_khong_la", alt="Cửa kéo không lá")}<figcaption>Cửa kéo không lá</figcaption></figure>
     </div>
     <div class="col">{keo_table()}
     </div>
-  </div>
+  </div>"""
+
+
+def nhom_section() -> str:
+    return f"""
   {slat("Cửa nhôm kính", "Nhôm Việt · Nhôm Nhập · Maxpro · Kính · Lan can · đ/m²")}
   <div class="menu">
     <div class="col">{nhom_items(NHOM[:2])}
     </div>
     <div class="col">{nhom_items(NHOM[2:])}
     </div>
-  </div>
-  {notes([
-      "Đơn giá là <b>giá vật tư + công lắp đặt</b>, chưa gồm VAT 10%.",
-      "Khảo sát, đo đạc <b>miễn phí</b> nội thành Cần Thơ. Số đo thực tế tại công trình là số chốt.",
-  ])}
-{foot(4)}
+  </div>"""
+
+
+def lap_dat_notes() -> str:
+    return notes([
+        "Đơn giá là <b>giá vật tư + công lắp đặt</b>, chưa gồm VAT 10%.",
+        "Khảo sát, đo đạc <b>miễn phí</b> nội thành Cần Thơ. Số đo thực tế tại công trình là số chốt.",
+    ])
+
+
+def page4(n: int, total: int) -> str:
+    return f"""
+<section class="page">{keo_section()}{nhom_section()}
+  {lap_dat_notes()}
+{foot(n, total)}
+</section>"""
+
+
+def page_keo(n: int, total: int) -> str:
+    """Bản catalog riêng cửa kéo: bìa + mục cửa kéo, một trang."""
+    return f"""
+<section class="page p1 solo">{cover("Cửa kéo")}{keo_section()}
+  {lap_dat_notes()}
+{foot(n, total)}
+</section>"""
+
+
+def page_nhom(n: int, total: int) -> str:
+    """Bản catalog riêng nhôm kính: bìa + mục nhôm kính, một trang."""
+    return f"""
+<section class="page p1 solo">{cover("Cửa nhôm kính")}{nhom_section()}
+  {lap_dat_notes()}
+{foot(n, total)}
 </section>"""
 
 
@@ -518,6 +549,9 @@ td.write i { display: inline-block; width: 28mm; height: 3.6mm; border-bottom: 1
 .keo-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-bottom: 3mm; }
 .keo-pics img { width: 100%; height: 30mm; object-fit: contain; }
 .keo-pics figcaption { font-size: var(--fs-4); font-weight: 700; color: var(--ink); text-align: center; margin-top: 1mm; }
+/* bản riêng cửa kéo: cả trang chỉ một mục → ảnh lớn ngang trang, bảng giá bên dưới */
+.solo .menu.keo { grid-template-columns: 1fr; }
+.solo .keo-pics img { height: 78mm; }
 
 /* ghi chú: chữ thường, đầu dòng là một nan nhỏ — không khung bo góc */
 .notes { list-style: none; margin-top: 3mm; font-size: var(--fs-4); color: var(--text); line-height: 1.4; }
@@ -540,7 +574,8 @@ td.write i { display: inline-block; width: 28mm; height: 3.6mm; border-bottom: 1
 """
 
 
-def build() -> str:
+def build(pages: list) -> str:
+    body = "\n".join(p(i, len(pages)) for i, p in enumerate(pages, 1))
     return f"""<!doctype html>
 <html lang="vi">
 <head>
@@ -549,25 +584,33 @@ def build() -> str:
 <style>{CSS}</style>
 </head>
 <body>
-{page1()}
-{page2()}
-{page3()}
-{page4()}
+{body}
 </body>
 </html>
 """
 
 
+# Tên file → các trang. Bản đầy đủ là bản gốc; 3 bản theo dòng sản phẩm dùng lại đúng các trang/mục của nó.
+# Tên bản dòng sản phẩm = catalog-htp-<line>, <line> khớp CATALOG_LINES trong CRM app.py và bot.js.
+CATALOGS = {
+    "catalog-htp": [page1, page2, page3, page4],
+    "catalog-htp-cua-cuon": [lambda n, t: page1(n, t, "Cửa cuốn"), page2, page3],
+    "catalog-htp-cua-keo": [page_keo],
+    "catalog-htp-nhom-kinh": [page_nhom],
+}
+
+
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 
-def export(html: Path) -> None:
+def export(html: Path, total: int) -> None:
     """HTML → PDF (Edge in) → JPG từng trang (gửi Zalo). Báo lỗi nếu trang nào tràn."""
     import subprocess
     import tempfile
     import fitz  # PyMuPDF
 
-    pdf = HERE / "catalog-htp.pdf"
+    name = html.stem
+    pdf = HERE / f"{name}.pdf"
     try:  # PDF cũ đang mở (Foxit, Edge…) thì Edge không ghi đè được và im lặng giữ bản cũ
         pdf.unlink(missing_ok=True)
     except PermissionError:
@@ -576,24 +619,25 @@ def export(html: Path) -> None:
                     f"--user-data-dir={Path(tempfile.gettempdir()) / 'edge-pdf'}",
                     f"--print-to-pdf={pdf}", html.as_uri()], check=True, capture_output=True)
     doc = fitz.open(pdf)
-    if doc.page_count != TOTAL:
-        raise SystemExit(f"PDF ra {doc.page_count} trang, cần {TOTAL} — có trang bị tràn sang trang sau")
+    if doc.page_count != total:
+        raise SystemExit(f"{pdf.name} ra {doc.page_count} trang, cần {total} — có trang bị tràn sang trang sau")
     jpg_dir = HERE / "trang"
     jpg_dir.mkdir(exist_ok=True)
-    for old in jpg_dir.glob("catalog-htp-trang-*.jpg"):  # bản cũ có thể nhiều/ít trang hơn
+    for old in jpg_dir.glob(f"{name}-trang-*.jpg"):  # bản cũ có thể nhiều/ít trang hơn
         old.unlink()
     for i, page in enumerate(doc, 1):
         # chân trang ("Trang i/n") phải nằm trọn trong trang — không thì nội dung đã tràn
         hit = page.search_for(f"Trang {i}/{doc.page_count}")
         if not hit or hit[0].y1 > page.rect.height - 2:
-            raise SystemExit(f"Trang {i} bị tràn — bớt nội dung hoặc thu nhỏ ảnh")
-        page.get_pixmap(dpi=200).pil_save(jpg_dir / f"catalog-htp-trang-{i}.jpg", quality=90)
+            raise SystemExit(f"{pdf.name} trang {i} bị tràn — bớt nội dung hoặc thu nhỏ ảnh")
+        page.get_pixmap(dpi=200).pil_save(jpg_dir / f"{name}-trang-{i}.jpg", quality=90)
     print(f"wrote {pdf} ({doc.page_count} trang) + {jpg_dir}")
 
 
 if __name__ == "__main__":
     prep_images()
-    out = HERE / "catalog-htp.html"
-    out.write_text(build(), encoding="utf-8")
-    print(f"wrote {out}")
-    export(out)
+    for name, pages in CATALOGS.items():
+        out = HERE / f"{name}.html"
+        out.write_text(build(pages), encoding="utf-8")
+        print(f"wrote {out}")
+        export(out, len(pages))

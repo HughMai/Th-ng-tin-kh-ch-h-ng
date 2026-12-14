@@ -308,6 +308,7 @@ details.card>summary{font-weight:600;min-height:32px;display:flex;align-items:ce
  border-radius:var(--r-sm);color:var(--danger-text);font-size:20px;font-weight:600;cursor:pointer;padding:0}
 .pk-quick{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .pk-quick .btn{flex:1 1 auto;font-size:var(--fs-sm)}
+.pk-catalog{margin-top:var(--sp-2);min-height:44px}
 .pk-sum{font-size:var(--fs-sm);font-weight:600;color:var(--brand);margin-top:var(--sp-2);
  font-variant-numeric:tabular-nums}
 .pk-sub{padding-left:var(--sp-4)}

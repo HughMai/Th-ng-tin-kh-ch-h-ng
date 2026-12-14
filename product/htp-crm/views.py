@@ -175,11 +175,12 @@ function pkRow(box, ten, sl, gia){
 }
 function pkPick(kind, c){
   // [tên, giá] of a quick-add for this cửa: the motor tier by its area (a cửa
-  // cuốn công nghệ Úc takes the Úc motor), bình tích điện, or blank (khác).
+  // cuốn công nghệ Úc takes the Úc motor), or a named accessory.
   var t = PK_NHANH[c.ct] || PK_NHANH.KH;
   if (kind === 'motor') return (c.cn === 'Cửa cuốn công nghệ Úc') ? t.motor_uc
     : t.motor.filter(function(x){ return x[0] === null || c.area < x[0]; })[0].slice(1);
   if (kind === 'binh') return t.binh;
+  if (Object.prototype.hasOwnProperty.call(t.catalog, kind)) return [kind, t.catalog[kind]];
   return ['', ''];
 }
 function pkAdd(box, kind){
@@ -190,6 +191,7 @@ function pkAdd(box, kind){
   if (kind !== 'khac') row.dataset.auto = kind;
   pkSum(box);
   if (kind === 'khac') row.querySelector('.pk-ten').focus();
+  else if (pick[1] == null) row.querySelector('.pk-gia').focus();
 }
 function pkRefresh(box){
   // Called when the cửa changes: an untouched quick-add re-picks its tier,
@@ -200,7 +202,8 @@ function pkRefresh(box){
   box.querySelectorAll('.pk-row[data-auto]').forEach(function(r){
     c = c || pkCtx(box);
     var p = pkPick(r.dataset.auto, c), f = r.querySelectorAll('input');
-    f[0].value = p[0]; f[1].value = c.sl; f[2].value = Number(p[1]).toLocaleString('vi-VN');
+    f[0].value = p[0]; f[1].value = c.sl;
+    f[2].value = p[1] == null ? '' : Number(p[1]).toLocaleString('vi-VN');
   });
   if (c) pkSum(box);
 }
@@ -230,6 +233,13 @@ document.addEventListener('click', function(e){
   if (add){ pkAdd(add.closest('.pk-box'), add.dataset.pk); }
   else if (x){ var box = x.closest('.pk-box'); x.closest('.pk-row').remove(); pkSum(box); }
 });
+document.addEventListener('change', function(e){
+  var select = e.target;
+  if (!select.classList.contains('pk-catalog') || !select.value) return;
+  var kind = select.value;
+  select.value = '';
+  pkAdd(select.closest('.pk-box'), kind);
+});
 document.addEventListener('input', function(e){
   var t = e.target, box = t.closest ? t.closest('.pk-box') : null;
   if (!box) return;
@@ -242,7 +252,7 @@ document.addEventListener('input', function(e){
 """
 
 # The phụ kiện box under every cửa — rows (server-rendered for an edit, added
-# by the quick-add buttons otherwise) + the three buttons. The rows' JS lives
+# by the quick-add controls otherwise). The rows' JS lives
 # in _JS above; the page supplies PK_NHANH and pkCtx().
 _PK_NHANH = {t: pricing.phu_kien_nhanh(t) for t in ("KH", "DL")}
 _PK_HINT = "Mỗi dòng: tên · số lượng · đơn giá (ghi 0 nếu đã bao gồm)"
@@ -251,6 +261,11 @@ _PK_QUICK = (
     '<button type="button" class="btn done pk-add" data-pk="motor">+ Motor + remote</button>'
     '<button type="button" class="btn done pk-add" data-pk="binh">+ Bình tích điện</button>'
     '<button type="button" class="btn done pk-add" data-pk="khac">+ Phụ kiện khác</button></div>')
+_PK_CATALOG = (
+    '<select class="pk-catalog" aria-label="Thêm phụ kiện cửa cuốn">'
+    '<option value="">+ Phụ kiện cửa cuốn</option>'
+    + ''.join(f'<option value="{esc(name)}">{esc(name)}</option>' for name in _PK_NHANH["KH"]["catalog"])
+    + '</select>')
 
 
 def _pk_box(lines: list = None) -> str:
@@ -274,7 +289,7 @@ def _pk_box(lines: list = None) -> str:
     summary = f"Cộng phụ kiện: {fmt_vnd(total)}" if lines else ""
     return ('<div class="pk-box" data-form="1"><div class="pk-head">Phụ kiện của cửa này</div>'
             f'<div class="pk-hint">{_PK_HINT}</div>'
-            f'<div class="pk-list">{"".join(rows)}</div>{_PK_QUICK}'
+            f'<div class="pk-list">{"".join(rows)}</div>{_PK_QUICK}{_PK_CATALOG}'
             f'<div class="pk-sum"{"" if lines else " hidden"}>{summary}</div></div>')
 
 # The phone's bottom bar: five, so each label gets room at 14px. Báo cáo is a
@@ -1231,15 +1246,12 @@ function pkCtx(box){
   return {area:ngang*cao/1000000, cn:cnEl?cnEl.value:'', sl:unitQty(b), ct:customerType()};
 }
 function pkChanged(){ updateTotal(); }
-function pkBox(){
+function pkBox(type){
   return '<div class="pk-box"><div class="pk-head">Phụ kiện của cửa này</div>'
     + '<div class="pk-hint">' + PK_HINT + '</div>'
     + '<div class="pk-list"></div>'
-    + '<div class="pk-quick">'
-    +   '<button type="button" class="btn done pk-add" data-pk="motor">+ Motor + remote</button>'
-    +   '<button type="button" class="btn done pk-add" data-pk="binh">+ Bình tích điện</button>'
-    +   '<button type="button" class="btn done pk-add" data-pk="khac">+ Phụ kiện khác</button>'
-    + '</div><div class="pk-sum" hidden></div></div>';
+    + PK_QUICK + (type==='cua_cuon' ? PK_CATALOG : '')
+    + '<div class="pk-sum" hidden></div></div>';
 }
 function phoneOk(){ return /^[0-9]{10}$/.test(document.getElementById('c_phone').value.trim()); }
 
@@ -1408,7 +1420,7 @@ function buildUnit(type){
       + '<div class="u-manual-wrap"><label>Đơn giá tay (đ/m²)</label><input class="u-manual" inputmode="numeric" placeholder="VD: 1.300.000">'
       +   '<label>Hoặc thành tiền 1 bộ (sửa tay)</label><input class="u-tay" inputmode="numeric" placeholder="VD: 2.100.000"></div>'
       + '<div class="fld"><label>Ghi chú</label><textarea data-key="ghi_chu" rows="2" placeholder="VD: khách yêu cầu ray nhôm, lắp mặt trong..."></textarea></div>'
-      + pkBox();
+      + pkBox(type);
     return div;
   }
   var cfg=DOOR_CONFIG[type];
@@ -1431,7 +1443,7 @@ function buildUnit(type){
     + '<div class="u-manual-wrap" style="display:none"><label>Đơn giá tay (đ/m²)</label><input class="u-manual" inputmode="numeric" placeholder="VD: 1.300.000">'
     +   '<label>Hoặc thành tiền 1 bộ (sửa tay)</label><input class="u-tay" inputmode="numeric" placeholder="VD: 2.100.000"></div>'
     + '<div class="fld"><label>Ghi chú</label><textarea data-key="ghi_chu" rows="2" placeholder="VD: khách yêu cầu ray nhôm, lắp mặt trong..."></textarea></div>'
-    + pkBox();
+    + pkBox(type);
   return div;
 }
 function unitField(b,key){ return b.querySelector('[data-key="'+key+'"]'); }
@@ -1666,6 +1678,8 @@ def intake_wizard_page(today: str) -> str:
         "const COLORS = " + json.dumps(_WIZARD_COLORS, ensure_ascii=False) + ";\n"
         "const PK_NHANH = " + json.dumps(_PK_NHANH, ensure_ascii=False) + ";\n"
         "const PK_HINT = " + json.dumps(_PK_HINT, ensure_ascii=False) + ";\n"
+        "const PK_QUICK = " + json.dumps(_PK_QUICK, ensure_ascii=False) + ";\n"
+        "const PK_CATALOG = " + json.dumps(_PK_CATALOG, ensure_ascii=False) + ";\n"
         f"const MAX_SL = {pricing.MAX_SO_LUONG};\n"
     )
     script = "<script>\n" + consts + _WIZARD_JS + "</script>"
@@ -2652,6 +2666,7 @@ function pkCtx(box) {{
 }}
 
 function selectProduct(product) {{
+  document.querySelector('.pk-catalog').hidden = product !== 'cua_cuon';
   document.querySelectorAll('.product-fields').forEach(function(div) {{
     var active = div.dataset.product === product;
     div.style.display = active ? 'block' : 'none';

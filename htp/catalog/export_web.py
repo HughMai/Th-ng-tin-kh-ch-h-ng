@@ -5,9 +5,7 @@ Ghi:   Website-HTP/lib/bang-gia-data.ts       giá + danh sách mẫu (máy sinh
        Website-HTP/public/bang-gia/nan/*.webp  ảnh mẫu nan thật (anh-mau/ → bản web)
 
 Khớp catalog in đợt 10/11/2026: cùng sản phẩm, cùng giá, cùng những khối đã bỏ.
-Giá lấy y như generate.py: product/htp-crm/pricing.py, bảng KH; htp/gia_them.py thắng giá CRM
-(GIA_DUC cho nan Đức, MOTOR_UC_KH cho motor Úc) và thêm các dòng chưa có trong CRM (tole sơn tĩnh
-điện, tole siêu trường, song ngang thép). Ba sửa giá → chạy generate.py (PDF) và file này (web)
+Giá lấy y như generate.py từ bảng KH của CRM. Ba sửa giá → chạy generate.py (PDF) và file này (web)
 → catalog in và website khớp nhau.
 Không đưa lên web (catalog cũng không in): ô "Mẫu khác", tole mạ màu, song ngang Inox, song tròn
 (chưa có giá), DNC Series, phụ kiện cửa kéo, phụ phí cửa nhỏ.
@@ -114,10 +112,9 @@ def data() -> dict:
     nan = []
     for code, pic, brand, printed, crm in G.DUC_MODELS:
         hang, _, dong = brand.partition(" · ")
-        gia_duc = T.GIA_DUC.get(crm)  # như generate.duc_price: GIA_DUC thắng giá CRM
         nan.append({"code": code, "brand": hang, "line": dong, "printed": printed,
                     "goc": photo(f"{pic}_goc"), "mat": photo(f"{pic}_mat"),
-                    "gia": gia_duc if gia_duc is not None else gia("cua_cuon", G.DUC, crm)})
+                    "gia": gia("cua_cuon", G.DUC, crm)})
 
     tam_lien = []
     for key, (name, cn, _pic, _bullets) in zip(("dai_loan", "uc", "inox"), G.TAM_LIEN):
@@ -145,7 +142,7 @@ def data() -> dict:
               "gia": P.motor_cost(label, G.TIER)} for label, kg, area in G.MOTOR_TIERS]
     motor.append({"name": "Motor + remote cửa Úc", "sucNang": None,
                   "dienTich": "Cửa cuốn công nghệ Úc, mọi kích thước", "tuM2": None, "denM2": None,
-                  "gia": T.MOTOR_UC_KH})  # giá Hughie 10/11/2026 như catalog; CRM vẫn ghi giá cũ
+                  "gia": P.motor_cost("Moto + rmoc Úc", G.TIER)})
 
     phu_kien = [
         {"key": "khoa_tole", "name": "Khóa ngang", "donVi": "cái",
@@ -160,7 +157,7 @@ def data() -> dict:
                                    for m in G.options("nhom_kinh", cn)]}
             for cn, _pics, _note in G.NHOM]
 
-    # Dòng mới chưa có trong CRM (htp/gia_them.py), trừ những dòng catalog đã bỏ (G.BO_KHOI_CATALOG).
+    # Các nhóm tole và song ngang đang in trong catalog.
     # key = tên ảnh trong catalog, ổn định.
     tole_them = [{"key": pic, "name": name, "rows": them(v, khong_gia=name in WEB_KHONG_GIA)}
                  for name, pic, _b, v in T.TOLE if name not in G.BO_KHOI_CATALOG]
