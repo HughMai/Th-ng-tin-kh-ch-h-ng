@@ -1,0 +1,831 @@
+{
+  "status": "completed",
+  "wrote": "14.976 s, 1080x1920, 30.0 fps, picture and sound",
+  "output": "C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\..\\n2-nhom-kinh-4-canh-1080x1920.mp4",
+  "dry_run": false,
+  "commands": [
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -ss 0.000000 -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\clips\\1-mo-4-canh.mp4' -ss 0.300000 -t 4.420000 -map 0:V:0 -map 0:a:0 -sn -dn -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -vf colorspace=ispace=smpte170m:iprimaries=bt709:itrc=bt709:space=bt709:primaries=bt709:trc=bt709 -c:a aac -b:a 192k 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip00.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip00.mp4' -vf 'setpts=0.71427241*PTS,fps=24/1' -af adelay=3891S:all=1,atempo=1.400026,atrim=start_sample=2048,asetpts=PTS-2048/SR/TB -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -t 3.184 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip00_speed.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -ss 3.720000 -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\clips\\1-mo-4-canh.mp4' -ss 1.000000 -t 2.360000 -map 0:V:0 -map 0:a:0 -sn -dn -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -vf colorspace=ispace=smpte170m:iprimaries=bt709:itrc=bt709:space=bt709:primaries=bt709:trc=bt709 -c:a aac -b:a 192k 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip01.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -ss 0.000000 -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\clips\\2-ky-nghiem-thu.mp4' -ss 1.000000 -t 4.620000 -map 0:V:0 -map 0:a:0 -sn -dn -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -vf colorspace=ispace=smpte170m:iprimaries=bt709:itrc=bt709:space=bt709:primaries=bt709:trc=bt709 -c:a aac -b:a 192k 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip03.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip03.mp4' -vf 'setpts=0.84043243*PTS,fps=24/1' -af adelay=3461S:all=1,atempo=1.189864,atrim=start_sample=2048,asetpts=PTS-2048/SR/TB -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -t 3.887 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip03_speed.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -ss 3.740000 -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\work\\1-mo-4-canh-rev.mp4' -ss 1.000000 -t 2.900000 -map 0:V:0 -map 0:a:0 -sn -dn -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip04.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip00_speed.mp4' -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip01.mp4' -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\work\\3-lai-gan.mp4' -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip03_speed.mp4' -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\clip04.mp4' -protocol_whitelist file -f lavfi -t 2.700 -i anullsrc=r=48000:cl=stereo -filter_complex '[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,setpts=PTS-STARTPTS,fps=30/1,format=yuv420p[v0];[0:a:0]atrim=start=0.041016,asetpts=PTS-0.041016/TB,aresample=async=1:first_pts=0,aformat=sample_rates=48000:channel_layouts=stereo,asetpts=PTS-STARTPTS[a0];[1:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,setpts=PTS-STARTPTS,fps=30/1,format=yuv420p[v1];[1:a:0]atrim=start=0.041016,asetpts=PTS-0.041016/TB,aresample=async=1:first_pts=0,aformat=sample_rates=48000:channel_layouts=stereo,asetpts=PTS-STARTPTS[a1];[2:v]scale=out_range=tv,format=yuv420p,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,setpts=PTS-STARTPTS,fps=30/1,format=yuv420p[v2];[5:a:0]aformat=sample_rates=48000:channel_layouts=stereo,asetpts=PTS-STARTPTS[a2];[3:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,setpts=PTS-STARTPTS,fps=30/1,format=yuv420p[v3];[3:a:0]atrim=start=0.000000,asetpts=PTS-0.000000/TB,aresample=async=1:first_pts=0,aformat=sample_rates=48000:channel_layouts=stereo,asetpts=PTS-STARTPTS[a3];[4:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,setpts=PTS-STARTPTS,fps=30/1,format=yuv420p[v4];[4:a:0]atrim=start=0.000000,asetpts=PTS-0.000000/TB,aresample=async=1:first_pts=0,aformat=sample_rates=48000:channel_layouts=stereo,asetpts=PTS-STARTPTS[a4];[v0]trim=end_frame=94[vp0];[a0]apad=whole_len=150400,atrim=end_sample=150400[ap0];[v1]trim=end_frame=70[vp1];[a1]apad=whole_len=112000,atrim=end_sample=112000[ap1];[v2]trim=end_frame=81[vp2];[a2]apad=whole_len=129600,atrim=end_sample=129600[ap2];[v3]trim=end_frame=116[vp3];[a3]apad=whole_len=185600,atrim=end_sample=185600[ap3];[v4]trim=end_frame=88[vp4];[a4]apad=whole_len=140800,atrim=end_sample=140800[ap4];[vp0][ap0][vp1][ap1][vp2][ap2][vp3][ap3][vp4][ap4]concat=n=5:v=1:a=1[vout][aout]' -map '[vout]' -map '[aout]' -fps_mode passthrough -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\joined.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\joined.mp4' -vf scale=1080:1920,crop=1080:1920:0:0,setsar=1 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\fit.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\fit.mp4' -map 0:v:0 -vf 'ass=filename=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt/captioned.ass:fontsdir=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts' -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\captioned.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\captioned.mp4' -vf 'drawtext=textfile=C\\\\:/Users/mth97/AppData/Local/Temp/ffmpeg-skill-text-rc6w878v/t_a5997dc3e3a1818c.txt:expansion=none:fontsize=34:x=64:y=236:borderw=2:bordercolor=black:fontfile=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts/Inter-Bold.ttf:fontcolor=white' -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay00.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay00.mp4' -vf 'drawtext=textfile=C\\\\:/Users/mth97/AppData/Local/Temp/ffmpeg-skill-text-ipm_bmz8/t_1a8e816c9077f796.txt:expansion=none:fontsize=104:x=64:y=300:borderw=2:bordercolor=black:fontfile=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts/BarlowCondensed-ExtraBold.ttf:fontcolor=white:enable='\\''between(t,-0.016667,3.150000)'\\'':box=1:boxcolor=black@0.5:boxborderw=12' -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay01.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay01.mp4' -vf 'drawtext=textfile=C\\\\:/Users/mth97/AppData/Local/Temp/ffmpeg-skill-text-u8fti9hz/t_642ee604c2dbff1f.txt:expansion=none:fontsize=104:x=64:y=440:borderw=2:bordercolor=black:fontfile=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts/BarlowCondensed-ExtraBold.ttf:fontcolor=white:enable='\\''between(t,1.250000,3.150000)'\\'':box=1:boxcolor=black@0.5:boxborderw=12' -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay02.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay02.mp4' -vf 'drawtext=textfile=C\\\\:/Users/mth97/AppData/Local/Temp/ffmpeg-skill-text-t9yljb0u/t_81a5ad42bd04f963.txt:expansion=none:fontsize=104:x=64:y=300:borderw=2:bordercolor=black:fontfile=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts/BarlowCondensed-ExtraBold.ttf:fontcolor=white:enable='\\''between(t,3.150000,5.516667)'\\'':box=1:boxcolor=black@0.5:boxborderw=12' -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay03.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay03.mp4' -vf 'drawtext=textfile=C\\\\:/Users/mth97/AppData/Local/Temp/ffmpeg-skill-text-bu8zqkub/t_295e3fa55ff2251e.txt:expansion=none:fontsize=104:x=64:y=300:borderw=2:bordercolor=black:fontfile=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts/BarlowCondensed-ExtraBold.ttf:fontcolor=white:enable='\\''between(t,5.516667,8.216667)'\\'':box=1:boxcolor=black@0.5:boxborderw=12' -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay04.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay04.mp4' -vf 'drawtext=textfile=C\\\\:/Users/mth97/AppData/Local/Temp/ffmpeg-skill-text-a77ez0uk/t_e144f1461954a505.txt:expansion=none:fontsize=104:x=64:y=300:borderw=2:bordercolor=black:fontfile=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts/BarlowCondensed-ExtraBold.ttf:fontcolor=white:enable='\\''between(t,8.216667,12.083333)'\\'':box=1:boxcolor=black@0.5:boxborderw=12' -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay05.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay05.mp4' -vf 'drawtext=textfile=C\\\\:/Users/mth97/AppData/Local/Temp/ffmpeg-skill-text-lgycknrz/t_a126d9f36b243b1f.txt:expansion=none:fontsize=104:x=64:y=440:borderw=2:bordercolor=black:fontfile=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts/BarlowCondensed-ExtraBold.ttf:fontcolor=white:enable='\\''between(t,10.083333,12.083333)'\\'':box=1:boxcolor=black@0.5:boxborderw=12' -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay06.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay06.mp4' -vf 'drawtext=textfile=C\\\\:/Users/mth97/AppData/Local/Temp/ffmpeg-skill-text-ldzn63dc/t_8514436adc7684a4.txt:expansion=none:fontsize=104:x=64:y=300:borderw=2:bordercolor=black:fontfile=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts/BarlowCondensed-ExtraBold.ttf:fontcolor=white:enable='\\''gte(t,12.083333)'\\'':box=1:boxcolor=black@0.5:boxborderw=12' -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay07.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay07.mp4' -vf 'drawtext=textfile=C\\\\:/Users/mth97/AppData/Local/Temp/ffmpeg-skill-text-utycf019/t_8c38fcccb95b72bf.txt:expansion=none:fontsize=104:x=64:y=440:borderw=2:bordercolor=black:fontfile=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts/BarlowCondensed-ExtraBold.ttf:fontcolor=white:enable='\\''gte(t,12.883333)'\\'':box=1:boxcolor=black@0.5:boxborderw=12' -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay08.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay08.mp4' -vf 'drawtext=textfile=C\\\\:/Users/mth97/AppData/Local/Temp/ffmpeg-skill-text-dwewfvvr/t_2088a365b4c7fef7.txt:expansion=none:fontsize=40:x=64:y=590:borderw=2:bordercolor=black:fontfile=C\\\\:/Users/mth97/Enki/htp/ads/creatives/2026-12-03-nhom-kinh-4-canh/src/assets/fonts/Inter-Bold.ttf:fontcolor=white:enable='\\''gte(t,12.883333)'\\'':box=1:boxcolor=black@0.5:boxborderw=12' -map 0:v:0 -map 0:a:0 -c:v libx264 -preset superfast -crf 18 -pix_fmt yuv420p -movflags +faststart -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay09.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\overlay09.mp4' -protocol_whitelist file -f wav -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\vo\\vo.wav' -filter_complex '[1:a:0]anull[main];[main]aformat=sample_rates=24000,apad=whole_len=359424,atrim=end_sample=359424,atrim=end=14.976021[out]' -map 0:v:0 -map '[out]' -c:v copy -movflags +faststart -c:a aac -b:a 192k -map '0:s?' -c:s copy -map '0:d?' -c:d copy 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\audio.mp4'",
+    "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\n2-nhom-kinh-4-canh-1080x1920_work_29960_1d67l1tt\\audio.mp4' -map 0:V:0 -map 0:a:0 -vf 'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=30' -c:v libx264 -preset medium -crf 20 -profile:v high -pix_fmt yuv420p -r 30 -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709 -movflags +faststart -c:a aac -b:a 128k -ar 48000 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\..\\n2-nhom-kinh-4-canh-1080x1920.mp4'"
+  ],
+  "probe": {
+    "file": "C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\..\\n2-nhom-kinh-4-canh-1080x1920.mp4",
+    "format": "mov,mp4,m4a,3gp,3g2,mj2",
+    "duration": 14.976,
+    "start_time": 0.0,
+    "size_bytes": 8159659,
+    "bitrate": 4358792,
+    "video": {
+      "codec": "h264",
+      "profile": "High",
+      "width": 1080,
+      "height": 1920,
+      "display_aspect": "9:16",
+      "sample_aspect_ratio": "1:1",
+      "fps": 30.0,
+      "r_frame_rate": "30/1",
+      "avg_frame_rate": "30/1",
+      "variable_frame_rate_suspected": false,
+      "pix_fmt": "yuv420p",
+      "bit_depth": 8,
+      "hdr": false,
+      "hdr_signal": false,
+      "bt2020_or_hdr": false,
+      "hdr_format": null,
+      "dolby_vision": null,
+      "hdr10_static": null,
+      "color_space": "bt709",
+      "color_primaries": "bt709",
+      "color_transfer": "bt709",
+      "color_range": "tv",
+      "rotation": 0,
+      "nb_frames": 449,
+      "duration": 14.966667,
+      "tagged_duration": null,
+      "start_time": 0.0,
+      "bitrate": 4201291
+    },
+    "audio": {
+      "codec": "aac",
+      "channels": 1,
+      "channel_layout": "mono",
+      "sample_rate": 48000,
+      "bitrate": 150342,
+      "duration": 14.976,
+      "start_time": 0.0,
+      "tagged_duration": null
+    },
+    "subtitle_streams": 0,
+    "data_streams": 0,
+    "stream_counts": {
+      "video": 1,
+      "audio": 1
+    },
+    "chapters": [],
+    "tags": {},
+    "timecode": {
+      "value": null,
+      "drop_frame": null,
+      "source": null
+    },
+    "subtitle_stream_details": [],
+    "audio_streams": [
+      {
+        "index": 0,
+        "codec": "aac",
+        "channels": 1,
+        "channel_layout": "mono",
+        "sample_rate": 48000,
+        "language": "und",
+        "title": null
+      }
+    ]
+  },
+  "output_identity": {
+    "size": 8159659,
+    "mtime_ns": 1796282277349499600
+  },
+  "verified": true,
+  "lossless": false,
+  "verification": [
+    {
+      "step": "probe",
+      "ok": true
+    },
+    {
+      "step": "check",
+      "ok": true,
+      "platform": "reels"
+    },
+    {
+      "step": "streams",
+      "property": "stream_inventory",
+      "expected": {
+        "video": true,
+        "audio": true
+      },
+      "measured": {
+        "video": true,
+        "audio": true
+      },
+      "expected_count": {
+        "video": 1,
+        "audio": 1
+      },
+      "measured_count": {
+        "video": 1,
+        "audio": 1
+      },
+      "provenance": "input_premeasurement",
+      "ok": true,
+      "stage": "cut"
+    },
+    {
+      "step": "stream_lengths",
+      "property": "stream_end",
+      "measured": {
+        "video": 4.416667,
+        "audio": 4.42
+      },
+      "tolerance": 0.25,
+      "provenance": "input_premeasurement",
+      "ends": {
+        "video": 4.458,
+        "audio": 4.42
+      },
+      "shortfall": {
+        "video": 0.0,
+        "audio": 0.038
+      },
+      "input_shortfall": {
+        "video": 0.0,
+        "audio": 0.0
+      },
+      "ok": true,
+      "stage": "cut"
+    },
+    {
+      "step": "decode",
+      "property": "decodable",
+      "frames": {
+        "video": {
+          "head": 24,
+          "tail": 25
+        },
+        "audio": {
+          "head": 47,
+          "tail": 48
+        }
+      },
+      "window": 1.0,
+      "ok": true,
+      "stage": "cut"
+    },
+    {
+      "step": "stream_lengths",
+      "property": "stream_end",
+      "measured": {
+        "video": 2.333333,
+        "audio": 2.36
+      },
+      "tolerance": 0.25,
+      "provenance": "input_premeasurement",
+      "ends": {
+        "video": 2.374,
+        "audio": 2.36
+      },
+      "shortfall": {
+        "video": 0.0,
+        "audio": 0.014
+      },
+      "input_shortfall": {
+        "video": 0.0,
+        "audio": 0.0
+      },
+      "ok": true,
+      "stage": "cut"
+    },
+    {
+      "step": "stream_lengths",
+      "property": "stream_end",
+      "measured": {
+        "video": 4.625,
+        "audio": 4.62
+      },
+      "tolerance": 0.25,
+      "provenance": "input_premeasurement",
+      "ends": {
+        "video": 4.625,
+        "audio": 4.62
+      },
+      "shortfall": {
+        "video": 0.0,
+        "audio": 0.005
+      },
+      "input_shortfall": {
+        "video": 0.0,
+        "audio": 0.0
+      },
+      "ok": true,
+      "stage": "cut"
+    },
+    {
+      "step": "decode",
+      "property": "decodable",
+      "frames": {
+        "video": {
+          "head": 24,
+          "tail": 24
+        },
+        "audio": {
+          "head": 47,
+          "tail": 48
+        }
+      },
+      "window": 1.0,
+      "ok": true,
+      "stage": "cut"
+    },
+    {
+      "step": "stream_lengths",
+      "property": "stream_end",
+      "measured": {
+        "video": 2.916667,
+        "audio": 2.9
+      },
+      "tolerance": 0.25,
+      "provenance": "input_premeasurement",
+      "ends": {
+        "video": 2.917,
+        "audio": 2.9
+      },
+      "shortfall": {
+        "video": 0.0,
+        "audio": 0.017
+      },
+      "input_shortfall": {
+        "video": 0.0,
+        "audio": 0.0
+      },
+      "ok": true,
+      "stage": "cut"
+    },
+    {
+      "step": "decode",
+      "property": "decodable",
+      "frames": {
+        "video": {
+          "head": 24,
+          "tail": 24
+        },
+        "audio": {
+          "head": 47,
+          "tail": 47
+        }
+      },
+      "window": 1.0,
+      "ok": true,
+      "stage": "cut"
+    },
+    {
+      "step": "duration",
+      "property": "video_duration",
+      "ok": true,
+      "measured": 14.966,
+      "expected": 14.967,
+      "delta": -0.001,
+      "tolerance": 0.05,
+      "provenance": "input_premeasurement",
+      "inputs_total": 14.967,
+      "stage": "join"
+    },
+    {
+      "step": "streams",
+      "property": "stream_inventory",
+      "expected": {
+        "video": true,
+        "audio": true
+      },
+      "measured": {
+        "video": true,
+        "audio": true
+      },
+      "expected_count": {
+        "video": 1,
+        "audio": 1
+      },
+      "measured_count": {
+        "video": 1,
+        "audio": 1
+      },
+      "provenance": "input_premeasurement",
+      "ok": true,
+      "stage": "join"
+    },
+    {
+      "step": "stream_lengths",
+      "property": "stream_end",
+      "measured": {
+        "video": 14.966016,
+        "audio": 14.966
+      },
+      "tolerance": 0.25,
+      "provenance": "input_premeasurement",
+      "ends": {
+        "video": 14.966,
+        "audio": 14.966
+      },
+      "shortfall": {
+        "video": 0.0,
+        "audio": 0.0
+      },
+      "input_shortfall": {
+        "video": 0.03,
+        "audio": 0.031
+      },
+      "ok": true,
+      "stage": "join"
+    },
+    {
+      "step": "decode",
+      "property": "decodable",
+      "frames": {
+        "video": {
+          "head": 30,
+          "tail": 31
+        },
+        "audio": {
+          "head": 47,
+          "tail": 48
+        }
+      },
+      "window": 1.0,
+      "ok": true,
+      "stage": "join"
+    },
+    {
+      "step": "loudness",
+      "ok": true,
+      "platform": "reels",
+      "property": "loudness",
+      "expected": {
+        "lufs": -14,
+        "tp_max": -1.0
+      },
+      "measured": {
+        "lufs": -14.27,
+        "tp": -0.96
+      },
+      "delta": {
+        "lufs": -0.27,
+        "tp": 0.04
+      },
+      "tolerance": {
+        "lufs": 2.0,
+        "tp": 0.1
+      },
+      "provenance": "specification",
+      "stage": "export"
+    },
+    {
+      "step": "duration",
+      "property": "duration",
+      "ok": true,
+      "expected": {
+        "max": 90.0
+      },
+      "measured": 14.976,
+      "delta": -75.024,
+      "tolerance": 0.0,
+      "provenance": "specification",
+      "stage": "export"
+    },
+    {
+      "step": "codec",
+      "property": "video_codec",
+      "ok": true,
+      "expected": "h264",
+      "measured": "h264",
+      "provenance": "specification",
+      "stage": "export"
+    },
+    {
+      "step": "frame_size",
+      "property": "frame_size",
+      "ok": true,
+      "expected": [
+        1080,
+        1920
+      ],
+      "measured": [
+        1080,
+        1920
+      ],
+      "provenance": "specification",
+      "stage": "export"
+    },
+    {
+      "step": "frame_rate",
+      "property": "fps",
+      "ok": true,
+      "expected": 30.0,
+      "measured": 30.0,
+      "tolerance": 0.005,
+      "provenance": "specification",
+      "stage": "export"
+    },
+    {
+      "step": "streams",
+      "property": "stream_inventory",
+      "expected": {
+        "video": true,
+        "audio": true
+      },
+      "measured": {
+        "video": true,
+        "audio": true
+      },
+      "expected_count": {
+        "video": 1,
+        "audio": 1
+      },
+      "measured_count": {
+        "video": 1,
+        "audio": 1
+      },
+      "provenance": "input_premeasurement",
+      "ok": true,
+      "stage": "export"
+    },
+    {
+      "step": "stream_lengths",
+      "property": "stream_end",
+      "measured": {
+        "video": 14.966667,
+        "audio": 14.976
+      },
+      "tolerance": 0.25,
+      "provenance": "input_premeasurement",
+      "ends": {
+        "video": 14.967,
+        "audio": 14.976
+      },
+      "shortfall": {
+        "video": 0.009,
+        "audio": 0.0
+      },
+      "input_shortfall": {
+        "video": 0.009,
+        "audio": 0.0
+      },
+      "ok": true,
+      "stage": "export"
+    },
+    {
+      "step": "decode",
+      "property": "decodable",
+      "frames": {
+        "video": {
+          "head": 30,
+          "tail": 30
+        },
+        "audio": {
+          "head": 47,
+          "tail": 47
+        }
+      },
+      "window": 1.0,
+      "ok": true,
+      "stage": "export"
+    }
+  ],
+  "unverified": [
+    "picture_content",
+    "rendered_placement",
+    "subject_framing"
+  ],
+  "encoder": "libx264",
+  "encode": {
+    "codec": "h264",
+    "crf": 20,
+    "preset": "medium",
+    "hw": false,
+    "policy": null
+  },
+  "stages": [
+    "clips",
+    "join",
+    "fit",
+    "captions",
+    "overlays",
+    "audio",
+    "export",
+    "check"
+  ],
+  "check": {
+    "status": "completed",
+    "output": null,
+    "dry_run": false,
+    "commands": [
+      "'C:\\Users\\mth97\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin\\ffmpeg.EXE' -hide_banner -nostdin -protocol_whitelist file -i 'C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\..\\n2-nhom-kinh-4-canh-1080x1920.mp4' -map 0:a:0 -vn -af loudnorm=I=-14:TP=-1:LRA=11:print_format=json -f null -"
+    ],
+    "verified": false,
+    "lossless": false,
+    "verification": [],
+    "platform": "reels",
+    "checks": [
+      {
+        "check": "duration",
+        "status": "PASS",
+        "value": "14.98s",
+        "expected": "<= 90s",
+        "fix": "choose what to keep with cut.py, or explicitly retime with fit.py --duration N --method speed",
+        "reason": "",
+        "kind": "judgement",
+        "basis": "guidance"
+      },
+      {
+        "check": "aspect",
+        "status": "PASS",
+        "value": "9:16",
+        "expected": "9:16/4:5/1:1",
+        "fix": "fit.py --aspect 9:16 --fit pad (keeps everything, adds bars) or crop (fills the frame, loses the edges: check the subject with look.py)",
+        "reason": "",
+        "kind": "judgement",
+        "basis": "requirement"
+      },
+      {
+        "check": "resolution",
+        "status": "PASS",
+        "value": "1080x1920",
+        "expected": "short side >= 1080",
+        "fix": "upscaling will not add detail; re-export from the master",
+        "reason": "",
+        "kind": "judgement",
+        "basis": "requirement"
+      },
+      {
+        "check": "fps",
+        "status": "PASS",
+        "value": "30",
+        "expected": "<= 60",
+        "fix": "fit.py --fps 30 (drops half the frames of 60 fps motion; fine for talking heads, visible on sports/gaming)",
+        "reason": "",
+        "kind": "judgement",
+        "basis": "requirement"
+      },
+      {
+        "check": "vfr",
+        "status": "PASS",
+        "value": "constant",
+        "expected": "constant",
+        "fix": "fit.py --fps N (any re-encode conforms it)",
+        "reason": "",
+        "kind": "format",
+        "basis": "requirement"
+      },
+      {
+        "check": "video codec",
+        "status": "PASS",
+        "value": "h264",
+        "expected": "h264/hevc",
+        "fix": "export.py --preset reels",
+        "reason": "",
+        "kind": "format",
+        "basis": "requirement"
+      },
+      {
+        "check": "pixel format",
+        "status": "PASS",
+        "value": "yuv420p",
+        "expected": "yuv420p (8-bit 4:2:0)",
+        "fix": "export.py preset re-encodes to yuv420p",
+        "reason": "",
+        "kind": "format",
+        "basis": "requirement"
+      },
+      {
+        "check": "colour",
+        "status": "PASS",
+        "value": "bt709/bt709",
+        "expected": "bt709/bt709 tagged (or HDR)",
+        "fix": "",
+        "reason": "",
+        "kind": "format",
+        "basis": "requirement"
+      },
+      {
+        "check": "file size",
+        "status": "PASS",
+        "value": "7.8 MB",
+        "expected": "<= 4096 MB",
+        "fix": "export.py --crf 24 or lower resolution",
+        "reason": "",
+        "kind": "format",
+        "basis": "guidance"
+      },
+      {
+        "check": "audio",
+        "status": "PASS",
+        "value": "aac 1ch 48000Hz",
+        "expected": "present",
+        "fix": "",
+        "reason": "",
+        "kind": "format",
+        "basis": "requirement"
+      },
+      {
+        "check": "subtitles",
+        "status": "WARN",
+        "value": "none",
+        "expected": ">= 1 language-tagged subtitle track",
+        "fix": "caption.py video.mp4 --mode mux --srt subs.srt:en -o video_subs.mkv (streams are copied)",
+        "reason": "subtitles are optional, but they are the cheapest accessibility win a delivery has",
+        "kind": "format",
+        "basis": "requirement"
+      },
+      {
+        "check": "loudness",
+        "status": "PASS",
+        "value": "-14.3 LUFS",
+        "expected": "-14 ± 2 LUFS",
+        "fix": "loudness.py -I -14 for speech or music; leave ambience/near-silence (<= -40 LUFS) alone and say so",
+        "reason": "",
+        "kind": "judgement",
+        "basis": "requirement"
+      },
+      {
+        "check": "true peak",
+        "status": "PASS",
+        "value": "-1.0 dBTP",
+        "expected": "<= -1 dBTP (+0.1 dB tolerance)",
+        "fix": "loudness.py --tp -1",
+        "reason": "",
+        "kind": "judgement",
+        "basis": "requirement"
+      }
+    ],
+    "failed": 0,
+    "warnings": 1,
+    "ok": true,
+    "input_identity": {
+      "size": 8159659,
+      "mtime_ns": 1796282277349499600
+    }
+  },
+  "snap": null,
+  "cache": null,
+  "preview": null,
+  "caption": {
+    "shifted": 0,
+    "wrapped": 0,
+    "split": 0,
+    "extended": 0,
+    "dropped": 0,
+    "rebalanced": 0,
+    "wrap": "phrase",
+    "phrase_breaks": 0,
+    "fit_size": "auto",
+    "size_requested": 9,
+    "size_used": 9,
+    "size_floor": 13,
+    "size_pct_height": 3.12,
+    "shrunk": 0,
+    "fit_scope": "file",
+    "fit_exhausted": false,
+    "cues_burned": 5,
+    "cues_outside": 0,
+    "text_unchanged": true
+  },
+  "intermediate_preset": "superfast",
+  "caption_srt": "C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\..\\n2-nhom-kinh-4-canh-1080x1920.srt",
+  "compare_project": null,
+  "render_path": "staged",
+  "render_path_reason": "clips_cut_or_joined",
+  "clips": [
+    {
+      "clip": 0,
+      "src": "C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\clips\\1-mo-4-canh.mp4",
+      "speed_factor": 1.400026067839196,
+      "crop": null,
+      "placed": null
+    },
+    {
+      "clip": 1,
+      "src": "C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\clips\\1-mo-4-canh.mp4",
+      "speed_factor": 1.0,
+      "crop": null,
+      "placed": null
+    },
+    {
+      "clip": 2,
+      "src": "C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\work\\3-lai-gan.mp4",
+      "speed_factor": 1.0,
+      "crop": null,
+      "placed": null
+    },
+    {
+      "clip": 3,
+      "src": "C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\clips\\2-ky-nghiem-thu.mp4",
+      "speed_factor": 1.189863648057628,
+      "crop": null,
+      "placed": null
+    },
+    {
+      "clip": 4,
+      "src": "C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\work\\1-mo-4-canh-rev.mp4",
+      "speed_factor": 1.0,
+      "crop": null,
+      "placed": null
+    }
+  ],
+  "stage_pictures": {
+    "fit": {
+      "measured": true,
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1920,
+      "frame_width": 1080,
+      "frame_height": 1920,
+      "frame_share": 1.0,
+      "scale": 1.0,
+      "cropped": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      }
+    },
+    "export": {
+      "measured": true,
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1920,
+      "frame_width": 1080,
+      "frame_height": 1920,
+      "frame_share": 1.0,
+      "scale": 1.0,
+      "cropped": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      }
+    }
+  },
+  "picture": {
+    "measured": true,
+    "x": 0,
+    "y": 0,
+    "width": 1080,
+    "height": 1920,
+    "frame_width": 1080,
+    "frame_height": 1920,
+    "frame_share": 1.0,
+    "scale": 1.0,
+    "cropped": {
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "bottom": 0
+    }
+  },
+  "notes": [
+    "join: 1 clip(s) had no audio stream; their span of the join is generated silence: 3-lai-gan.mp4",
+    "caption: font: whether C:\\Users\\mth97\\Enki\\htp\\ads\\creatives\\2026-12-03-nhom-kinh-4-canh\\src\\assets\\fonts holds a face named 'Inter' could not be read (fc-scan unavailable or incomplete metadata); font_used reports it as asked",
+    "overlay: --text is wider than the frame at --font-size 104 (1080 px, 64/48 px margins): wrapped to 2 lines"
+  ],
+  "diagnostics": {
+    "warnings": [
+      {
+        "code": "large_speed_change",
+        "message": "speed 1.40x: retiming the entire picture and sound to 3.18s",
+        "factor": 1.4,
+        "threshold": 1.15,
+        "source_duration": 4.458,
+        "target_duration": 3.184,
+        "stage": "fit"
+      },
+      {
+        "code": "large_speed_change",
+        "message": "speed 1.19x: retiming the entire picture and sound to 3.89s",
+        "factor": 1.19,
+        "threshold": 1.15,
+        "source_duration": 4.625,
+        "target_duration": 3.887,
+        "stage": "fit"
+      },
+      {
+        "code": "font_coverage_unverified",
+        "message": "font: could not verify Vietnamese coverage for 'Inter'. Check the burned accents or pass a font file (--font-file on overlay.py/graphics.py, --fonts-dir with --font on caption.py).",
+        "script": "vi",
+        "stage": "caption"
+      },
+      {
+        "code": "normalize_on_by_default",
+        "message": "export: --normalize on by default for the reels preset (set \"normalize\": false to skip)",
+        "preset": "reels"
+      }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "output": "../n2-nhom-kinh-4-canh-1080x1920.mp4",
+  "brand": "brand.json",
+  "frame": {"aspect": "9:16", "width": 1080, "fps": 30},
+  "clips": [
+    {"src": "clips/1-mo-4-canh.mp4", "in": 0.3, "out": 4.72, "speed": 1.4},
+    {"src": "clips/1-mo-4-canh.mp4", "in": 4.72, "out": 7.08},
+    {"src": "work/3-lai-gan.mp4"},
+    {"src": "clips/2-ky-nghiem-thu.mp4", "in": 1.0, "out": 5.62, "speed": 1.19},
+    {"src": "work/1-mo-4-canh-rev.mp4", "in": 4.74, "out": 7.64}
+  ],
+  "transition": {"type": "none"},
+  "fit": {"aspect": "9:16", "width": 1080, "fit": "crop"},
+  "captions": {"text": "vo/cues.txt", "size": 9, "bold": true, "outline": 0.6, "position": "bottom-left", "margin": 72,
+               "animate": "pop"},
+  "overlays": [
+    {"text": "Ảnh minh họa", "font_file": "assets/fonts/Inter-Bold.ttf", "font_size": 34, "position": "64,236"},
+    {"text": "MỞ THỬ 4 CÁNH", "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf", "font_size": 104,
+     "box": true, "position": "64,300", "start": 0, "end": 3.157},
+    {"text": "RỒI MỚI TRẢ TIỀN", "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf", "font_size": 104,
+     "box": true, "position": "64,440", "start": 1.25, "end": 3.157},
+    {"text": "CỌC 30%", "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf", "font_size": 104,
+     "box": true, "position": "64,300", "start": 3.157, "end": 5.517},
+    {"text": "NHÔM DÀY 2 LY", "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf", "font_size": 104,
+     "box": true, "position": "64,300", "start": 5.517, "end": 8.217},
+    {"text": "KÝ NGHIỆM THU", "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf", "font_size": 104,
+     "box": true, "position": "64,300", "start": 8.217, "end": 12.099},
+    {"text": "MỚI TRẢ PHẦN CÒN LẠI", "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf", "font_size": 104,
+     "box": true, "position": "64,440", "start": 10.1, "end": 12.099},
+    {"text": "NHẮN “4 CÁNH”", "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf", "font_size": 104,
+     "box": true, "position": "64,300", "start": 12.099},
+    {"text": "30 PHÚT CÓ GIÁ", "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf", "font_size": 104,
+     "box": true, "position": "64,440", "start": 12.9},
+    {"text": "Hưng Thành Phát · 0963 021 639", "font_file": "assets/fonts/Inter-Bold.ttf", "font_size": 40,
+     "box": true, "position": "64,590", "start": 12.9}
+  ],
+  "audio": {"replace": "vo/vo.wav"},
+  "export": {"preset": "reels"},
+  "check": {"platform": "reels"}
+}

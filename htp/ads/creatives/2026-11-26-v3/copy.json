@@ -1,0 +1,52 @@
+{
+  "_note": "v3 copy, one entry per ad. Primary text is followed by the NAP block in Ads Manager. Source of every fact: Website-HTP lib/lp-data.ts (xưởng Bình Thủy từ 2005, thợ của xưởng mang đến lắp, đo tận nơi, cửa kéo 3–5 giờ, cửa đi/cửa sổ 1–2 ngày after 3–5 ngày at the xưởng, FAQ_KEO_LA).",
+  "nap": "📞 0963 021 639\n📍 235-237 Võ Văn Kiệt, Bình Thủy, Cần Thơ",
+  "ads": {
+    "n1": {
+      "set": "C", "file": "n1-nhom-kinh-xuong-binh-thuy-1080x1350.png", "job": "maker", "tag": "Công trình thực tế",
+      "image": "Real job, Cái Răng, 28/10/2025: black four-panel aluminium glass doors onto a balcony. Retouched: Timemark stamp filled, stool, sack and billboards removed, sky and light improved; doors unchanged.",
+      "source": "htp/cong-trinh/projects/nk06-duong-1b-cai-rang/n008.jpg",
+      "primary": "Anh chị đang tìm chỗ làm cửa nhôm kính ở Cần Thơ? Hưng Thành Phát làm cửa tại xưởng Bình Thủy từ 2005, thợ của xưởng mang đến lắp tận nhà. Bộ cửa trong ảnh bên em lắp ở Cái Răng.",
+      "headline": "Cửa nhôm kính làm tại xưởng Bình Thủy",
+      "description": "Hưng Thành Phát, 235-237 Võ Văn Kiệt"
+    },
+    "n2": {
+      "set": "C", "file": "n2-nhom-kinh-thay-cua-cu-1080x1350.png", "job": "renovation", "tag": "Công trình thực tế",
+      "image": "Real job, Ô Môn, 04/10/2025: a black aluminium window with a grille and a three-row transom in a white tiled room. Retouched: Timemark stamp filled, broom and blue object removed, wall and floor cleaned, sky and light improved; window unchanged.",
+      "source": "htp/cong-trinh/projects/nk07-rach-ba-se-o-mon/n012.jpg",
+      "primary": "Thay cửa sổ, cửa đi cũ bằng cửa nhôm kính: thợ của xưởng Bình Thủy tới đo tận nhà, cửa làm xong thì lắp 1-2 ngày. Bộ cửa sổ trong ảnh bên em lắp ở Ô Môn.",
+      "headline": "Thay cửa nhôm kính, lắp 1-2 ngày",
+      "description": "Hưng Thành Phát, 235-237 Võ Văn Kiệt"
+    },
+    "n3": {
+      "set": "C", "file": "n3-nhom-kinh-kip-tet-1080x1350.png", "job": "season", "tag": "Công trình thực tế",
+      "image": "Real job: a three-storey townhouse with aluminium glass folding doors and a glass balcony. Retouched: plank ramp and debris removed, relit as early evening; doors, windows and glass unchanged.",
+      "source": "htp/cong-trinh/projects/nk27-nha-kinh-be-nuoc/n065.jpg",
+      "primary": "Thay cửa nhôm kính cho kịp Tết thì đặt sớm cho chắc. Cửa làm tại xưởng Bình Thủy khoảng 3-5 ngày, lắp 1-2 ngày.",
+      "headline": "Cửa nhôm kính, đặt sớm cho kịp Tết",
+      "description": "Hưng Thành Phát, 235-237 Võ Văn Kiệt"
+    },
+    "k1": {
+      "set": "D", "file": "k1-cua-keo-xuong-binh-thuy-1080x1350.png", "job": "maker", "tag": "Ảnh minh họa",
+      "image": "Two-storey tube house with bougainvillea, a new không-lá cửa kéo across the front (illustration).",
+      "primary": "Cửa kéo sắt bên em làm tại xưởng Bình Thủy từ 2005, thợ của xưởng mang đến lắp tận nhà. Anh chị ở Cần Thơ cần làm cửa kéo thì nhắn bên em.",
+      "headline": "Cửa kéo sắt làm tại xưởng Bình Thủy",
+      "description": "Hưng Thành Phát, 235-237 Võ Văn Kiệt"
+    },
+    "k2": {
+      "set": "D", "file": "k2-cua-keo-thay-cua-cu-1080x1350.png", "job": "renovation", "tag": "Công trình thực tế",
+      "image": "Real job: a pale grey cửa kéo closing a tiled shopfront. Retouched: boxes, plastic, tools and a house-number sign removed, light evened; gate unchanged (same six link rows).",
+      "source": "htp/cong-trinh/projects/p55-keo-trang-chau-cay/m126.jpg",
+      "primary": "Cửa kéo cũ kéo nặng tay, muốn thay cái mới? Thợ của xưởng Bình Thủy tới đo, làm tại xưởng rồi mang đến lắp, 3-5 tiếng là xong.",
+      "headline": "Thay cửa kéo, lắp 3-5 giờ là xong",
+      "description": "Hưng Thành Phát, 235-237 Võ Văn Kiệt"
+    },
+    "k3": {
+      "set": "D", "file": "k3-cua-keo-khong-la-thoang-1080x1350.png", "job": "product", "tag": "Ảnh minh họa",
+      "image": "Grandmother and child in a sunny front room behind a locked không-lá cửa kéo (illustration).",
+      "primary": "Cửa kéo không lá khóa lại rồi mà gió với ánh sáng vẫn vào nhà. Làm tại xưởng Bình Thủy, lắp tại nhà 3-5 tiếng.",
+      "headline": "Cửa kéo không lá, khóa rồi vẫn thoáng",
+      "description": "Hưng Thành Phát, 235-237 Võ Văn Kiệt"
+    }
+  }
+}

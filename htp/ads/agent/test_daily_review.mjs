@@ -151,7 +151,7 @@ const AI = {
 
 const resp = (code, body) => ({ getResponseCode: () => code, getContentText: () => body });
 
-function run({ cfg = {}, today = '2026-11-20', fx = fixtures(), gemini = 'ok', preview = false, failQuery = null, telegramCode = 200, intakeCode = 202 } = {}) {
+function run({ cfg = {}, today = '2026-11-19', fx = fixtures(), gemini = 'ok', preview = false, failQuery = null, telegramCode = 200, intakeCode = 202 } = {}) {
   const sent = [];
   const prompts = [];
   const negatives = [];
@@ -265,7 +265,7 @@ test('main report: sections, numbers, routing', () => {
   assert.ok(r.sent.every((s) => s.text.length <= 4096));
   const t = r.text;
   assert.match(t, /📣 HTP Google Ads · Thu 19\/11/);
-  assert.match(t, /Yesterday: 10 clicks · ₫140k · 1 lead\n/);
+  assert.match(t, /Today: 10 clicks · ₫140k · 1 lead\n/);
   assert.match(t, /7 days: 70 clicks · ₫980k · 3 leads · ₫327k\/lead/);
   assert.match(t, /Since tracking went live \(9 days\): ₫1,26tr · 4 leads · ₫315k\/lead/);
 
@@ -300,7 +300,7 @@ test('main report: sections, numbers, routing', () => {
   assert.match(t, /\[cửa nhôm kính cần thơ\] \(Nhom kinh\): Quality Score 3, below average on landing page/);
   assert.ok(!/cửa cuốn cần thơ.*no lead/.test(t), 'keyword with a lead is not flagged');
 
-  assert.match(t, /New search terms yesterday: 2 · AI checked \d+ terms/);
+  assert.match(t, /New search terms today: 2 · AI checked \d+ terms/);
   assert.match(t, /Suggest-only: nothing in the account was changed\./);
   assert.ok(!t.includes('no conversion goals'));
   assert.equal(r.negatives.length, 0);
@@ -356,7 +356,7 @@ test('taps by page: conversion actions unreadable, no page lines rather than wro
   assert.match(t, /⚠️ Couldn't read conversion actions/);
 });
 
-test('yesterday traffic breakdown: landing pages and conversion channels', () => {
+test('the day traffic breakdown: landing pages and conversion channels', () => {
   const fx = fixtures();
   const yCamp = fx.campaignDays.find((c) => c.segments.date === '2026-11-19');
   yCamp.metrics = { clicks: '24', costMicros: mi(179930), impressions: '100', conversions: 2 };
@@ -374,8 +374,8 @@ test('yesterday traffic breakdown: landing pages and conversion channels', () =>
   );
 
   const t = run({ fx }).text;
-  assert.ok(t.includes('Lưu lượng hôm qua:\n'));
-  const section = t.split('Lưu lượng hôm qua:\n')[1].split('\n\n')[0].split('\n');
+  assert.ok(t.includes('Lưu lượng hôm nay:\n'));
+  const section = t.split('Lưu lượng hôm nay:\n')[1].split('\n\n')[0].split('\n');
   assert.deepEqual(section, [
     '/lp/cua-keo-can-tho: 8 clicks (₫39.772) ➔ mang về 2 lead (chi phí cực tốt: ~₫20k/lead).',
     '/lp/cua-cuon-can-tho: 14 clicks (₫125.158) ➔ 0 lead.',
@@ -426,6 +426,9 @@ test('Claude on the subscription: report first, then the open terms go to the VP
   const { headers, body } = r.intake[0];
   assert.equal(headers.Authorization, 'Bearer CT');
   assert.equal(body.date, '2026-11-19');
+  assert.deepEqual(Object.keys(body.spend), ['day', 'd7', 'mtd'], 'account spend rides along for the scorecard');
+  assert.ok(Object.values(body.spend).every((v) => Number.isInteger(v) && v >= 0), JSON.stringify(body.spend));
+  assert.ok(body.spend.d7 > 0 && body.spend.d7 >= body.spend.day, JSON.stringify(body.spend));
   assert.match(body.business, /Hưng Thành Phát/);
   assert.ok(body.ad_groups['Cua keo']);
   const terms = Object.fromEntries(body.terms.map((t) => [t.term, t]));
@@ -502,7 +505,7 @@ test('over the monthly cap: says how far to cut', () => {
 });
 
 test('before tracking went live: hold, no lead-based calls', () => {
-  const r = run({ today: '2026-11-11' });
+  const r = run({ today: '2026-11-10' });
   assert.equal(r.error, null);
   assert.ok(!r.queries.some((q) => q.includes('FROM keyword_view') || q.includes('FROM landing_page_view')));
   assert.ok(!r.text.includes('📞'));

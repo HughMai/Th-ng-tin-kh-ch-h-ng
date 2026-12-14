@@ -119,7 +119,7 @@ function main() {
     Logger.log(text);
     sendTelegram(text, CONFIG);
     if (useClaude && candidates.length) {
-      const err = sendToClaude(candidates, keywordTexts(data, terms), d, CONFIG);
+      const err = sendToClaude(candidates, keywordTexts(data, terms), d, CONFIG, review.totals);
       if (err) sendTelegram("⚠️ Couldn't hand today's search terms to Claude: " + err + '. The report above still stands.', CONFIG);
     }
   } catch (e) {
@@ -137,7 +137,7 @@ function main() {
 // ---------------------------------------------------------------- dates
 
 function buildDates(today, cfg) {
-  const end = addDays(today, -1); // yesterday: the last complete day
+  const end = today; // runs 20:00–21:00, after the ads stop at 19:00 (Google's stats can lag ~3 h)
   const start28 = addDays(end, -(cfg.LOOKBACK_DAYS - 1));
   const start7 = addDays(end, -6);
   const monthStart = end.slice(0, 8) + '01';
@@ -443,7 +443,7 @@ function keywordTexts(data, terms) {
 
 // Hand the open terms to the VPS, which asks Claude and posts its own message.
 // Returns null on success, or what went wrong.
-function sendToClaude(list, keywords, d, cfg) {
+function sendToClaude(list, keywords, d, cfg, totals) {
   try {
     const res = UrlFetchApp.fetch(cfg.CLAUDE_INTAKE_URL, {
       method: 'post',
@@ -454,6 +454,8 @@ function sendToClaude(list, keywords, d, cfg) {
         business: cfg.BUSINESS,
         ad_groups: cfg.AD_GROUPS,
         keywords: keywords || undefined,
+        // Account spend before VAT, for the Monday scorecard (agents/scorecard): the open terms alone undercount it.
+        spend: totals ? { day: Math.round(totals.y.cost), d7: Math.round(totals.w.cost), mtd: Math.round(totals.m.cost) } : undefined,
         terms: list.map(function (t) {
           return { term: t.term, groups: t.groups, clicks: t.clicks, imp: t.imp, cost: Math.round(t.cost) };
         }),
@@ -799,7 +801,7 @@ function analyse(data, terms, ai, d, cfg) {
     if (g(row, 'segments.date') === d.end) yAdCalls += clicks;
   });
 
-  // Yesterday traffic breakdown by landing page & action channel
+  // The day's traffic breakdown by landing page & action channel
   if (!convFailed && d.leadDays > 0) {
     const yPages = Object.keys(pages)
       .map(function (k) {
@@ -1070,7 +1072,7 @@ function formatReport(r, d, cfg) {
 
   L.push('📣 HTP Google Ads · ' + dayLabel(d.end));
   L.push('');
-  L.push('Yesterday: ' + plural(t.y.clicks, 'click') + ' · ' + vnd(t.y.cost) + ' · ' + plural(t.y.conv, 'lead'));
+  L.push('Today: ' + plural(t.y.clicks, 'click') + ' · ' + vnd(t.y.cost) + ' · ' + plural(t.y.conv, 'lead'));
   L.push('7 days: ' + plural(t.w.clicks, 'click') + ' · ' + vnd(t.w.cost) + ' · ' + plural(t.w.conv, 'lead') + perLead(t.w));
   if (d.leadDays > 0 && d.leadDays < cfg.LOOKBACK_DAYS) {
     L.push('Since tracking went live (' + plural(d.leadDays, 'day') + '): ' + vnd(t.lead.cost) + ' · ' + plural(t.lead.conv, 'lead') + perLead(t.lead));
@@ -1081,7 +1083,7 @@ function formatReport(r, d, cfg) {
 
   if (r.yesterdayTraffic && r.yesterdayTraffic.lines && r.yesterdayTraffic.lines.length) {
     L.push('');
-    L.push('Lưu lượng hôm qua:');
+    L.push('Lưu lượng hôm nay:');
     r.yesterdayTraffic.lines.forEach(function (line) {
       L.push(line);
     });
@@ -1184,7 +1186,7 @@ function formatReport(r, d, cfg) {
   }
 
   L.push('');
-  const foot = ['New search terms yesterday: ' + r.newYesterday];
+  const foot = ['New search terms today: ' + r.newYesterday];
   if (r.ai.claude) {
     foot.push(
       r.ai.judged

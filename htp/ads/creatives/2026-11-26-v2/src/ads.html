@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>HTP ads v2 nhôm kính + cửa kéo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Each creative is a fixed 1080x1350 (4:5) section; screenshots of #id become the upload PNGs.
+   Colours come from the HTP logo (espresso + gold); headline font is the uniform's Barlow Condensed. */
+:root{--ink:#1C140E;--ink2:#3B2B1F;--gold:#E9B44C;--gold-d:#7E4F12;--cream:#F7F1E8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#555;display:flex;flex-wrap:wrap;gap:40px;padding:40px;font-family:'Be Vietnam Pro',system-ui,sans-serif}
+.ad{position:relative;width:1080px;height:1350px;overflow:hidden;background:#111;flex:none;color:#fff}
+/* pointer-events:none: Edge draws its visual-search button over a hovered <img>, and the headed render window can sit under the mouse */
+.ad>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+/* 1.12: Vietnamese dấu nặng under line 1 must clear the stacked marks of line 2 */
+.h{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;line-height:1.12;letter-spacing:.004em}
+.kick{font-size:25px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.sub{font-size:33px;font-weight:500;line-height:1.38}
+.tag{position:absolute;font-size:17px;font-weight:600;letter-spacing:.02em;color:rgba(255,255,255,.82);background:rgba(0,0,0,.32);padding:5px 12px;border-radius:6px;z-index:5}
+.logo{position:absolute;width:214px;z-index:4}
+.stars{color:var(--gold);letter-spacing:.06em}
+.gold{color:var(--gold)}
+.shade-top{position:absolute;left:0;right:0;top:0;pointer-events:none}
+.shade-bot{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
+
+/* proof bar: espresso glass strip along the bottom */
+.bar{position:absolute;left:0;right:0;bottom:0;height:150px;display:flex;align-items:center;gap:34px;padding:0 52px;
+  background:rgba(22,15,10,.80);backdrop-filter:blur(10px);border-top:2px solid rgba(233,180,76,.55);z-index:4}
+.bar .logo{position:static;width:190px}
+.bar .dv{width:2px;height:78px;background:rgba(255,255,255,.22)}
+.bar .p1{font-size:29px;font-weight:700;line-height:1.25}
+.bar .p2{font-size:24px;font-weight:500;color:rgba(255,255,255,.74);margin-top:4px}
+
+/* ---------- N1: pay after install, light ceiling ---------- */
+.n1 .top{position:absolute;left:64px;top:64px;right:64px;color:var(--ink)}
+.n1 .kick{color:var(--gold-d)}
+.n1 .h{font-size:100px;margin-top:14px;color:var(--ink)}
+.n1 .sub{color:var(--ink2);margin-top:16px;font-size:33px}
+.n1 .tag{right:24px;bottom:166px}
+
+/* ---------- N2: before Tết, blue hour ---------- */
+.n2 .shade-top{height:330px;background:linear-gradient(rgba(4,14,40,.55),rgba(4,14,40,0))}
+.n2 .top{position:absolute;left:64px;top:58px;right:300px}
+.n2 .kick{color:var(--gold)}
+.n2 .h{font-size:88px;margin-top:10px}
+.n2 .logo{right:60px;top:66px;width:196px}
+.n2 .shade-bot{height:300px;background:linear-gradient(rgba(10,8,6,0),rgba(10,8,6,.82))}
+.n2 .price{position:absolute;left:56px;right:56px;bottom:56px;display:flex;align-items:center;gap:28px;z-index:4}
+.n2 .pill{background:var(--gold);color:var(--ink);border-radius:22px;padding:20px 30px 22px;flex:none}
+.n2 .pill small{display:block;font-size:24px;font-weight:700;letter-spacing:.04em}
+.n2 .pill b{display:block;font-family:'Barlow Condensed';font-weight:800;font-size:84px;line-height:.95;margin-top:4px}
+.n2 .pill b span{font-size:44px}
+.n2 .side{font-size:28px;font-weight:500;line-height:1.4}
+.n2 .side strong{font-weight:700}
+.n2 .tag{right:22px;top:14px;background:none;padding:0}
+
+/* ---------- N3: thickness guide, studio ---------- */
+.n3 .logo{left:64px;top:62px;width:196px}
+.n3 .top{position:absolute;left:64px;right:64px;top:186px}
+.n3 .kick{color:var(--gold)}
+.n3 .h{font-size:104px;margin-top:12px}
+.n3 .labels{position:absolute;left:0;right:0;top:1092px;z-index:3}
+.n3 .lb{position:absolute;width:260px;margin-left:-130px;text-align:center}
+.n3 .lb b{display:block;font-family:'Barlow Condensed';font-weight:800;font-size:60px;line-height:1;color:var(--gold)}
+.n3 .lb span{display:block;font-size:24px;font-weight:600;margin-top:6px;color:rgba(255,255,255,.88);line-height:1.3}
+.n3 .foot{position:absolute;left:64px;right:64px;bottom:40px;border-top:2px solid rgba(233,180,76,.6);padding-top:22px;font-size:29px;font-weight:600;line-height:1.38}
+.n3 .tag{right:22px;top:14px;background:none;padding:0}
+
+/* ---------- K1: breeze (Screen Whiz / Den Defenders), light ceiling ---------- */
+.k1 .shade-top{height:340px;background:linear-gradient(rgba(247,241,232,.9) 50%,rgba(247,241,232,0))}
+.k1 .top{position:absolute;left:64px;right:64px;top:40px;color:var(--ink)}
+.k1 .kick{color:var(--gold-d)}
+.k1 .h{font-size:88px;margin-top:8px}
+.k1 .tag{right:24px;bottom:166px}
+
+/* ---------- K2: headline painted on the shop's blank signboard ---------- */
+.k2 .sign{position:absolute;left:255px;top:222px;width:568px;height:146px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:var(--ink)}
+.k2 .sign .h{font-size:56px;line-height:1.16}
+.k2 .shade-bot{height:470px;background:linear-gradient(rgba(12,9,7,0),rgba(12,9,7,.86) 42%)}
+.k2 .low{position:absolute;left:64px;right:64px;bottom:186px;z-index:4}
+.k2 .kick{color:var(--gold)}
+.k2 .low .sub{margin-top:10px;font-size:32px}
+.k2 .bar{background:rgba(14,10,7,.88)}
+.k2 .tag{right:22px;top:14px}
+
+/* ---------- K3: power cut, night ---------- */
+.k3 .shade-top{height:520px;background:linear-gradient(rgba(5,7,12,.7),rgba(5,7,12,0))}
+.k3 .top{position:absolute;left:64px;right:64px;top:60px}
+.k3 .kick{color:var(--gold)}
+.k3 .h{font-size:106px;margin-top:10px}
+.k3 .sub{margin-top:14px;color:rgba(255,255,255,.9)}
+.k3 .tag{right:24px;bottom:166px}
+
+/* ---------- K4: send a photo, 30 minutes (HDDoor / SteelHome trade-in) ---------- */
+.k4 .shade-top{height:420px;background:linear-gradient(rgba(247,241,232,.94) 55%,rgba(247,241,232,0))}
+.k4 .top{position:absolute;left:64px;right:64px;top:52px;color:var(--ink)}
+.k4 .kick{color:var(--gold-d)}
+.k4 .h{font-size:86px;margin-top:10px}
+.k4 .tag{right:24px;bottom:166px}
+</style>
+</head>
+<body>
+
+<!-- N1: Lane #1, pay after install. Photo: light living room, headline on the empty ceiling. -->
+<section class="ad n1" id="n1">
+  <img class="bg" src="img/n1.jpg" alt="">
+  <div class="top">
+    <div class="kick">Cửa nhôm kính</div>
+    <h1 class="h">Lắp xong, đóng mở thử<br>rồi mới trả tiền</h1>
+  </div>
+  <div class="bar">
+    <img class="logo" src="assets/logo-white.png" alt="Hưng Thành Phát">
+    <div class="dv"></div>
+    <div><div class="p1">Cọc 30%. Báo giá bao nhiêu, trả đúng bấy nhiêu.</div>
+      <div class="p2"><span class="stars">★★★★★</span> 5.0 trên Google · xưởng Bình Thủy từ 2005</div></div>
+  </div>
+  <span class="tag">Ảnh minh họa</span>
+</section>
+
+<!-- N2: Seasonal (UK "fitted before Christmas") + listed price (Grosvenor "from £699"). -->
+<section class="ad n2" id="n2">
+  <img class="bg" src="img/n2.jpg" alt="">
+  <div class="shade-top"></div>
+  <div class="top">
+    <div class="kick">Cửa nhôm kính</div>
+    <h1 class="h">Kịp lắp trước Tết</h1>
+  </div>
+  <img class="logo" src="assets/logo-white.png" alt="Hưng Thành Phát">
+  <div class="shade-bot"></div>
+  <div class="price">
+    <div class="pill"><small>CỬA ĐI NHÔM KÍNH TỪ</small><b>2,1 triệu<span>/m²</span></b></div>
+    <div class="side"><strong>Đã gồm kính 8 ly và công lắp.</strong><br>Xưởng làm 3–5 ngày, lắp 1–2 ngày.</div>
+  </div>
+  <span class="tag">Ảnh minh họa</span>
+</section>
+
+<!-- N3: Teach before you sell (Ecostar) + proof you can check (Crimsafe): thickness guide + CO/CQ. -->
+<section class="ad n3" id="n3">
+  <img class="bg" src="img/n3.jpg" alt="">
+  <img class="logo" src="assets/logo-white.png" alt="Hưng Thành Phát">
+  <div class="top">
+    <div class="kick">Cửa nhôm kính</div>
+    <h1 class="h">Nhôm mấy ly là đủ?</h1>
+  </div>
+  <div class="labels">
+    <div class="lb" style="left:297px"><b>1.2 ly</b><span>Cửa trong nhà</span></div>
+    <div class="lb" style="left:532px"><b>1.4 ly</b><span>Cửa đi chính</span></div>
+    <div class="lb" style="left:794px"><b>2.0 ly</b><span>Mặt tiền, cánh lớn</span></div>
+  </div>
+  <div class="foot">Báo giá ghi rõ nhôm mấy ly, kèm CO/CQ.<br><span class="gold">Sai vật tư, bên em đền 100% giá trị hợp đồng.</span></div>
+  <span class="tag">Ảnh minh họa</span>
+</section>
+
+<!-- K1: Safe without blocking the breeze (Screen Whiz AU 431d, Den Defenders US, Affordable Fence US). -->
+<section class="ad k1" id="k1">
+  <img class="bg" src="img/k1.jpg" alt="">
+  <div class="shade-top"></div>
+  <div class="top">
+    <div class="kick">Cửa kéo sắt không lá</div>
+    <h1 class="h">Khóa cửa rồi,<br>nhà vẫn thoáng</h1>
+  </div>
+  <div class="bar">
+    <img class="logo" src="assets/logo-white.png" alt="Hưng Thành Phát">
+    <div class="dv"></div>
+    <div><div class="p1">Từ 540.000đ/m², đã gồm công lắp</div>
+      <div class="p2">Làm tại xưởng Bình Thủy · lắp tại nhà 3–5 giờ</div></div>
+  </div>
+  <span class="tag">Ảnh minh họa</span>
+</section>
+
+<!-- K2: Lane #1 on the shop's own signboard; install time + deposit under it. -->
+<section class="ad k2" id="k2">
+  <img class="bg" src="img/k2.jpg" alt="">
+  <div class="sign"><div class="h">Kéo thử, khóa thử<br>rồi mới trả tiền</div></div>
+  <div class="shade-bot"></div>
+  <div class="low">
+    <div class="kick">Cửa kéo sắt</div>
+    <p class="sub">Cọc trước 30%, phần còn lại trả khi lắp xong.<br>Thợ lắp tại nhà 3–5 giờ.</p>
+  </div>
+  <div class="bar">
+    <img class="logo" src="assets/logo-white.png" alt="Hưng Thành Phát">
+    <div class="dv"></div>
+    <div><div class="p1"><span class="stars">★★★★★</span> 5.0 trên Google · 23 đánh giá</div>
+      <div class="p2">Xưởng Bình Thủy · làm cửa từ 2005</div></div>
+  </div>
+  <span class="tag">Ảnh minh họa</span>
+</section>
+
+<!-- K3: No motor, opens in a power cut (HTP's own /cua-keo-thep page promise). -->
+<section class="ad k3" id="k3">
+  <img class="bg" src="img/k3.jpg" alt="">
+  <div class="shade-top"></div>
+  <div class="top">
+    <div class="kick">Cửa kéo sắt</div>
+    <h1 class="h">Cúp điện cả xóm,<br>cửa vẫn mở được</h1>
+    <p class="sub">Kéo bằng tay, không cần remote hay bình lưu điện.</p>
+  </div>
+  <div class="bar">
+    <img class="logo" src="assets/logo-white.png" alt="Hưng Thành Phát">
+    <div class="dv"></div>
+    <div><div class="p1">Từ 540.000đ/m², đã gồm công lắp</div>
+      <div class="p2">Xưởng Bình Thủy · làm cửa từ 2005</div></div>
+  </div>
+  <span class="tag">Ảnh minh họa</span>
+</section>
+
+<!-- K4: Lane #4, photo in, price in 30 minutes (HDDoor SG: "PM us your old gate photo"). -->
+<section class="ad k4" id="k4">
+  <img class="bg" src="img/k4.jpg" alt="">
+  <div class="shade-top"></div>
+  <div class="top">
+    <div class="kick">Cửa kéo cũ rỉ sét, kéo nặng tay?</div>
+    <h1 class="h">Chụp gửi bên em,<br>30 phút có giá</h1>
+  </div>
+  <div class="bar">
+    <img class="logo" src="assets/logo-white.png" alt="Hưng Thành Phát">
+    <div class="dv"></div>
+    <div><div class="p1">Gửi ảnh mặt tiền và kích thước</div>
+      <div class="p2">Giá trọn gói, đã gồm công lắp · trong giờ làm việc</div></div>
+  </div>
+  <span class="tag">Ảnh minh họa</span>
+</section>
+
+</body>
+</html>

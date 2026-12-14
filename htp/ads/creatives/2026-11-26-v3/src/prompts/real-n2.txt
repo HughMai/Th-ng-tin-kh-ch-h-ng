@@ -1,0 +1,4 @@
+Edit the attached photo of a real job by our company: a new black aluminium window with a grille pattern and a row of transom panes above it, set in a white wall under a dark wooden ceiling.
+KEEP EXACTLY AS IN THE PHOTO: the window, its frame divisions, its grille pattern, its colour and its glass; the wall, the ceiling and the ceiling lights. Do not redraw, restyle, move, add or resize any part of the window.
+CHANGE ONLY THIS: the lower part of the photo has smudged, blurry patches on the wall and the floor, a broom and a blue object; make the wall clean white and the floor clean, continuous tiles. Make the light bright, soft and even, like a professional interior photograph. Keep the green trees outside and give them a soft blue sky.
+Output: photorealistic, portrait orientation, 4:5 aspect ratio, the whole window in frame. No text, letters, logos or watermarks anywhere. Generate the image now; do not ask questions.

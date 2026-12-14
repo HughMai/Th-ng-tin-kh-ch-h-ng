@@ -124,3 +124,113 @@ Make 3 of these, then run them together. Meta needs several creatives in one ad 
 - [ ] Tag Meta leads `meta` in the CRM. Judge the channel at 30 conversations, not before.
 - [ ] Budget: start ₫80–100k/day, Cần Thơ +10 km, ages 25–60, Advantage+ audience ([`../paid-acquisition-plan.md`](../paid-acquisition-plan.md) §4.4).
 - [ ] Stories/Reels: let Advantage+ placements adapt the 4:5, or make a 9:16 version (keep the phone number above the bottom 20%).
+
+**Setup check, 25/11** (Graph API with the CRM's Page token, plus the public Ad Library):
+- No ad has ever run from the Page (no ads posts; Ad Library: "isn't running ads").
+- Page info shows 0963 021 639, the address and the website ✅.
+- Page is subscribed to the HTP Automation app (messages, postbacks, echoes), and the live CRM's Page token is valid with `pages_messaging` ✅.
+- Meta Pixel is not live: the code is in `Website-HTP/components/Analytics.tsx`, but `NEXT_PUBLIC_META_PIXEL_ID` isn't set on Vercel. It isn't needed for a Messages campaign.
+- No Instagram account is linked to the Page.
+- The ad account could not be read: `FB_USER_TOKEN` in `product/htp-crm/.env` expired on 24/11, and a Page token can't list ad accounts.
+- Not checked: the duplicate Page and Business Suite instant reply.
+
+## 7. Ad #2: cửa nhôm kính, "Lắp xong, mở thử mới trả tiền" (25/11)
+
+**Status:** made in Canva on 25/11, 4:5 and 9:16, in [`creatives/2026-11-25/`](creatives/2026-11-25/) (`v2-nhom-kinh-…`). Not launched. Ad #1 was rebuilt there too (`v1-cua-cuon-canva-…`), which gives it the 9:16 version §6 asked for. How to make the next one: §8.
+
+**Why this ad first, not the repair ad in §5:** on 24/11 Hughie said the Facebook ads are for nhôm kính and the Hunonic lock, and [`../copy-rubric.md`](../copy-rubric.md) §3 puts repair copy on Google. Hughie picked nhôm kính on 25/11. The repair ad still has no real photo: none of the site's 357 job photos shows a repair.
+
+**Photo:** `nk23-cua-nhom-kinh-doi-xam/01.jpg` (public at `https://hungthanhphat.vn/cong-trinh/nk23-cua-nhom-kinh-doi-xam/01.jpg`). A finished grey 4-panel door with gold handles, already the hero of `/lp/cua-nhom-kinh-can-tho`.
+- Backup with the crew: `nk13-lap-cua-nha-gach/01.jpg`. One thợ's shirt prints the old 0292 landline.
+- Crop before using any Timemark-stamped photo (nk01–nk09): the stamp prints the old hotline 0973 695 058.
+
+**Image text (ad #1's layout):**
+- Kicker: `CỬA NHÔM KÍNH · CẦN THƠ`
+- Headline: `Lắp xong, mở thử / mới trả tiền`
+- Sub: `Chỉ cọc 30%. Giá đã chốt thì không phát sinh.`
+- Sticker: `CHỈ CỌC 30%`
+- Strip: logo · `Thợ đo tận nơi, miễn phí nội thành Cần Thơ` · `Xưởng Bình Thủy · làm cửa từ 2005` · **0963 021 639**
+
+**Meta fields (paste-ready):**
+
+Primary text:
+```
+Nhà ở Cần Thơ sắp xong, còn thiếu cửa nhôm kính?
+
+Bên em chỉ nhận cọc 30%. Cửa lắp xong, anh/chị mở thử, nghiệm thu rồi mới trả phần còn lại. Thợ đo tận nơi và báo giá rõ từng mục trước khi làm. Giá đã chốt thì không phát sinh.
+
+📏 Nhắn loại cửa (cửa đi, cửa sổ, vách kính, lan can) và kích thước ngang × cao. Chưa đo thì gửi ảnh ô cửa cũng được.
+🏭 Cửa gia công tại xưởng Bình Thủy mất 3–5 ngày làm việc. Cửa đi, cửa sổ tiêu chuẩn lắp trong 1–2 ngày. Bên em làm cửa từ 2005.
+
+📞 0963 021 639
+📍 235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ
+```
+Headline: `Cửa nhôm kính: cọc 30%, lắp xong mới trả` · Description: `Xưởng Bình Thủy, Cần Thơ · làm cửa từ 2005` · CTA button: `Gửi tin nhắn`
+
+**Where each claim is already live** (`Website-HTP/lib/lp-data.ts` unless noted):
+- Cọc 30%, rest paid after lắp xong + nghiệm thu: `FAQ_DEPOSIT`, `stepPaid`, `THREE_DUNG`.
+- "Giá đã chốt thì không phát sinh": `THREE_DUNG`.
+- Đo tận nơi, miễn phí nội thành Cần Thơ: `STEP_QUOTE`.
+- 3–5 ngày gia công, 1–2 ngày lắp: `nkSteps`.
+- Since 2005: `lib/site-data.ts`.
+- Left out: "30 phút có giá". That promise is only on the cửa cuốn pages; nhôm kính is quoted after the thợ measures.
+
+**Messenger bot:** keep "nhôm kính" in the headline. `messenger.detect_line` reads the ad title and sends the nhôm kính catalog page.
+
+**Checks passed:** copy rubric §2–§5 (no banned phrase, no superlative, no price, hotline in the body, place name in line 1) and the humanizer pass (§5b).
+
+## 8. Making the next ad in Canva
+
+Canva account: Hughie's, **Free plan**. Claude reaches it through the Canva connector (`claude mcp add --transport http canva https://mcp.canva.com/mcp`, local to this project). All ads live in the Canva folder **HTP Facebook Ads**.
+
+**The templates** are the finished ads. A copy keeps the same element IDs.
+
+| Design | Canva ID | Size |
+|---|---|---|
+| Nhôm kính (template) | `DAHb6O7pKqs` | 4:5, page 2304×2880, exports at 1080×1350 |
+| Nhôm kính (template) | `DAHb6DN3u4o` | 9:16, page 1080×1920 |
+| Ad #1 cửa cuốn | `DAHb6eWPvhA` / `DAHb6TFgbHA` | 4:5 / 9:16 |
+
+**By hand (anyone in the family):**
+1. Open the folder and make a copy of the template.
+2. Drag the new job photo onto the photo.
+3. Click each text to change it.
+4. Share → Download → PNG.
+
+**Through Claude:**
+1. `upload-asset-from-url` with the photo's public URL on `hungthanhphat.vn/cong-trinh/…`.
+2. `copy-design` the template, then `read-design` with `open_transaction`.
+3. `edit-design`:
+   - `update_fill` + `crop_media` on the photo.
+   - `replace_text` on the text elements.
+   - Widen a text box with `resize_element` if a line got longer.
+4. Check the thumbnail, then commit.
+5. `export-design` as PNG at 1080×1350 or 1080×1920.
+6. Save the file to `creatives/<date>/` and read every line at full size.
+
+Element IDs on page `PB2Gt62qj39TbWBX`:
+
+| Element | ID |
+|---|---|
+| Kicker | `LBKvSdgT9yhNV0TY` |
+| Headline line 1 | `LBnmmJ0xHpJwWDMc` |
+| Headline line 2 (amber) | `LBljDbfZhp7QpnyR` |
+| Subline | `LBnX1D5f1z86gTyt` |
+| Photo | `LBt5RSrZ14g858xM` |
+| Strip line 1 | `LBFBvSHW6Yd5lv8K` |
+| Strip line 2 | `LBtTtNPMNQKSHj6P` |
+| Phone | `LBF8CwXYy830zXF1` |
+| Sticker circle | `LBXCdt4wpjnwV0Sc` |
+| Sticker text | `LB1LWsHK8mcVyWPw`, `LBypvJKKrm7Ztj15`, `LB13QLZncmhy1pSV` |
+
+Crop math (`w` × `h` = the source photo's size in pixels, `y` = the first source row you want at the top of the frame):
+- **4:5:** the frame is 2304×1658. Use image box width 2326.68, height = 2326.68 × `h` / `w`, top = −`y` × 2326.68 / `w`.
+- **9:16:** the frame is 1080×1060. Use width 1090.63 and the same formulas.
+
+**Rules learned on 25/11:**
+- **Never make an HTP ad with `create-design`.** Its first draft re-rendered the job photo with wall added on both sides (an AI-altered photo) and redrew the logo from AI pieces. Both were swapped back by hand. Copy a template instead. The navy band, white strip, sticker circle and divider in the templates are Canva-made flat colour, which is fine.
+- **The 9:16 layout is band, then strip, then photo,** with nothing important in the top 250 px or below y = 1536 (the Story header and buttons). It was laid out by hand. Canva's resize scrambled it.
+- **Free plan limits:**
+  - Resize had 1 trial use left after this session. Make 9:16 by copying the 9:16 template, not by resizing.
+  - Autofill (filling a template from data) needs a paid plan (Canva's help centre says Enterprise), so each ad is a copy-and-edit.
+- **When a subline gets longer**, check it doesn't run under the sticker. Ad #1's did, so its sticker sits lower on the photo.

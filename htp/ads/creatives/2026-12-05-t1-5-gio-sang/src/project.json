@@ -1,0 +1,135 @@
+{
+  "output": "../t1-5-gio-sang-1080x1920.mp4",
+  "brand": "brand.json",
+  "frame": {
+    "aspect": "9:16",
+    "width": 1080,
+    "fps": 30
+  },
+  "clips": [
+    {
+      "src": "work/s2.mp4",
+      "in": 0.0,
+      "out": 5.2
+    },
+    {
+      "src": "work/s3.mp4",
+      "in": 2.2,
+      "out": 8.0,
+      "speed": 1.2
+    },
+    {
+      "src": "work/s4.mp4",
+      "in": 0.0,
+      "out": 6.0
+    },
+    {
+      "src": "work/endcard.mp4"
+    }
+  ],
+  "transition": {
+    "type": "none"
+  },
+  "fit": {
+    "aspect": "9:16",
+    "width": 1080,
+    "fit": "crop"
+  },
+  "overlays": [
+    {
+      "text": "Ảnh minh họa",
+      "font_file": "assets/fonts/Inter-Bold.ttf",
+      "font_size": 34,
+      "position": "64,276",
+      "end": 16.03
+    },
+    {
+      "text": "5 GIỜ SÁNG",
+      "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf",
+      "font_size": 88,
+      "box": true,
+      "position": "64,330",
+      "start": 0,
+      "end": 5.2
+    },
+    {
+      "text": "ÔNG TƯ MỞ CỬA:",
+      "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf",
+      "font_size": 88,
+      "box": true,
+      "position": "64,450",
+      "start": 0.3,
+      "end": 1.8
+    },
+    {
+      "text": "KÉÉÉT… RẦM RẦM!",
+      "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf",
+      "font_size": 88,
+      "box": true,
+      "position": "64,450",
+      "start": 1.8,
+      "end": 5.2
+    },
+    {
+      "text": "CẢ XÓM:",
+      "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf",
+      "font_size": 88,
+      "box": true,
+      "position": "64,330",
+      "start": 5.2,
+      "end": 10.03
+    },
+    {
+      "text": "KHỎI CẦN BÁO THỨC",
+      "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf",
+      "font_size": 88,
+      "box": true,
+      "position": "64,450",
+      "start": 6.4,
+      "end": 10.03
+    },
+    {
+      "text": "NHÀ KẾ BÊN",
+      "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf",
+      "font_size": 88,
+      "box": true,
+      "position": "64,330",
+      "start": 10.03,
+      "end": 12.0
+    },
+    {
+      "text": "MỚI THAY CỬA:",
+      "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf",
+      "font_size": 88,
+      "box": true,
+      "position": "64,450",
+      "start": 10.03,
+      "end": 12.0
+    },
+    {
+      "text": "ÊM RU.",
+      "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf",
+      "font_size": 88,
+      "box": true,
+      "position": "64,330",
+      "start": 12.0,
+      "end": 16.03
+    },
+    {
+      "text": "KHÔNG AI HAY.",
+      "font_file": "assets/fonts/BarlowCondensed-ExtraBold.ttf",
+      "font_size": 88,
+      "box": true,
+      "position": "64,450",
+      "start": 12.0,
+      "end": 16.03
+    }
+  ],
+  "export": {
+    "preset": "reels",
+    "normalize": true
+  },
+  "check": {
+    "platform": "reels"
+  }
+}

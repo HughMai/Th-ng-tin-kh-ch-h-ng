@@ -53,7 +53,7 @@ Phone order, top to bottom. Test cards name these IDs ("change E6 on all install
 
 | ID | Element | Install pages (form) | Repair pages (call) | In code | Tap label (`source`) |
 |---|---|---|---|---|---|
-| E1 | Brand band, then compact bar | The logo at 116px on a phone, "Hơn 20 năm được tin tưởng khắp miền Tây", ★ 5.0 · 23 đánh giá Google, call button. Not sticky: once it scrolls away a slim bar (small logo + call) slides in (14/11) | same | `BrandBar`, `CompactBar` | `lp_topbar` |
+| E1 | Brand band, then compact bar | The logo at 88px on a phone (116px until 26/11, which pushed the form button below an iPhone's first screen), "Hơn 20 năm được tin tưởng khắp miền Tây" on one line at 16px, ★ 5.0 · 23 đánh giá Google, call button. Not sticky: once it scrolls away a slim bar (small logo + call) slides in (14/11) | same | `BrandBar`, `CompactBar` | `lp_topbar` |
 | E2 | Proof chip | Removed 14/11: the brand band (E1) carries the name and the Google score | — | — | — |
 | E3 | H1 | keyword (white) + promise (amber) | same | `keyword`, `promise` | — |
 | E4 | Price teaser | one or two "từ …" prices | same | `priceTeaser` | — |
@@ -75,7 +75,7 @@ Desktop and tablet also get mid-page asks (`lp_photos`, `lp_steps`) and a quote 
 
 | Kit | Used by | Text now |
 |---|---|---|
-| `LP_FORM` | install pages except bảng giá | "Ghi số Zalo, 30 phút có giá trọn gói cho cửa nhà mình" / "Nhận giá trọn gói", note "Trong giờ làm việc, 7:30–17:30 mỗi ngày" (14/11) |
+| `AD_FORM` | install pages except bảng giá | `LP_FORM`'s "Ghi số Zalo, 30 phút có giá trọn gói cho cửa nhà mình" / "Nhận giá trọn gói", note "Gửi sau 17:30, 9 giờ sáng mai có giá" (26/11; was "Trong giờ làm việc, 7:30–17:30 mỗi ngày", which `LP_FORM` still shows on the organic pages and /san-pham) |
 | `PRICE_FORM` | LP05, LP08, LP11 | "Ghi số Zalo, nhận bảng giá đầy đủ trong 1–2 phút" / "Nhận bảng giá" |
 | `in30` (step 1) | the 10 install pages | "Gửi thêm … : trong 30 phút (giờ làm việc) có giá trọn gói." (14/11) |
 | `INSTALL_CHECKS` | the 10 install pages | 3 ĐÚNG (14/11): Giá chốt không phát sinh · Sai vật tư, đền 100% hợp đồng · Trễ hẹn lắp, giảm 1% mỗi ngày |

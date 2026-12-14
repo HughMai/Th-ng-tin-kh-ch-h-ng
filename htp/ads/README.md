@@ -3,7 +3,7 @@
 > **Live account (15/11/2026):** 2 campaigns. **Werich** covers installs across miền Tây on Manual CPC: cửa cuốn ₫10k, cửa kéo and nhôm kính ₫5k, ₫150k/day. **SUA-CT** covers repairs within 10 km of the shop, capped at ₫4k a click, ₫50k/day.
 > Links to both campaigns in Google Ads, and every setting: [`SETUP-RUNBOOK.md`](SETUP-RUNBOOK.md), the 2026-11-15 block at the top.
 > The CSVs and the `launch/` pack below are the original import plan, not the live structure. Their Final URLs (`/cua-…-can-tho`, `/sua-chua-…`) predate the 12/11 move to `/lp/*`. **Don't re-import them.**
-> **Where the live ads and sitelinks land:** the daily review's `🔗 Where ads land now` section reads every serving ad and sitelink from the account each morning and flags any that isn't on an `/lp` page ([`agent/README.md`](agent/README.md)).
+> **Where the live ads and sitelinks land:** the daily review's `🔗 Where ads land now` section reads every serving ad and sitelink from the account each evening and flags any that isn't on an `/lp` page ([`agent/README.md`](agent/README.md)).
 
 **Written:** 2026-08-09 · Strategy and budgets live in
 [`../paid-acquisition-plan.md`](../paid-acquisition-plan.md). This folder is just the

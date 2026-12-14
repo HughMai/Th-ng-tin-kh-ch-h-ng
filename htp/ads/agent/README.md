@@ -1,7 +1,7 @@
 # HTP Google Ads: daily review agent
 
-A free replacement for a paid "Google Ads agent". Every morning it reads the HTP account
-(`214-275-7239`) and posts one report to the **📣 Google Ads** topic of the HTP agency
+A free replacement for a paid "Google Ads agent". Every evening (20:00–21:00) it reads the HTP account
+(`214-275-7239`) and posts one report on that day to the **📣 Google Ads** topic of the HTP agency
 Telegram group:
 
 - **🛑 Stop paying for:** search terms that can't become customers (jobs, DIY, second-hand,
@@ -19,6 +19,10 @@ Telegram group:
   read live from the account. Any that doesn't open an `/lp` page is named with its campaign and
   ad group. This is the live answer; the CSVs in `htp/ads/` are the old import plan.
 - **🔧 Keywords:** spend with no lead, policy review status, weak Quality Score parts.
+
+The ads stop at 19:00, so the evening report covers the same day (since 09/12; before that it ran at
+07:00 on the day before). Google's numbers can lag up to 3 hours, so the day's last clicks or leads may
+only show up in the next evening's 7- and 28-day totals.
 
 Claude's read (the second message) opens with the **word rollup**:
 
@@ -44,7 +48,7 @@ subscription already on the VPS (see below).
 ## The AI check: Claude on the subscription
 
 ```
-Google Ads script ──7:00──► Telegram: rules report
+Google Ads script ──20:00─► Telegram: rules report
         │
         └─ open search terms ──► https://ads.187-77-133-39.sslip.io/intake  (Bearer token)
                                    └─ ads-intake container writes /opt/ads-review/spool/inbox/*.json
@@ -52,6 +56,10 @@ Google Ads script ──7:00──► Telegram: rules report
                                              └─ Telegram: "🤖 Claude's read", about a minute later
 ```
 
+- **Spend for the scorecard:** the payload also carries `spend` (`day` = the payload's date, `d7`,
+  `mtd`, before VAT) from the account totals. `intake.py` stores it as is; `agents/scorecard/scorecard.py`
+  reads `d7` from the newest payload dated in each week (Sunday's, or the last earlier one when Sunday
+  had no open terms). Live once this script is pasted into Google Ads (09/12/2026).
 - **Subscription, not API:** `review.py` calls the Claude Code CLI with the long-lived
   `setup-token` in `/root/.claude-roll.env`, the same one `claude-roll` and `claude-worker` use.
 - **Quota:** each search term is judged once and cached in `/opt/ads-review/cache.json`, so a
@@ -87,7 +95,7 @@ Redeploy after editing `vps/`: copy the changed files to `/opt/ads-review/`, the
    unless you turn on auto-apply) and "connect to an external service" (Telegram and Gemini).
 5. **Preview.** The report lands in the 📣 Google Ads topic and in the log below the editor.
    Preview never changes the account.
-6. **Save**, then in the scripts list set **Frequency → Daily, 7:00**. The account time
+6. **Save**, then in the scripts list set **Frequency → Daily, 8:00 PM – 9:00 PM** (Google picks a minute in that hour). The account time
    zone is GMT+7.
 
 ### Fallback: Gemini instead of Claude
@@ -146,3 +154,52 @@ before Google could see leads.
 - Google hides low-volume search terms for privacy, so the report covers most of the spend
   but not all of it.
 - If the bot token changes, re-paste it into the Google Ads copy.
+
+# Facebook ads: `meta_daily.py`
+
+Every morning at 07:05 it posts one report to the **📘 Facebook Ads** topic (thread 395) of
+the same group:
+
+- **Funnel, 7 days:** ad spend → Messenger chats Meta counted → threads in the Page inbox →
+  phones → báo giá → chốt, and ad cost per chốt. **Replies:** how many got a person's answer,
+  the median wait, how many waited over 15 min and how many are still waiting.
+- **Per campaign:** yesterday and 7 days of spend, chats and cost per chat, then each ad. 🚩 when it
+  is on but has no live ad, an ad is rejected or has issues, nothing was spent yesterday, or it is
+  shown to the whole country. ⏰ two days before it ends. Every ad account the token sees is read,
+  `FB_AD_ACCOUNT` first; another account's campaigns sit under a 🚩 (a 5/12 boost ran unseen from a
+  personal account), and the funnel counts them all.
+- **💬 Messenger, last 7 days:** one line per customer: when they wrote, how long until a
+  person answered (🐢 over 15 min, ⏳ still waiting), the number they typed, and what the CRM
+  has for them (`CRM #id`, báo giá, chốt) or "not in the CRM yet".
+
+It reads the Page inbox through the Graph API because the CRM's `/fb/webhook` hears only people
+with a role on the HTP Automation app until `pages_messaging` gets Advanced Access (App Review).
+A Messenger customer reaches the CRM only when someone adds them. The report matches them by the
+number they typed in the chat, or by Messenger id once the webhook works. **Read-only:** it
+changes nothing in Meta or the CRM.
+
+| Where | What |
+|---|---|
+| `meta_daily.py` | The script (stdlib). Source of truth: edit here, test, then `scp` to `/opt/ads-review/` |
+| `test_meta_daily.py` | 29 checks on fake Meta data and a throwaway CRM. `python -I -X utf8 htp/ads/agent/test_meta_daily.py --show` |
+| `/etc/cron.d/htp-meta-ads` | Report `5 0 * * *` UTC = 07:05 VN, log `/var/log/htp-meta-ads.log`. Pings `* * * * *` under `flock`, log `/var/log/htp-meta-ping.log` |
+| `/opt/ads-review/meta.env` (600) | `FB_USER_TOKEN` (ads_read), `FB_PAGE_TOKEN` (the CRM's, never expires), `FB_AD_ACCOUNT`, `FB_PAGE_ID`, `CRM_DB`, `TELEGRAM_*` (agency group), `PING_BOT_TOKEN` + `PING_CHAT_ID` (@BaoBei09bot → Hughie, the CRM's `TELEGRAM_*`) |
+| `/opt/ads-review/meta_ping.json` | Message ids already pinged (last 12 h), and `down` while pings fail |
+
+**Pings (`--ping`, every minute):** each new customer message on the Page goes to Hughie's
+@BaoBei09bot within a minute: name (🆕 on a first message), what they wrote, a typed number, and
+a "↪ Trả lời" link that opens the chat in Meta Business Suite. Replying to the bot does not reach
+the customer; the API can't message strangers until Advanced Access. Each message pings once.
+The first run after a lost state file only learns what's there. Messages older than 6 h never
+ping; after a long outage, the morning report still lists them. When reading the inbox fails,
+the bot gets one "⚠️ Messenger pings stopped" and later one "✅ … work again", not one a minute.
+
+Try it by hand: `ssh hermes python3 /opt/ads-review/meta_daily.py --dry-run`. If Meta refuses the
+token, the report still posts with a "⚠️ … (code 190)" line. Put a new `FB_USER_TOKEN` in
+`meta.env` (how to make one: the docstring of `htp/ads/meta_launch_hunonic.py`). The token
+there today never expires; its data access runs to 03/2027.
+
+Limits: "chats" are Meta's count of conversations started. The inbox lists every Messenger
+thread, including people who didn't come from an ad. A Page message within 30 s of the
+customer's counts as an auto-reply, not a person. Only a number typed in the chat can be
+matched to the CRM; a number given on a call or on Zalo can't.

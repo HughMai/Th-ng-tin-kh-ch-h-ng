@@ -1,0 +1,4 @@
+Edit the attached photo. It is a real job by our company: a pale grey folding steel gate (cửa kéo) closing a shopfront faced with white brick-pattern tiles.
+KEEP EXACTLY AS IN THE PHOTO: the gate, with its panels, its scissor-link pattern, the same number of rows, its frame and its proportions; the tiled wall and the roof edge. Do not redraw, restyle, move, add or resize any part of the gate.
+CHANGE ONLY THIS: remove the cardboard boxes, plastic sheets, tools, slippers and all debris from the ground; keep one healthy potted plant at the side; clean the floor; remove any small sign, sticker or label with text; make the light bright and even, like a professional photograph.
+Output: photorealistic, portrait orientation, 4:5 aspect ratio, the whole gate in frame. No text, letters, logos or watermarks anywhere. Generate the image now; do not ask questions.

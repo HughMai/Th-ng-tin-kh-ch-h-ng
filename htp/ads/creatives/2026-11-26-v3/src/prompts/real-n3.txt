@@ -1,0 +1,4 @@
+Edit the attached photo. It is a real house we fitted: a newly built three-storey townhouse with large aluminium glass doors and a side window on the ground floor, and a balcony with a glass railing above.
+KEEP EXACTLY AS IN THE PHOTO: the building and every door, window, frame and glass panel, with the same positions, sizes, divisions and colours. Do not redraw, restyle, move, add or resize any of them.
+CHANGE ONLY THIS: remove the wooden plank ramp, dirt and building debris from the ground and the steps so they look clean and finished; turn the time to early evening, like a professional real-estate twilight photograph: a deep blue sky, the lights in the balcony ceiling on, and warm interior light glowing through the glass doors; keep the verticals straight.
+Output: photorealistic, portrait orientation, 4:5 aspect ratio, the whole house front in frame. No text, letters, house numbers, logos or watermarks anywhere. Generate the image now; do not ask questions.
