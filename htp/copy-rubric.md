@@ -1,5 +1,39 @@
 # HTP copy rubric — the anti-slop gate
 
+## Hughie's preference (10 December 2026)
+
+Write succinct, crisp, punchy copy that gets straight to the point, with enough room for a
+natural story. Lead with the job or result. Colour and dimensions are optional: include them
+only when they explain a choice, solve a question or matter to that job. Let photos show what
+they can. Do not shorten the copy so much that it loses context or warmth.
+No padding to hit a word count, forced tip, mandatory offer, address block or hashtags.
+Use a short, natural next step when useful. Facts and claims must still be accurate.
+This preference overrides conflicting length and format instructions below.
+
+Style (13 December 2026): the Sett style ([content-style-sett.md](content-style-sett.md))
+is retired for every HTP post. No family characters, invented anecdotes, confessions,
+cliffhangers or "bữa sau em kể tiếp". [Decision](../decisions/log.md#2026-12-13--htp-copy-one-rubric-sett-style-retired-100-compensation-no-prices-named-customers-with-a-zalo-yes)
+
+Hotlines: include both 0974 387 181 and 0963 021 639 in contact details when a post
+includes phone numbers. Google posts use the call button rather than phone numbers in text.
+Avoid generic thank-you sentences; use a natural, specific detail when there is one.
+
+When the company introduction appears, use these five lines in order. Hughie confirmed
+that HTP distributes and installs the German- and Australian-technology roller shutters.
+Keep the technology list on the distribution line. In a job story, describe the work HTP
+actually did, e.g. “bên em lắp bộ cửa cuốn Úc”.
+
+```text
+Công ty TNHH MTV SX TM DV Hưng Thành Phát
+Nhà phân phối chính thức cửa Mitadoor tại TP Cần Thơ
+Chuyên sản xuất và phân phối cửa cuốn, cửa kéo
+Danh mục phân phối gồm các dòng cửa công nghệ Đức, Úc và Đài Loan
+Phục vụ Cần Thơ và các tỉnh lân cận
+```
+
+For an installation shown before and after, lead with the empty opening seen straight on
+from outside. Follow with the installed door in the full exterior frame. [Photo and music decision](../decisions/log.md#2026-12-10--before-and-after-photos-for-htp-installations)
+
 Every public post (Facebook, Zalo, GBP, TikTok caption) passes this before it enters
 `content-machine/queue/`. Applies to Claude and to Hughie equally.
 
@@ -48,13 +82,24 @@ cam kết hài lòng · sang trọng · hiện đại · an toàn tuyệt đối
 không cong vênh mối mọt · đa dạng mẫu mã
 ```
 
+**Also banned: engagement bait.** Meta demotes posts that explicitly ask for likes, shares,
+comments, tags or votes ([research-notes §5.1](research/copywriter-2026-12-13/research-notes.md)).
+
+```
+like nếu · share để · tag người · tag bạn · cmt · ib giá · inbox giá
+```
+
 **Also banned: the adjective bullet list.** Three bullets of `• [tính từ] — [tính từ]` is
 the single clearest tell that a machine wrote it. Facts can go in bullets. Adjectives can't.
 
 ### Banned superlatives — 19 of 24 competitors use these
 
+Thông tư 12/2026/TT-BVHTTDL (in force 05/07/2026) requires a named market survey or award
+certificate (name, number, date) in the ad for any such claim (§7).
+
 ```
 số 1 · top 1 · hàng đầu · tốt nhất · rẻ nhất · uy tín nhất · lớn nhất
+duy nhất · dẫn đầu · số một · no.1 · đơn vị đầu tiên · đầu tiên tại
 ```
 
 Measured across the sample: `hethongcua` uses 27 superlatives on a single page,
@@ -65,7 +110,7 @@ Measured across the sample: `hethongcua` uses 27 superlatives on a single page,
 > `đơn vị hàng đầu Cần Thơ` → `21 năm, chưa một khách nào gọi lại vì sai vật tư`
 
 The second sentence is the only kind that can still be believed in this market, precisely
-because it could be proven false.
+because it could be proven false. Hughie confirmed on 13/12/2026 that it is true.
 
 **Also avoid `giá rẻ`** (15/24 use it) and leading with promos/discounts (16/24). That is
 the race HTP has decided not to run — *"no strategic benefit to being the second-lowest
@@ -79,16 +124,21 @@ evidence in [`competitor-copy-teardown.md`](competitor-copy-teardown.md).
 
 | # | Lane | Who else claims it |
 |---|---|---|
-| 1 | **Lắp xong, chạy thử, ký nghiệm thu rồi mới trả tiền** | **0 / 24** |
-| 2 | **Sai vật tư đền 200% — ghi trong hợp đồng** | 1 / 24 |
+| 1 | **Chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại** | **0 / 24** |
+| 2 | **Bồi thường 100% nếu sai vật tư, ghi trong hợp đồng** | 1 / 24 |
 | 3 | **CO/CQ mỗi bộ cửa** (makes #2 checkable) | 3 / 24 |
 | 4 | **Khảo sát trong ngày · 30 phút có giá qua Zalo** | quote turnaround: 0 / 24 ※ |
-| 5 | **Xưởng thật** — sản xuất tại xưởng, không nhận rồi giao lại | — |
+| 5 | **Xưởng thật** — dùng cho dòng cửa có hồ sơ sản xuất tại xưởng HTP | — |
 | 6 | **21 năm · 500+ công trình · chưa một khách nào gọi lại vì sai vật tư** | — |
 
 **Lead with #1.** Pay-after-install is the single claim in the entire research that
 literally nobody else in Vietnam makes, and it is the exact antidote to the customer's
 documented fear (material swaps after signing). It is HTP's most under-used asset.
+
+Say it as the site does. The báo giá asks for a 30% tạm ứng first, so "lắp xong… rồi mới
+trả tiền" overstates it for doors. The 800k Hunonic switch install has no deposit and keeps
+its own line, "lắp xong bấm thử chạy được rồi mới trả tiền"
+([2026-12-08](../decisions/log.md#2026-12-08--the-hunonic-ads-sell-htps-install-with-its-price-and-the-pay-after-promise-buttons-end-on-an-easy-question-live)).
 
 ### ⚠️ "Khảo sát miễn phí" is weak, though not as weak as first measured
 
@@ -139,7 +189,7 @@ Don't fight on budget or breadth. Fight where a national advertiser structurally
 |---|---|
 | Copy is auto-generated: *"Giá chỉ B. Dịch vụ hạng A. Chăm sóc hạng A."* — repeated across ads | Any real human sentence beats it |
 | **Zero local proof** in 36 creatives — all *"toàn quốc"* | The address, the xưởng, the family, 21 năm ở Cần Thơ |
-| *"Bảo hành trọn đời"* but **no** đền 200%, no CO/CQ, no pay-after-install | The full guarantee stack — checkable, in writing |
+| *"Bảo hành trọn đời"* but **no** bồi thường 100% nếu sai vật tư, no CO/CQ, no pay-after-install | The full guarantee stack — checkable, in writing |
 | Rolling discounts (10%, 15%, *"trong tháng này"*) train buyers to wait | Never discount; sell certainty instead |
 
 ⚠️ **They advertise for dealers** — *"Báo giá cửa Slim cho Đại Lý"* + *"chiết khấu lên đến
@@ -171,7 +221,7 @@ Two more near-open lanes worth taking: **bảo trì định kỳ** (2/24) and **
 | `CO/CQ` | 3 | 0 | HTP has it; almost nobody else says it |
 | `1 đổi 1` | 1 | 3 | — |
 | `hoàn tiền` | 0 | 1 | — |
-| **`đền / bồi thường`** | **0** | **0** | **HTP's 200% is unique across the entire corpus** |
+| **`đền / bồi thường`** | **0** | **0** | **HTP's "bồi thường 100% nếu sai vật tư" is unique across the entire corpus** |
 | **`lắp xong mới thanh toán`** | **0** | 19※ | **Unique in the category** |
 
 **※ The most useful number in this table.** Nineteen ads use *"kiểm tra rồi mới thanh toán"* —
@@ -191,9 +241,9 @@ this market.
 Per *$100M Offers*: reverse the specific risk, make it checkable, and **name the offer**.
 
 > ### 3 ĐÚNG — bên em cam kết bằng văn bản
-> 1. **ĐÚNG VẬT TƯ** — sai vật liệu so với hợp đồng, đền 200%. CO/CQ mỗi bộ cửa. *(have)*
+> 1. **ĐÚNG VẬT TƯ** — bồi thường 100% nếu sai vật tư so với hợp đồng. CO/CQ mỗi bộ cửa. *(have)*
 > 2. **ĐÚNG HẸN** — trễ ngày hẹn lắp, bên em tự giảm giá. *(new — nobody claims this)*
-> 3. **ĐÚNG TIỀN** — lắp xong, chạy thử, ký nghiệm thu rồi mới trả tiền. *(have)*
+> 3. **ĐÚNG TIỀN** — chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại. *(have)*
 
 Three legs, each falsifiable, each a fear reversed, one repeatable name. Adoor answers this
 with *"Giá chỉ B. Dịch vụ hạng A."*
@@ -322,8 +372,8 @@ From the Ad Library sweep of 340 active Vietnamese door ads
 - **Put the hotline in the ad body.** 208/340 do it. VN buyers tap a number, not a button.
 - **Only 4% of door ads state a warranty** (14/340) vs 20/24 websites. The category strips
   trust out of paid copy and leads with discount + price. **That inversion is the opening:**
-  an ad built on đền 200% / lắp xong mới trả tiền would not resemble any other door ad in
-  the feed.
+  an ad built on bồi thường 100% nếu sai vật tư / chỉ cọc 30%, lắp xong chạy thử mới trả
+  phần còn lại would not resemble any other door ad in the feed.
 - **Don't copy the clearance style** (`XẢ KHO`, `GIẢM SỐC`, bold-unicode). It is the
   accessory dropshippers' register — 26% of "cửa cuốn" ad spend in Vietnam is people
   selling CR2032 batteries and remotes, and sounding like them cheapens a 21-year fabricator.
@@ -342,9 +392,25 @@ seller, not a single fabricator managed better:
 - **No prices.** Giá theo kích thước → nhắn/gọi. *Exception:* a **gift or a fixed service**
   may state its value once HTP itself sells it at that price (§3b) — the rule exists because
   door prices vary by size, not to hide numbers.
+- **No prices in comment replies either.** Answer what changes the price in public, never a
+  number; the house's details move to Zalo (§9, C3 and C4).
 - 80–150 words for Facebook. Zalo shorter.
 - Ends with the NAP block + hashtags (see `social-pack.md`).
 - One idea per post. A post about a nhôm kính job is not also a dealer recruitment ad.
+
+## 5b. Final pass: humanizer
+
+Once a draft passes §0–§5, run it through the humanizer skill: `/humanizer`, or read
+`~/.claude/skills/humanizer/SKILL.md` if you have no Skill tool. Use `social-pack.md` and
+approved posts as the voice sample; where they disagree with the skill, the sample wins.
+The skill's word lists are English, so look for the Vietnamese forms of its patterns:
+
+- §1 not-X-but-Y: *không chỉ… mà còn…*, *không phải… mà là…*
+- §4 staged run-up: an opener like *Hãy cùng…* before the real first line
+- §6 forced triads: three adjectives or three parallel benefits in a row
+- §8 dashes: no — or – unless the voice sample uses them
+
+Humanizer never overrides §1: it must not add facts the draft didn't have.
 
 ## 6. Where facts come from — the Hermes intake
 
@@ -367,6 +433,132 @@ Có gì khó/lạ ở công trình này không?
 Sixty seconds. That is the entire difference between an archive of job files and an archive
 of marketing. Hermes' job is **capture and store** — not to write the caption. A fast model
 writing Vietnamese sales prose produces more template-speak, not less; drafting stays here.
+
+---
+
+§7 to §12 were added on 13/12/2026 from an outside copywriting guideline, kept unchanged in
+[`research/copywriter-2026-12-13/`](research/copywriter-2026-12-13/): [SKILL.md](research/copywriter-2026-12-13/SKILL.md)
+(the rules), [examples.md](research/copywriter-2026-12-13/examples.md) (40 examples) and
+[research-notes.md](research/copywriter-2026-12-13/research-notes.md) (sources). This rubric
+wins where they differ. Not taken from it, because Hughie's earlier decisions overrule them:
+the finished door as the first photo (the empty opening goes first, 2026-12-10), mandatory
+hashtags or a size-and-colour first line (his 10/12 preference), the Zalo OA broadcast rules,
+"cửa xếp" as the word in the text, the "Comment 'báo giá'" call to action, a pinned colour
+poll, any "Giá từ" line, the "Tìm hiểu thêm" Google button and its 13-line output template
+(Page Keeper's queue format stays).
+
+## 7. Law and platform rules
+
+Sources and confidence: [research-notes §6 and §10](research/copywriter-2026-12-13/research-notes.md).
+The clause numbers come from the 2012 text; a lawyer confirms anything borderline.
+
+- **Superlatives need named proof.** Thông tư 12/2026/TT-BVHTTDL (in force 05/07/2026) covers
+  nhất, duy nhất, số một, top 1 and any word that claims to lead, to be the only one or to be
+  absolute. Using one needs a market survey by a lawful research body or an award
+  certificate, still valid, named in the ad with its name, number and date. A survey of HTP's
+  own customers has no legal value. HTP has neither, so these words stay banned (§2).
+- **No comparison with another business.** Luật Quảng cáo 16/2012, Điều 8: no direct
+  comparison of price, quality or results with another business's product of the same kind,
+  and never an insult to a business. Compare door types and materials ("cửa kéo hay cửa
+  cuốn", "sắt hay inox"), never shops ("rẻ hơn tiệm X"). The competitor research in §3 is
+  for us; a post never names or ranks a shop.
+- **People only with consent.** The same Điều 8 bars using a person's face, voice or writing
+  without their consent. See §8.
+- **Ads say they are ads.** Luật 75/2025/QH15 (in force 01/01/2026): paid and sponsored posts
+  are marked as advertising. A creator who promotes HTP must have used or understood the
+  door and says it is an ad, before and during the content.
+- **Google reviews.** Ask every customer the same plain question after the job, never only
+  the happy ones. No gift or discount for a review (the §3b referral gift is never tied to
+  one). Never ask anyone to remove or soften a review. No "đừng đánh giá 1 sao" notes.
+
+## 8. Consent: names, faces, chats, reviews
+
+Hughie's decision, 13/12/2026:
+
+- A customer's name, face, chat screenshot or review text goes into a post only after the
+  customer says yes on Zalo. That Zalo message is the record; keep it.
+- Record it in the draft's Facts as `- [khách · đồng ý nêu tên qua Zalo, dd/mm] <what they
+  agreed to>`. This line does not count toward §1's three facts.
+- A building's facade needs no consent: Hughie posts every install, khách lẻ and đại lý,
+  since 12/12. Blur house numbers and number plates.
+- Dealer (đại lý) names never appear. House and hẻm numbers, personal phones and prices
+  stay off as before.
+- No yes, no name. Write "một nhà ở [phường/xã]".
+
+## 9. Four formats HTP lacked
+
+From the guideline's format menu (§5, C3 to C6; examples #12 to #25). Same facts gate, same
+banned lists, one point and one Zalo ask per piece.
+
+**C3. Khách hỏi, em trả lời.** A question that keeps coming (price, what is included,
+repair or replace, care) gets one public answer. Headline the question, answer it straight,
+list what changes the answer, say what is included and what is not, end with how to get a
+number for their house. Price drivers come from Hughie or the CRM's price fields, never a
+guess. Never a number.
+
+```text
+Cửa cuốn giá bao nhiêu một mét vuông? Em nói thẳng: tùy [số] thứ.
+```
+
+**C4. Trả lời bình luận công khai.** Reply under the post the same day where possible. Name
+what they said, give one real fact or action, move the house's details to Zalo, sign off.
+Never argue, mock or reveal anything private. A price question gets the drivers (C3), never
+a number.
+
+```text
+Dạ em cảm ơn anh chị đã hỏi chuyện [điều họ hỏi]. [Một sự thật hoặc việc bên em làm.]
+Anh chị nhắn Zalo cho em hình chỗ làm cửa, ngang × cao và phường/xã, em báo đúng cho nhà mình.
+[Tên người trả lời], HTP Door
+```
+
+**C5. Nhận lỗi, nói rõ sửa gì.** A late install, a defect, a missed appointment, a day lost
+to rain. Say what happened, say sorry once, say what is being done and by when, say what the
+customer needs to do, if anything. No jokes.
+
+```text
+Hôm [ngày], thợ bên em tới công trình ở [phường/xã] trễ [số] phút. Em xin lỗi anh chị.
+```
+
+**C6. Đúng lúc.** Something real changes what readers need: a power cut, the rainy season,
+cleaning up before Tết, a door accident in the news. Line 1 is the moment, then the one door
+fact or tip it calls for, then the ask. Post within a day or two. The roller-shutter child
+safety story of Nov 2026 ([research-notes §9.4](research/copywriter-2026-12-13/research-notes.md))
+is general advice, never a joke: keep children away while the door runs, put the buttons at
+least 1.4 m up and the remotes out of reach, test the bình lưu điện every month, make sure
+everyone knows the manual release. Anything HTP offers with it, Hughie confirms first.
+
+```text
+Cúp điện mà cửa cuốn đang đóng thì mở sao?
+```
+
+## 10. Humour limits
+
+Guideline §9. Rarely, and only from something that really happened. One dry line, not a
+skit; if it needs explaining, cut it. Fact first, joke second, and never in the sentence that
+carries a price, a warranty, a size or a safety point. Never about safety, accidents, a
+customer, a competitor, a region, gender, religion, age, appearance, disability or money
+troubles. Laughing at HTP's own work is fine; laughing at the reader is not. No humour after
+a complaint, a delay or bad news (C5). The test: would Hughie say it out loud to a customer
+at the gate?
+
+## 11. Wording
+
+- Ask for **phường/xã**, not just phường: since the 2025 merger many customers live in a xã.
+- An offer that says **"nội ô Cần Thơ"** names the phường it covers.
+- The door is **"cửa kéo Đài Loan"** ([2026-12-07](../decisions/log.md#2026-12-07--cửa-kéo-is-sold-as-cửa-kéo-đài-loan-brand-and-plastic-negatives-on-werich-only)).
+  "Cửa xếp" only as a second word, e.g. "cửa kéo Đài Loan (cửa xếp)".
+- **Zalo means Nhật ký.** The OA is not used ([2026-12-10](../decisions/log.md#2026-12-10--page-keeper-posts-one-real-job-to-four-places-each-only-after-hughies-ok-its-website-step-may-push-content-commits)).
+- **Google posts** use the Call now button. No phone and no shop address in the text.
+- **Cửa kéo không lá or có lá?** Check the job's CRM line before saying wind, light or rain
+  gets through. "Air and light pass, rain blows in" is true of không lá; ask Hughie before
+  saying what a có lá door lets through.
+
+## 12. AI shots
+
+A caption may say "ảnh chụp tại công trình" or "quay nguyên tiếng" only when every shot in
+that post is real. HTP Editor's hand-over names the films that contain AI material
+([2026-12-13](../decisions/log.md#2026-12-13--htp-films-may-use-ai-material-again-each-film-starts-as-three-directions));
+a post using one of them says neither, and never captions an AI shot as an HTP job.
 
 ---
 

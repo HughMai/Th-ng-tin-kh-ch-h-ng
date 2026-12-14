@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Ảnh trước và sau</title>
+<meta name="claude:search" content="A small gallery of three before-and-after photo pairs of door installations, each pair side by side from the same camera position: a roller shutter, a folding grille door and an aluminium glass door. Signboard yellow and red header over the photos. Also called a before/after comparison or example site photos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&display=swap">
+<style>
+/* VOICE everyday: a shop's photo board, plain
+   COLOUR signboard yellow band, red title, white ground; night: warm near-black ground, yellow title
+   TYPE Inter 900 title + Inter 700 captions
+   LAYOUT laptop: yellow band with title, then the three pairs stacked, up to 960px wide
+   phone: the same order, each pair full width
+   SIGNATURE the band carries the HTP signboard colours */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1917);--ink:light-dark(#1c1917,#f5f5f4);--muted:light-dark(#57534e,#d6d3d1);--band:light-dark(#facc15,#292524);--title:light-dark(#c81e1e,#facc15);--line:light-dark(#e7e5e4,#44403c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+header{background:var(--band);padding:28px 16px 24px}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{margin:0;color:var(--title);font-weight:900;font-size:clamp(32px,5vw,48px);line-height:1.12;letter-spacing:-.02em}
+main{padding:24px 0 8px;display:grid;gap:28px}
+figure{margin:0;min-width:0}
+img{display:block;width:100%;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+figcaption{margin-top:8px;font-weight:700}
+footer{padding:12px 16px 28px;text-align:center;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Ảnh trước và sau</h1></div></header>
+<main class="wrap">
+<figure><img src="truoc-sau-cua-cuon.jpg" width="1740" height="1152" alt="Cửa cuốn: ảnh trước (trái) và sau (phải), chụp cùng một chỗ"><figcaption>Cửa cuốn</figcaption></figure>
+<figure><img src="truoc-sau-cua-keo.jpg" width="1740" height="1152" alt="Cửa kéo: ảnh trước (trái) và sau (phải), chụp cùng một chỗ"><figcaption>Cửa kéo</figcaption></figure>
+<figure><img src="truoc-sau-nhom-kinh.jpg" width="1740" height="1152" alt="Cửa nhôm kính: ảnh trước (trái) và sau (phải), chụp cùng một chỗ"><figcaption>Cửa nhôm kính</figcaption></figure>
+</main>
+<footer>Ảnh mẫu do AI tạo, chỉ để minh họa cách chụp.</footer>
+</body>
+</html>

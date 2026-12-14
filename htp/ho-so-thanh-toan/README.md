@@ -1,4 +1,4 @@
-# Hồ sơ thanh toán — biên bản nghiệm thu + phiếu thu
+# Hồ sơ thanh toán — biên bản nghiệm thu + phiếu thu + phiếu chi
 
 Business customers (banks, companies, offices) usually ask for these two papers before they pay or file a payment:
 
@@ -6,10 +6,11 @@ Business customers (banks, companies, offices) usually ask for these two papers 
 |---|---|
 | Biên bản nghiệm thu khối lượng hoàn thành (A4) | Bên A (khách) and Bên B (HTP, Giám đốc Mai Văn Trung) agree the work is done: list of hạng mục, khối lượng theo hợp đồng / thực tế, total amount, kết luận, signatures. |
 | Phiếu thu, Mẫu 01-TT (A5 landscape) | HTP's receipt under Thông tư 133/2016/TT-BTC. Signed by Giám đốc, Người lập phiếu and Người nộp tiền (no kế toán trưởng or thủ quỹ, same as HTP's existing phiếu thu). |
+| Phiếu chi, Mẫu 02-TT (A5 landscape) | The other direction: HTP paying a supplier. Same layout, plus a Hình thức line (tiền mặt / chuyển khoản, vào TK) and a Ngày chuyển / Mã giao dịch line. For a chuyển khoản it is the in-tay paper behind the bank record: sign it, staple the bank's chứng từ (UNC / giấy báo Nợ) to it, and photograph it as the Chi's biên nhận in Sổ Thu Chi. |
 
 ## Blank forms (fill by hand)
 
-`mau/bien-ban-nghiem-thu-mau.docx|pdf` and `mau/phieu-thu-mau-01TT.docx|pdf`. Print the PDF and fill it in by hand, or open the DOCX in Word and type over the dots.
+`mau/bien-ban-nghiem-thu-mau.docx|pdf`, `mau/phieu-thu-mau-01TT.docx|pdf` and `mau/phieu-chi-mau-02TT.docx|pdf`. Print the PDF and fill it in by hand, or open the DOCX in Word and type over the dots.
 
 ## A filled set for a new job
 
@@ -45,10 +46,23 @@ To rebuild the blank forms after changing the layout: `python htp/ho-so-thanh-to
 
 Company details (name, MST 1800711124, 300D Nguyễn Văn Linh, phone, Giám đốc) are constants at the top of `make_ho_so.py`.
 
+### Phiếu chi job
+
+A job.json with a `phieu_chi` key builds `phieu-chi.docx/.pdf` only (no biên bản). It uses `so_tien`, `hoa_don` and `noi_dung` as above, plus:
+
+| Field | Meaning | Empty / left out |
+|---|---|---|
+| `nguoi_nhan` | `{"ten", "mst", "dia_chi"}` of the supplier being paid | dots |
+| `chuyen_khoan` | `{"tk_nhan", "ngay", "ma_gd"}`. Present = paid by transfer (prints "Chuyển khoản" and "Kèm theo: HĐ + chứng từ chuyển khoản"). Left out = tick boxes for tiền mặt / chuyển khoản. | dots |
+| `phieu_chi` | `quyen`, `so`, `no`, `co`, `ngay`. Paying a supplier by bank is Nợ 331 / Có 112. | dots |
+
+Keep `noi_dung` short: lý do chi + the HĐ reference must fit one line or the phiếu runs to 2 pages (the script prints the page count).
+
 ## Jobs on file
 
 | Folder | Khách | Việc | Số tiền | Hóa đơn |
 |---|---|---|---|---|
+| `jobs/2026-11-03-thep-binh-minh-hd564/` | Phiếu chi to Công ty TNHH Thép Bình Minh, MST 0304238205 | Thép mạ màu 0.60, 7.103 kg, chuyển khoản | 150.015.360 đ | HĐ GTGT 564, 1C26TBM, 03/11/2026 |
 | `jobs/2026-10-23-shb-hd31/` | Ngân hàng TMCP Sài Gòn - Hà Nội (SHB), MST 1800278630 | Thay 02 kẹp dưới + sửa chữa cửa kính | 1.400.000 đ | HĐ GTGT 31, 1C26TTP, 23/10/2026 |
 
 In the SHB folder, `phieu-thu-da-ky-scan.pdf` is the signed and stamped original. Its address has no "Việt Nam", which was added to the biên bản on 18/11.

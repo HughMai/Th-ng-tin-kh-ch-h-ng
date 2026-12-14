@@ -23,7 +23,7 @@
 ## Scripts (Vietnamese, ready to use)
 
 ### Zalo first touch (cold — shop has never heard of HTP)
-> Chào anh/chị, em là [TÊN] bên **Hưng Thành Phát Door** — xưởng sản xuất cửa cuốn, cửa kéo ở Bình Thủy, Cần Thơ, làm nghề từ 2005. Bên em đang tìm thêm đại lý khu [KHU VỰC]. Khách tới tiệm anh/chị chắc cũng hay hỏi cửa cuốn — anh/chị báo kích thước qua Zalo, bên em gửi giá đại lý trong 30 phút, giao đúng hẹn, sai vật tư đền 200%. Em gửi anh/chị bảng giá ĐL tham khảo thử nha?
+> Chào anh/chị, em là [TÊN] bên **Hưng Thành Phát Door** — xưởng sản xuất cửa cuốn, cửa kéo ở Bình Thủy, Cần Thơ, làm nghề từ 2005. Bên em đang tìm thêm đại lý khu [KHU VỰC]. Khách tới tiệm anh/chị chắc cũng hay hỏi cửa cuốn — anh/chị báo kích thước qua Zalo, bên em gửi giá đại lý trong 30 phút, giao đúng hẹn, bồi thường 100% nếu sai vật tư. Em gửi anh/chị bảng giá ĐL tham khảo thử nha?
 
 ### Phone script (verify + pitch, 60 seconds)
 > "Dạ chào anh/chị, cho em hỏi đây có phải tiệm [TÊN TIỆM] không ạ? … Em là [TÊN] bên Hưng Thành Phát Door — xưởng cửa cuốn cửa kéo ở Bình Thủy, làm từ 2005. Tiệm mình có nhận đơn cửa cuốn của khách không ạ? … Bên em đang mở thêm đại lý khu mình — giá sỉ riêng, báo giá 30 phút qua Zalo, giao đúng hẹn. Em xin Zalo anh/chị gửi bảng giá tham khảo, khi nào có khách hỏi cửa cuốn anh/chị nhắn thử một đơn là biết bên em làm ăn sao liền."
@@ -50,7 +50,7 @@ Bring: bảng giá ĐL (in sẵn) ⚠️ · album ảnh công trình trên đi�
 |---|---|
 | "Tôi có mối quen rồi" | "Dạ em biết — anh/chị cứ giữ mối. Bên em chỉ xin làm **phương án so giá**: đơn nào anh/chị nhắn kích thước, em gửi giá trong 30 phút, hơn thì lấy, không hơn thì thôi. Anh/chị mất gì đâu." |
 | "HTP bán lẻ, sợ giành khách tôi" | "Công trình nào anh/chị đã báo giá là khách của anh/chị — bên em không bao giờ chào ngược. 70% doanh thu bên em là từ đại lý, giành khách của ĐL là tự đập nồi cơm mình." |
-| "Giá cao hơn chỗ khác" | Không giảm giá theo (*$100M Offers* — never be second-lowest). "Anh/chị so luôn cả: giao có đúng hẹn không, sai vật tư ai chịu, bảo hành ai đi. Bên em đền 200% nếu sai vật tư — chỗ rẻ hơn có dám ghi ra giấy vậy không?" |
+| "Giá cao hơn chỗ khác" | Không giảm giá theo (*$100M Offers* — never be second-lowest). "Anh/chị so luôn cả: giao có đúng hẹn không, sai vật tư ai chịu, bảo hành ai đi. Bên em bồi thường 100% nếu sai vật tư — chỗ rẻ hơn có dám ghi ra giấy vậy không?" |
 | "Để tôi suy nghĩ" | "Dạ. Em gửi bảng giá + ảnh công trình qua Zalo, tuần sau em ghé lại. Có khách hỏi cửa cuốn trong tuần này anh/chị cứ nhắn thử một đơn." |
 | Thợ hồ/thầu lẻ, chưa đủ tầm ĐL | Chuyển sang **Program 2 – finder fee** (`htp/referral-program.md`): "Giới thiệu công trình, lắp xong bên em gửi anh ___k ⚠️. Làm đều 3 đơn/quý thì em chuyển anh qua giá đại lý luôn." |
 

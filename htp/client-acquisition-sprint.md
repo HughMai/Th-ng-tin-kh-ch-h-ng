@@ -75,13 +75,13 @@ Hưng Thành Phát Door — Cửa Cuốn Cần Thơ
 **Mô tả OA** (paste):
 
 ```
-Xưởng sản xuất cửa cuốn đầu tiên tại Cần Thơ (2005) — 21 năm, 500+ công trình khắp ĐBSCL.
+Xưởng sản xuất cửa cuốn tại Cần Thơ từ 2005 — 21 năm, 500+ công trình khắp ĐBSCL.
 Sản xuất tại xưởng: cửa cuốn · cửa kéo · cửa nhôm kính · lan can · cầu thang kính.
 Đại lý phân phối ủy quyền MITADOOR.
 
 ✔ Khảo sát & báo giá miễn phí trong 24 giờ
-✔ Lắp xong mới thanh toán
-✔ Sai vật tư đền 200% — CO/CQ đầy đủ từng cửa
+✔ Chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại
+✔ Bồi thường 100% nếu sai vật tư — CO/CQ đầy đủ từng cửa
 ✔ Nhận sửa chữa – bảo trì cửa cuốn tận nơi
 
 235–237 Võ Văn Kiệt, P. Bình Thủy, TP. Cần Thơ
@@ -152,14 +152,14 @@ Gấp thì gọi em: 0945 042 345 ạ.
 **First pinned post** (paste — this is the trust post, it does the work of a landing page):
 
 ```
-XƯỞNG CỬA CUỐN ĐẦU TIÊN TẠI CẦN THƠ — 21 NĂM, 500+ CÔNG TRÌNH 🏠
+XƯỞNG CỬA CUỐN Ở CẦN THƠ TỪ 2005 — 21 NĂM, 500+ CÔNG TRÌNH 🏠
 
 Bên em là xưởng thật, không phải đơn vị nhận rồi giao lại cho người khác làm. Từ khảo sát → sản xuất tại xưởng → lắp đặt → bảo hành, một đầu mối chịu trách nhiệm.
 
 Bên em cam kết bằng văn bản:
 ✅ Khảo sát & báo giá miễn phí trong 24 giờ — có mặt trong ngày, nội thành không tính phí đi lại
-✅ LẮP XONG MỚI THANH TOÁN — chạy thử, nghiệm thu, ký nhận rồi mới trả tiền
-✅ SAI VẬT TƯ ĐỀN 200% giá trị hợp đồng — mỗi cửa có CO/CQ đầy đủ
+✅ CHỈ CỌC 30% — lắp xong chạy thử, nghiệm thu, ký nhận rồi mới trả phần còn lại
+✅ BỒI THƯỜNG 100% giá trị hợp đồng nếu sai vật tư — mỗi cửa có CO/CQ đầy đủ
 ✅ Đại lý phân phối ủy quyền MITADOOR
 
 Sản phẩm: cửa cuốn · cửa kéo · cửa nhôm kính · lan can · cầu thang kính
@@ -212,7 +212,7 @@ Bảo Hành Sau Sửa Chữa
 ```
 Descriptions (90 chars max each):
 ```
-Xưởng cửa cuốn đầu tiên tại Cần Thơ, 21 năm. Khảo sát miễn phí, báo giá trước khi làm.
+Xưởng cửa cuốn ở Cần Thơ 21 năm. Khảo sát miễn phí, báo giá trước khi làm.
 Thợ của xưởng, không qua trung gian. Có mặt trong ngày. Bảo hành đầy đủ sau sửa chữa.
 500+ công trình khắp ĐBSCL. Đại lý ủy quyền MITADOOR. Gọi ngay 0945 042 345.
 ```
@@ -235,8 +235,8 @@ Headlines:
 ```
 Báo Giá Cửa Cuốn Cần Thơ
 Khảo Sát Miễn Phí Trong 24h
-Lắp Xong Mới Thanh Toán
-Sai Vật Tư Đền 200%
+Chỉ Cọc 30%, Lắp Xong Mới Trả
+Bồi Thường 100% Nếu Sai Vật Tư
 Xưởng Sản Xuất Tại Cần Thơ
 21 Năm — 500+ Công Trình
 Đại Lý Ủy Quyền Mitadoor
@@ -244,8 +244,8 @@ Xưởng Sản Xuất Tại Cần Thơ
 Descriptions:
 ```
 Khảo sát & báo giá miễn phí trong 24 giờ. Có mặt trong ngày, nội thành miễn phí đi lại.
-Lắp xong nghiệm thu mới thanh toán. Sai vật tư đền 200%, CO/CQ đầy đủ từng cửa.
-Xưởng cửa cuốn đầu tiên tại Cần Thơ từ 2005. Sản xuất – lắp đặt – bảo hành một đầu mối.
+Chỉ cọc 30%, nghiệm thu mới trả phần còn lại. Bồi thường 100% nếu sai vật tư, có CO/CQ.
+Xưởng cửa cuốn tại Cần Thơ từ 2005. Sản xuất – lắp đặt – bảo hành một đầu mối.
 ```
 
 ### Ad group C — CỬA KÉO & NHÔM KÍNH
@@ -272,7 +272,7 @@ Landing pages: `/cua-keo-can-tho`, `/cua-nhom-kinh-can-tho`, `/lan-can-nhom-kinh
 ### Extensions (all campaigns)
 - **Call:** 0945 042 345, schedule 8:00–17:30
 - **Sitelinks:** Sửa chữa cửa cuốn · Báo giá cửa cuốn · Cửa nhôm kính · Công trình đã làm
-- **Callouts:** `Lắp xong mới thanh toán` · `Sai vật tư đền 200%` · `Khảo sát trong 24 giờ` · `Xưởng tại Cần Thơ` · `21 năm kinh nghiệm`
+- **Callouts:** `Cọc 30%, lắp xong mới trả` · `Đền 100% nếu sai vật tư` · `Khảo sát trong 24 giờ` · `Xưởng tại Cần Thơ` · `21 năm kinh nghiệm`
 - **Structured snippet** (Services): Cửa cuốn · Cửa kéo · Cửa nhôm kính · Lan can · Cầu thang kính · Sửa chữa · Bảo trì
 - **Location:** link the Google Business Profile to the Ads account. This also puts HTP into Maps ad slots — which is the *only* way onto Maps results while organic Maps ranking is still blocked.
 

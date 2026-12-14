@@ -8,7 +8,8 @@ Bố cục chép theo cái thị trường đang chạy (xem README, mục "Vì 
 đầu tờ navy có logo + hotline (Austdoor, Á Châu), dải vàng ghi rõ bán gì, tiêu đề chữ to in hoa,
 dải số liệu lớn kiểu "HƠN 4000 BỘ CỬA" của Austdoor, ô sản phẩm có ảnh thật + nhãn "TỪ … đ/m²",
 ô ưu đãi có hạn, dải gọi màu vàng có QR Zalo; mặt sau là bảng giá kiểu Á Châu Door.
-Nội dung giữ ba điều chỉ HTP dám in: lắp xong mới trả tiền (0/24 đối thủ), đền 200% (1/24), CO/CQ.
+Nội dung giữ ba điều chỉ HTP dám in: chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại (0/24 đối thủ),
+bồi thường 100% nếu sai vật tư (1/24), CO/CQ.
 
 Giá KHÔNG gõ tay: đọc từ product/htp-crm/pricing.py qua generate.py (chỉ đọc). Ảnh đều là ảnh thật
 công trình HTP (htp/cong-trinh/projects, không phải công trình đại lý).
@@ -24,7 +25,8 @@ import generate as F  # bảng giá: NHOM_CUON, NHOM_KINH, CUA_KEO_MAU, gia(), P
 HERE = Path(__file__).resolve().parent
 HTP = HERE.parent
 ANH = HERE / "anh"
-PHONE = "0913 574 077"
+PHONE = "0974 387 181"   # hotline + Zalo; qr-zalo-khach.svg opens zalo.me/0974387181
+PHONE2 = "0963 021 639"  # số thứ hai, in nhỏ ở đầu tờ và dải gọi
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 # ⚠️ Ưu đãi: ba chưa chốt giá bảo dưỡng (repair-offer.md). Giá thị trường Cần Thơ 300–500k/lần.
@@ -74,8 +76,8 @@ PRODUCTS = [  # (ảnh, tên, các dòng, khóa giá)
     ("kinh.jpg", "Nhôm kính", "Cửa đi · Cửa sổ · Vách · Lan can", "kinh"),
 ]
 NUMBERS = [("21 năm", "làm cửa ở Cần Thơ, từ 2005"), ("500+", "công trình đã lắp"),
-           ("200%", "đền nếu sai vật liệu")]
-CAM_KET = ["Lắp xong, nghiệm thu rồi mới thanh toán", "Sai vật liệu cam kết: đền 200% hợp đồng",
+           ("100%", "bồi thường nếu sai vật tư")]
+CAM_KET = ["Chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại", "Bồi thường 100% nếu sai vật tư",
            "Mỗi bộ cửa có giấy CO/CQ", "Báo giá trước, chốt giá nào làm giá đó"]
 ADDR = "235–237 Võ Văn Kiệt (281 cũ), P. Bình Thủy, TP. Cần Thơ"
 HOURS = "8:00–17:30, thứ 2 – thứ 7 · hungthanhphat.vn"
@@ -116,6 +118,7 @@ img { display: block; }
 .hdr .hl { margin-left: auto; text-align: right; line-height: 1.1; }
 .hdr .hl span { display: block; color: #C9D4E3; }
 .hdr .hl b { font-family: "Barlow C"; font-weight: 800; color: var(--amber); letter-spacing: .01em; }
+.hdr .hl b i { display: block; font-style: normal; font-weight: 700; color: #fff; font-size: .62em; }
 .strip { background: var(--amber); color: var(--navy); text-align: center; font-family: "Barlow C"; font-weight: 800;
          text-transform: uppercase; letter-spacing: .03em; }
 
@@ -153,6 +156,7 @@ img { display: block; }
 .cta { background: var(--amber); color: var(--navy); display: grid; align-items: center; }
 .cta .k { font-family: "Barlow C"; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
 .cta .n { font-family: "Barlow C"; font-weight: 800; line-height: .95; letter-spacing: .005em; }
+.cta .n small { font-size: .45em; font-weight: 700; margin-left: .4em; }
 .cta p { line-height: 1.3; }
 .cta .q { background: #fff; }
 .cta .q img { width: 100%; height: auto; }
@@ -164,8 +168,8 @@ img { display: block; }
 def header(logo_mm: float) -> str:
     return f"""<div class="hdr">
       <img class="logo" src="anh/logo.png" alt="Logo HTP" style="width:{logo_mm}mm;height:{logo_mm}mm">
-      <div class="nm"><b>Hưng Thành Phát Door</b><span>Xưởng cửa cuốn đầu tiên ở Cần Thơ · từ 2005</span></div>
-      <div class="hl"><span>Hotline / Zalo</span><b>{PHONE}</b></div>
+      <div class="nm"><b>Hưng Thành Phát Door</b><span>Xưởng cửa cuốn ở Cần Thơ từ 2005</span></div>
+      <div class="hl"><span>Hotline / Zalo</span><b>{PHONE}<i>{PHONE2}</i></b></div>
     </div>
     <div class="strip">Cửa cuốn &nbsp;•&nbsp; Cửa kéo &nbsp;•&nbsp; Cửa nhôm kính &nbsp;•&nbsp; Motor &amp; phụ kiện</div>"""
 
@@ -173,9 +177,9 @@ def header(logo_mm: float) -> str:
 def hero() -> str:
     return """<div class="hero">
       <div class="tx">
-        <h1>Lắp xong<br>nghiệm thu<em>mới trả tiền</em></h1>
+        <h1>Chỉ cọc 30%<br>lắp xong chạy thử<em>mới trả hết</em></h1>
         <p class="sub">Xưởng <b>tự sản xuất, tự lắp</b>, không qua trung gian. Cửa chạy thử,
-          anh/chị nghiệm thu, ký nhận rồi mới thanh toán.</p>
+          anh/chị nghiệm thu, ký nhận rồi mới trả phần còn lại.</p>
       </div>
       <figure><img src="anh/hero.jpg" alt="Cửa cuốn xưởng lắp cho nhà đang xây">
         <figcaption>Công trình thật của xưởng</figcaption></figure>
@@ -202,8 +206,8 @@ def offer() -> str:
 
 def cta(note: str) -> str:
     return f"""<div class="cta">
-      <div><div class="k">Gọi hoặc nhắn Zalo ngay</div><div class="n">{PHONE}</div><p>{note}</p></div>
-      <div class="q"><img src="qr-zalo.svg" alt="QR Zalo"></div>
+      <div><div class="k">Gọi hoặc nhắn Zalo ngay</div><div class="n">{PHONE}<small>{PHONE2}</small></div><p>{note}</p></div>
+      <div class="q"><img src="qr-zalo-khach.svg" alt="QR Zalo"></div>
     </div>"""
 
 
@@ -388,6 +392,7 @@ def pdf(html: Path, pages: int) -> Path:
     """HTML → PDF bằng Edge; báo lỗi nếu số trang sai (nội dung tràn sang trang sau)."""
     import fitz  # PyMuPDF
     out = html.with_suffix(".pdf")
+    out.unlink(missing_ok=True)  # Edge can return without writing; a stale PDF must not pass the page check
     subprocess.run([EDGE, "--headless", "--disable-gpu", "--no-first-run", "--no-pdf-header-footer",
                     f"--user-data-dir={Path(tempfile.gettempdir()) / 'edge-pdf'}",
                     f"--print-to-pdf={out}", html.as_uri()], check=True, capture_output=True)

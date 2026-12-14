@@ -105,6 +105,9 @@ td.write i { display: inline-block; width: 28mm; height: 3.6mm; border-bottom: 1
 .keo-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-bottom: 3mm; }
 .keo-pics img { width: 100%; height: 30mm; object-fit: contain; }
 .keo-pics figcaption { font-size: var(--fs-4); font-weight: 700; color: var(--ink); text-align: center; margin-top: 1mm; }
+/* bản riêng cửa kéo: cả trang chỉ một mục → ảnh lớn ngang trang, bảng giá bên dưới */
+.solo .menu.keo { grid-template-columns: 1fr; }
+.solo .keo-pics img { height: 78mm; }
 
 /* ghi chú: chữ thường, đầu dòng là một nan nhỏ — không khung bo góc */
 .notes { list-style: none; margin-top: 3mm; font-size: var(--fs-4); color: var(--text); line-height: 1.4; }
@@ -133,7 +136,7 @@ td.write i { display: inline-block; width: 28mm; height: 3.6mm; border-bottom: 1
     <div class="cv-brand">HƯNG THÀNH PHÁT</div>
     <h1>BẢNG BÁO GIÁ</h1>
     <p class="cv-sub">Cửa cuốn · Cửa kéo · Cửa nhôm kính — Sản xuất · Lắp đặt · Bảo hành tại Cần Thơ, từ 2005</p>
-    <p class="cv-tag">Giá vật tư và công lắp đặt, áp dụng từ 11/11/2026, chưa gồm VAT</p>
+    <p class="cv-tag">Giá vật tư và công lắp đặt, áp dụng từ 23/11/2026, chưa gồm VAT</p>
   </header>
   <div class="promise">
     <p><b>Đặt cọc 30%, lắp đặt xong mới thanh toán.</b> Sai vật tư đã cam kết, HTP bồi thường
@@ -344,7 +347,7 @@ td.write i { display: inline-block; width: 28mm; height: 3.6mm; border-bottom: 1
 
 <section class="page">
   <h2 class="slat"><span class="slat-t">Cửa kéo</span><span class="slat-a">Có lá · Không lá · đ/m²</span></h2>
-  <div class="menu">
+  <div class="menu keo">
     <div class="col keo-pics">
       <figure><img class="" src="anh/keo_co_la.jpg" alt="Cửa kéo có lá"><figcaption>Cửa kéo có lá</figcaption></figure>
       <figure><img class="" src="anh/keo_khong_la.jpg" alt="Cửa kéo không lá"><figcaption>Cửa kéo không lá</figcaption></figure>

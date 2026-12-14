@@ -575,7 +575,7 @@ that is what the test is for.
 | Đại lý Mitadoor | 🟠 True but **invisible online** — get it on the site before bidding on it |
 | Trả lời trong 30 phút | 🟠 Real internal habit, never published. Publishing it commits the family — confirm they can hold it T2–T7 |
 | Bảo hành 2–3 năm | 🔴 **Unwritten.** Do not put a warranty number in an ad until §2.5 is done |
-| Đền 200% sai vật tư | 🔴 Dealer kit only. Needs Dad's sign-off before public use |
+| Bồi thường 100% nếu sai vật tư | 🔴 Dealer kit only. Needs Dad's sign-off before public use |
 | 15 lượt/tuần cap | 🟠 Set the real number with the crew first. If you say 15, honour 15 |
 
 ---

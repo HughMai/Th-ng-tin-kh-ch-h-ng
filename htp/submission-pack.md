@@ -12,7 +12,7 @@
 > Email: hungthanhphat6688@gmail.com · Website: https://hungthanhphat.vn
 > Giờ làm việc: 8:00–17:30, Thứ 2 – Thứ 7
 >
-> Xưởng sản xuất và lắp đặt cửa cuốn đầu tiên tại Cần Thơ (2005) — 21 năm, 500+ công trình khắp Đồng Bằng Sông Cửu Long. Sản xuất tại xưởng: cửa cuốn, cửa kéo, cửa nhôm kính. Khảo sát & báo giá miễn phí trong 24 giờ · Lắp xong mới thanh toán · Sai vật tư đền 200%. Nhận sửa chữa – bảo trì cửa cuốn tận nơi.
+> Xưởng sản xuất và lắp đặt cửa cuốn tại Cần Thơ từ 2005 — 21 năm, 500+ công trình khắp Đồng Bằng Sông Cửu Long. Sản xuất tại xưởng: cửa cuốn, cửa kéo, cửa nhôm kính. Khảo sát & báo giá miễn phí trong 24 giờ · Chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại · Bồi thường 100% nếu sai vật tư. Nhận sửa chữa – bảo trì cửa cuốn tận nơi.
 
 *(Chú ý: mọi nơi phải ghi đúng địa chỉ Võ Văn Kiệt — KHÔNG dùng địa chỉ cũ 105 Đường 3/2.)*
 
@@ -27,7 +27,7 @@
 >
 > Em là [TÊN], đại diện **Hưng Thành Phát Door** — xưởng sản xuất cửa cuốn hoạt động tại Cần Thơ từ năm 2005 (21 năm, hơn 500 công trình tại Cần Thơ và miền Tây). Em thấy bài "5 Đơn vị cung cấp cửa cuốn tại Cần Thơ" của trang rất hữu ích cho người dân, và xin đề xuất bổ sung bên em vào danh sách để bài viết thêm đầy đủ.
 >
-> Điểm khác biệt để anh/chị tham khảo khi viết: xưởng sản xuất trực tiếp tại Bình Thủy (không phải đại lý thương mại), khảo sát & báo giá miễn phí trong 24 giờ, **lắp xong mới thanh toán**, và cam kết **đền 200% nếu sai vật tư** — công bố ngay trên website.
+> Điểm khác biệt để anh/chị tham khảo khi viết: xưởng sản xuất trực tiếp tại Bình Thủy (không phải đại lý thương mại), khảo sát & báo giá miễn phí trong 24 giờ, **chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại**, và cam kết **bồi thường 100% nếu sai vật tư** — công bố ngay trên website.
 >
 > [DÁN KHỐI THÔNG TIN CHUẨN Ở TRÊN]
 >
@@ -55,15 +55,15 @@ DONE
 >
 > [DÁN KHỐI THÔNG TIN CHUẨN Ở TRÊN]
 >
-> Nếu cần hình công trình thực tế hoặc muốn viết chi tiết hơn về cam kết đền 200% sai vật tư / lắp xong mới thanh toán, anh/chị cứ nhắn em. Cảm ơn anh/chị!
+> Nếu cần hình công trình thực tế hoặc muốn viết chi tiết hơn về cam kết bồi thường 100% nếu sai vật tư / chỉ cọc 30%, lắp xong mới trả phần còn lại, anh/chị cứ nhắn em. Cảm ơn anh/chị!
 
 ---
 
 ## 4. Chợ Tốt — 2 tin đăng miễn phí (chotot.com → Đăng tin → Dịch vụ, khu vực Cần Thơ)
 
 **Tin 1 — Lắp đặt:**
-- **Tiêu đề:** Cửa cuốn Cần Thơ — xưởng sản xuất 21 năm, báo giá 24h, lắp xong mới thanh toán
-- **Nội dung:** Xưởng Hưng Thành Phát (Bình Thủy, từ 2005) sản xuất & lắp đặt cửa cuốn, cửa kéo, cửa nhôm kính khắp Cần Thơ và miền Tây. Khảo sát + báo giá miễn phí trong 24 giờ. Lắp xong nghiệm thu mới thanh toán. Sai vật tư đền 200%. Hơn 500 công trình. Gọi/Zalo: **0945 042 345**. Web: hungthanhphat.vn
+- **Tiêu đề:** Cửa cuốn Cần Thơ — xưởng sản xuất 21 năm, báo giá 24h, cọc 30%, lắp xong mới trả
+- **Nội dung:** Xưởng Hưng Thành Phát (Bình Thủy, từ 2005) sản xuất & lắp đặt cửa cuốn, cửa kéo, cửa nhôm kính khắp Cần Thơ và miền Tây. Khảo sát + báo giá miễn phí trong 24 giờ. Chỉ cọc 30%, lắp xong nghiệm thu mới trả phần còn lại. Bồi thường 100% nếu sai vật tư. Hơn 500 công trình. Gọi/Zalo: **0945 042 345**. Web: hungthanhphat.vn
 - Ảnh: 5–6 tấm công trình đẹp nhất (trước/sau càng tốt), 1 tấm mặt tiền xưởng.
 
 **Tin 2 — Sửa chữa/bảo trì:**
@@ -76,11 +76,11 @@ DONE
 ## 5. Google Business Profile — nội dung dán vào
 
 **Mô tả doanh nghiệp (dưới 750 ký tự):**
-> Hưng Thành Phát Door — xưởng sản xuất cửa cuốn đầu tiên tại Cần Thơ, hoạt động từ 2005. Chúng tôi sản xuất tại xưởng và lắp đặt trọn gói cửa cuốn, cửa kéo, cửa nhôm kính cho nhà phố, cửa hàng và nhà xưởng khắp Cần Thơ và Đồng Bằng Sông Cửu Long — hơn 500 công trình trong 21 năm. Cam kết: khảo sát & báo giá miễn phí trong 24 giờ, lắp xong nghiệm thu mới thanh toán, sai vật tư đền 200%. Nhận sửa chữa và bảo trì cửa cuốn tận nơi: motor, bình lưu điện, remote, tra dầu chỉnh ray. Liên hệ 0945 042 345 (gọi/Zalo).
+> Hưng Thành Phát Door — xưởng sản xuất cửa cuốn tại Cần Thơ, hoạt động từ 2005. Chúng tôi sản xuất tại xưởng và lắp đặt trọn gói cửa cuốn, cửa kéo, cửa nhôm kính cho nhà phố, cửa hàng và nhà xưởng khắp Cần Thơ và Đồng Bằng Sông Cửu Long — hơn 500 công trình trong 21 năm. Cam kết: khảo sát & báo giá miễn phí trong 24 giờ, chỉ cọc 30%, lắp xong nghiệm thu mới trả phần còn lại, bồi thường 100% nếu sai vật tư. Nhận sửa chữa và bảo trì cửa cuốn tận nơi: motor, bình lưu điện, remote, tra dầu chỉnh ray. Liên hệ 0945 042 345 (gọi/Zalo).
 
 **Danh mục:** chính = Nhà cung cấp cửa cuốn (Door supplier / Garage door supplier); phụ = Cửa hàng cửa, Dịch vụ sửa chữa (Door installation/repair).
 **Dịch vụ (thêm từng mục):** Lắp cửa cuốn · Lắp cửa kéo · Cửa nhôm kính · Sửa cửa cuốn · Thay bình lưu điện · Thay motor · Bảo trì định kỳ · Khảo sát báo giá miễn phí.
-**Bài đăng đầu tiên (Google Post):** dùng bài "giới thiệu + đền 200%" trong `htp/social-pack.md`, kèm 1 ảnh công trình + nút "Gọi ngay".
+**Bài đăng đầu tiên (Google Post):** dùng bài "giới thiệu + bồi thường 100%" trong `htp/social-pack.md`, kèm 1 ảnh công trình + nút "Gọi ngay".
 **Ảnh:** tối thiểu 10 tấm ngay (mặt tiền xưởng, đội thợ, 8 công trình).
 
 ---

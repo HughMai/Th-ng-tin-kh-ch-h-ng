@@ -26,6 +26,9 @@ LIEN_HE = "Liên hệ"
 # Hai bản: giá khách lẻ và giá đại lý. Hai tờ giống hệt nhau, chỉ khác con số —
 # không đóng dấu phân loại lên giấy (Hughie, 2026-08-11): nhìn giá là biết bản nào.
 BAN = [("KH", "to-roi-khach-le"), ("DL", "to-roi-dai-ly")]
+# Số gọi, số thứ hai và QR Zalo theo bản: khách lẻ dùng hotline 0974 (13/12/2026), đại lý giữ đường dây đại lý.
+ZALO = {"KH": ("0974 387 181", "0963 021 639", "qr-zalo-khach.svg"),
+        "DL": ("0913 574 077", "", "qr-zalo.svg")}
 
 
 def gia(product: str, cong_nghe: str, mau: str, tier: str) -> str:
@@ -226,7 +229,11 @@ def keo_rows(tier) -> str:
     return "\n".join(out)
 
 
-def front() -> str:
+def front(tier) -> str:
+    phone, phone2, qr = ZALO[tier]
+    # inline style so the dealer HTML stays byte-identical
+    small = (f'<small style="font-size:.55em;font-weight:700;margin-left:.4em">{phone2}</small>'
+             if phone2 else "")
     promises = "\n".join(
         f'      <div class="pr"><span class="tick">✓</span><span><b>{t}</b>'
         f'<span class="d">{d}</span></span></div>' for t, d in PROMISES)
@@ -259,10 +266,10 @@ def front() -> str:
     <div class="lead">Khảo sát miễn phí nội thành.</div>
 
     <div class="cta">
-      <div class="qbox"><img src="qr-zalo.svg" alt="Mã QR nhắn Zalo cho Hưng Thành Phát"></div>
+      <div class="qbox"><img src="{qr}" alt="Mã QR nhắn Zalo cho Hưng Thành Phát"></div>
       <div class="r">
         <div class="lbl">Gọi hoặc nhắn Zalo</div>
-        <div class="phone">0913 574 077</div>
+        <div class="phone">{phone}{small}</div>
         <div class="note">Chụp giúp em <b>tấm hình chỗ cần lắp</b> gửi qua Zalo —
           bên em báo giá <b>trong ngày</b>. Chưa có số đo cũng được.</div>
       </div>
@@ -344,7 +351,7 @@ def back(tier) -> str:
         08:00–17:30, Thứ 2 – Thứ 7 · hungthanhphat.vn · Khảo sát miễn phí nội thành
       </div>
       <div class="ph">
-        <div class="n">0913 574 077</div>
+        <div class="n">{ZALO[tier][0]}</div>
         <span>Gọi hoặc nhắn Zalo</span>
       </div>
     </div>
@@ -364,8 +371,8 @@ def build(tier: str) -> str:
 
 <!-- ══════════ KHỔ 1 — MẶT TRƯỚC ══════════ -->
 <section class="sheet">
-{front()}
-{front()}
+{front(tier)}
+{front(tier)}
 </section>
 
 <!-- ══════════ KHỔ 2 — MẶT SAU ══════════ -->

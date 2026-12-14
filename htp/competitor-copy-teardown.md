@@ -40,8 +40,8 @@ offers it.**
 | Lane | Who else claims it | Verdict |
 |---|---|---|
 | **Lắp xong mới thanh toán** | **0 / 24** | **Strongest asset HTP owns.** Nobody in the sample lets the customer hold the money until acceptance. Lead with this. |
-| **Đền 200% sai vật tư** | 1 / 24 (austdoorvina, and that's generic đổi-trả language, not a contract clause) | Effectively unique. Second-strongest. |
-| **CO/CQ mỗi bộ cửa** | 3 / 24 | Rare. Strong supporting proof — it makes the 200% claim checkable. |
+| **Bồi thường 100% nếu sai vật tư** | 1 / 24 (austdoorvina, and that's generic đổi-trả language, not a contract clause) | Effectively unique. Second-strongest. |
+| **CO/CQ mỗi bộ cửa** | 3 / 24 | Rare. Strong supporting proof — it makes the 100% claim checkable. |
 | **Khảo sát miễn phí** | **10 / 24** | ⚠️ **Table stakes, not a differentiator.** Stop selling it as one. |
 
 The salvageable part of the survey offer is **"trong ngày"** — same-day attendance. Not one
@@ -401,7 +401,7 @@ than the retail keyword competition, and nothing in HTP's current plans addresse
 2. **Zero local proof.** Nothing in 36 creatives says Cần Thơ. It is all *toàn quốc*. A
    national brand cannot credibly say "bên em ở 235–237 Võ Văn Kiệt, ghé xưởng xem".
 3. **No risk reversal.** *"Bảo hành trọn đời"* is a big but unfalsifiable claim — lifetime
-   warranty on what, under which conditions? There is **no 200% compensation, no CO/CQ per
+   warranty on what, under which conditions? There is **no 100% compensation, no CO/CQ per
    door, no pay-after-install** anywhere in their campaign.
 4. **Discount-trained buyers.** 10%, 15%, *"5-15% trong tháng này"* — a permanent rolling
    promo teaches customers to wait for the next one.
@@ -421,7 +421,7 @@ Do not fight on keywords, budget, or breadth. Fight where a national advertiser 
 cannot follow:
 
 - **Local specificity** — the address, the xưởng, the family, 21 years in Cần Thơ.
-- **The guarantee stack** — 200% đền, CO/CQ, lắp xong mới thanh toán. Adoor has none of it.
+- **The guarantee stack** — bồi thường 100%, CO/CQ, lắp xong mới thanh toán. Adoor has none of it.
 - **Human copy** — literally any real sentence outperforms *"Giá chỉ B. Dịch vụ hạng A."*
 - **Defend the dealers first.** They are 70% of revenue and under active national attack.
 

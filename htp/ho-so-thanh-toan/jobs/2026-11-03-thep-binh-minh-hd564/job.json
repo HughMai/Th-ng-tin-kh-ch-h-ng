@@ -1,0 +1,16 @@
+{
+  "nguoi_nhan": {
+    "ten": "Công ty TNHH Thép Bình Minh",
+    "mst": "0304238205",
+    "dia_chi": "Lô 56, Đường số 2, KCN Tân Tạo, Phường Tân Tạo, TP. Hồ Chí Minh"
+  },
+  "so_tien": 150015360,
+  "hoa_don": {"so": "564", "ky_hieu": "1C26TBM", "ngay": "03/11/2026"},
+  "noi_dung": "Thanh toán tiền thép mạ màu 0.60",
+  "chuyen_khoan": {
+    "tk_nhan": "☐ 116 002 993 030 VietinBank   ☐ 3 111 115 082 BIDV",
+    "ngay": "",
+    "ma_gd": ""
+  },
+  "phieu_chi": {"quyen": "", "so": "", "no": "331", "co": "112", "ngay": ""}
+}

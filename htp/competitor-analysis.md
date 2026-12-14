@@ -7,7 +7,7 @@
 2. **Page-1 toplists list competitors, not HTP.** [canthoreview.vn's "5 đơn vị cung cấp cửa cuốn tại Cần Thơ"](https://canthoreview.vn/topAZ/cua-cuon-tai-can-tho) (runs page 1) lists MTDoor, Phát Thành Đạt, Quốc Hải, Cửa Cuốn Miền Tây — no HTP. It's operated by TOPAZ MEDIA (a content shop) — contact them for inclusion ⚠️ (likely free or cheap). [toplistcantho.com's Top 11](https://toplistcantho.com/cua-cuon-can-tho/) *does* mention HTP — one listing exists, get the rest.
 3. **NAP inconsistency is bleeding brand searches.** The only directory hit for "Hưng Thành Phát cửa cuốn Cần Thơ" ([googlemediavn.com](https://googlemediavn.com/cong-ty-cua-cuon-cua-keo-hung-thanh-phat-tai-can-tho-0913574077/)) shows the **old address (105 Đường 3/2, Ninh Kiều)** — customers get sent to a showroom HTP left in 2022. Request an update ⚠️; make every listing read 235–237 Võ Văn Kiệt, Bình Thủy.
 4. **The repair wedge is contested by SEO farms, not real local shops** — and HTP already has the landing page. "Sửa cửa cuốn Cần Thơ" results are dominated by bait-pricing networks ("sửa 100K giảm 50%, 15 phút tới" — [thosuacua.com](https://thosuacua.com/sua-cua-cuon/sua-cua-cuon-tai-can-tho.html), suacuacuonnhanh24h.com, webflow clones) that quote low and charge high. Counter-position with what they can't copy: *xưởng thật 21 năm ở Bình Thủy, giá báo trước khi làm, không câu kéo*. Every repair = future thay mới + bảo trì contract (reactivation campaign feeds on this). Free distribution: a **Chợ Tốt dịch vụ** listing ([chotot.com/dich-vu-can-tho](https://www.chotot.com/dich-vu-can-tho) — almost no cửa cuốn presence) + GBP service entries.
-5. **The dealer war is already on — sharpen the counter.** [Alpha Door](https://www.cuacuonalpha.com/lap-dat-cua-cuon-gia-re-chat-luong-tai-can-tho) openly recruits thợ with "phân phối giá sỉ" from HCM; Austdoor signed nhôm kính shop [Việt Dũng Cần Thơ](https://vietdungcantho.vn/dai-ly-cua-cuon-austdoor-tai-can-tho-viet-dung-can-tho/) as a dealer. HTP's counter (already in dealer-kit, now say it explicitly when a shop answers "tôi lấy Austdoor/Alpha rồi"): *hàng đặt theo kích thước từ xưởng địa phương 3–7 ngày, không chờ hàng HCM; lấy song song, so từng đơn; sai vật tư đền 200% — hãng nào dám ký vậy?*
+5. **The dealer war is already on — sharpen the counter.** [Alpha Door](https://www.cuacuonalpha.com/lap-dat-cua-cuon-gia-re-chat-luong-tai-can-tho) openly recruits thợ with "phân phối giá sỉ" from HCM; Austdoor signed nhôm kính shop [Việt Dũng Cần Thơ](https://vietdungcantho.vn/dai-ly-cua-cuon-austdoor-tai-can-tho-viet-dung-can-tho/) as a dealer. HTP's counter (already in dealer-kit, now say it explicitly when a shop answers "tôi lấy Austdoor/Alpha rồi"): *hàng đặt theo kích thước từ xưởng địa phương 3–7 ngày, không chờ hàng HCM; lấy song song, so từng đơn; bồi thường 100% nếu sai vật tư — hãng nào dám ký vậy?*
 
 ---
 
@@ -16,7 +16,7 @@
 | Tier | Players | Strength | Weakness to exploit |
 |---|---|---|---|
 | National brands & their dealers | Austdoor (đại lý: Việt Dũng, Tâm Nguyên…), Adoor (Bình Thủy, 0915 676 764), Alpha Door (HCM, giá sỉ cho thợ) | Brand recognition, published price tables, big SEO | Not local fabricators — stock sizes/lead times from HCM; dealer margins thin; no on-the-ground 21-year reputation |
-| Local fabricators/installers | Quốc Hải (Cái Răng, cuacuoncantho.vn — owns the exact-match domain), MTDoor (Bình Thủy), Phát Thành Đạt (Ninh Kiều), Cửa Cuốn Miền Tây (Cái Răng), Phước Sanh, Trung Quang, Phú Quý, Phát Minh Châu, Quốc Sô | Real shops, directory presence, some own great domains | None visibly promise quote speed, install-date reliability, or any written guarantee — HTP's 30-phút/đúng hẹn/đền-200% stack is unanswered ⚠️ verify by calling 2–3 as a customer |
+| Local fabricators/installers | Quốc Hải (Cái Răng, cuacuoncantho.vn — owns the exact-match domain), MTDoor (Bình Thủy), Phát Thành Đạt (Ninh Kiều), Cửa Cuốn Miền Tây (Cái Răng), Phước Sanh, Trung Quang, Phú Quý, Phát Minh Châu, Quốc Sô | Real shops, directory presence, some own great domains | None visibly promise quote speed, install-date reliability, or any written guarantee — HTP's 30-phút/đúng hẹn/bồi-thường-100% stack is unanswered ⚠️ verify by calling 2–3 as a customer |
 | Repair SEO farms | thosuacua.com, suacuacuonnhanh24h.com, thochuyennghiep24h, Nguyễn Gia ("15 phút tới", Bình Thủy) | Own the "sửa cửa cuốn" SERP, 24/24 claims | Bait pricing erodes trust; no workshop, no warranty behind them — "xưởng thật, giá thật" beats them with locals |
 
 **Brand-confusion hazard:** Cửa Cuốn *Thành Phát*, *Tâm Thành Phát*, *Huy Thành Phát*, *Phát Thành Đạt*, Thành Phát Door all exist (mostly HCM, one in Ninh Kiều). A satisfied customer telling a friend "kiếm Thành Phát đó" can land the friend on a competitor. Mitigations: always say **Hưng Thành Phát Door** in posts/replies; GBP + reviews strength; the forwardable referral message (already in referral-program.md) carries the exact name + phone.
@@ -28,7 +28,7 @@
 
 ## What nobody in the market does (HTP's open lanes)
 
-1. Written **200% wrong-materials guarantee** — unique, underused; belongs in every post, quote footer, and dealer pitch.
+1. Written **100% wrong-materials guarantee** — unique, underused; belongs in every post, quote footer, and dealer pitch.
 2. **Named speed promise** ("Khảo sát & báo giá trong 24 giờ", 30-phút Zalo quote) — no competitor names a speed.
 3. **Pay-after-install** (lắp xong mới thanh toán) — trust weapon against bait-pricing fatigue.
 4. **Bảo trì định kỳ contracts** — nobody sells prevention; HTP's reactivation campaign is first to market.
@@ -50,7 +50,7 @@
 
 - Don't copy the 24/24 or 100K-bait games — trust is HTP's whole moat.
 - Don't publish full price tables in response to Adoor without Dad's margin math ⚠️.
-- Don't badmouth named competitors in posts/replies — "xưởng thật, giá báo trước, đền 200%" says it without naming anyone.
+- Don't badmouth named competitors in posts/replies — "xưởng thật, giá báo trước, bồi thường 100%" says it without naming anyone.
 
 ---
 

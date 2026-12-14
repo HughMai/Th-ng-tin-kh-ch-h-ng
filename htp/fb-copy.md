@@ -32,7 +32,7 @@ local who isn't following. That button is the highest-ROI free thing on the page
 
 **Tiểu sử / Intro** (255 char limit — this is 225):
 ```
-Xưởng cửa gia đình ở Bình Thủy, Cần Thơ, làm nghề từ 2005. Cửa cuốn · cửa kéo · nhôm kính · kính cường lực. Sai vật tư đền 200%, có CO/CQ. Lắp xong chạy thử, ký nghiệm thu rồi mới trả tiền. Khảo sát trong ngày. ☎ 0945 042 345
+Xưởng cửa gia đình ở Bình Thủy, Cần Thơ, làm nghề từ 2005. Cửa cuốn · cửa kéo · nhôm kính · kính cường lực. Bồi thường 100% nếu sai vật tư, có CO/CQ. Chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại. Khảo sát trong ngày. ☎ 0945 042 345
 ```
 
 **Giới thiệu / About (dài):**
@@ -99,7 +99,7 @@ Nobody in the market writes this post. 9 of 24 competitors lead with *giá tốt
 >
 > Cái bên em làm được là ráp lại phương án cho vừa túi tiền: cùng khổ cửa, đổi loại lá, đổi motor, bỏ bớt phụ kiện chưa cần tới. Anh chị nói ngân sách, bên em tính lại.
 >
-> Còn thứ không đổi: lắp xong, chạy thử, anh chị ký nghiệm thu rồi mới trả tiền.
+> Còn thứ không đổi: chỉ cọc 30%, lắp xong chạy thử, anh chị ký nghiệm thu rồi mới trả phần còn lại.
 >
 > 📞 0945 042 345 · 🏠 235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ · hungthanhphat.vn
 > #cuacuoncantho #nhomkinhcantho #hungthanhphatdoor
@@ -118,7 +118,7 @@ Per `social-pack.md`, this shape reliably gets the most engagement on the page.
 >
 > Suốt 21 năm bên em không chạy quảng cáo. Khách tới hầu hết là do khách cũ chỉ qua — nhà này làm xong chỉ nhà kia, tiệm này chỉ tiệm nọ.
 >
-> Giữ được cái đó bằng đúng một cách: giao đúng thứ đã ghi trong hợp đồng, và lắp xong chạy thử rồi mới nhận tiền.
+> Giữ được cái đó bằng đúng một cách: giao đúng thứ đã ghi trong hợp đồng, và chỉ lấy cọc 30%, lắp xong chạy thử rồi mới nhận phần còn lại.
 >
 > Cảm ơn bà con Cần Thơ đã tin một cái xưởng gia đình suốt chừng đó năm 🙏
 >
@@ -177,7 +177,7 @@ Per `social-pack.md`, this shape reliably gets the most engagement on the page.
 >
 > Đó cũng đúng là chỗ dễ bớt tiền mà khách khó thấy: lắp xong cửa nào nhìn cũng như nhau, một năm sau mới biết cửa nào còn kéo nhẹ tay.
 >
-> Nên bên em ghi rõ loại ray, loại bánh xe trong hợp đồng để anh chị đối chiếu. Sai so với hợp đồng, bên em đền 200%.
+> Nên bên em ghi rõ loại ray, loại bánh xe trong hợp đồng để anh chị đối chiếu. Sai so với hợp đồng, bên em bồi thường 100%.
 >
 > Lắp xong kéo thử trước mặt anh chị, êm rồi mới tính tiền.
 >
@@ -252,7 +252,7 @@ what makes those 60+ project folders postable.
 >
 > Bên em đăng luôn mấy tấm này vì nó là câu trả lời cho thứ anh chị hay hỏi: cửa này ai làm. Người trong hình là thợ bên em, hàng trong hình ra từ xưởng Võ Văn Kiệt. Bên em không nhận đơn rồi giao lại cho người khác.
 >
-> Xong bên em dọn, chạy thử trước mặt chủ nhà, ký nghiệm thu rồi mới nhận tiền.
+> Chủ nhà chỉ cọc 30%. Xong bên em dọn, chạy thử trước mặt chủ nhà, ký nghiệm thu rồi mới nhận phần còn lại.
 >
 > 📞 0945 042 345 · 🏠 235–237 Võ Văn Kiệt, Bình Thủy, Cần Thơ · hungthanhphat.vn
 > #cuacuoncantho #nhomkinhcantho #hungthanhphatdoor
@@ -276,7 +276,7 @@ Needs **≥3 facts, at least one from the customer's side** (Hermes intake, `cop
 >
 > [FACT KHÓ/LẠ — cái gì riêng ở nhà này. VD: "Nhà gần sông, chú sợ hơi muối ăn ray nên bên em đi ron kín hết khe."]
 >
-> Lắp xong bên em chạy thử trước mặt [anh/chị/chú], ký nghiệm thu rồi mới nhận tiền — như mọi nhà bên em làm.
+> [Anh/chị/chú] chỉ cọc 30%. Lắp xong bên em chạy thử trước mặt [anh/chị/chú], ký nghiệm thu rồi mới nhận phần còn lại, như mọi nhà bên em làm.
 >
 > Nhà mình sắp làm cửa thì nhắn kích thước ngang × cao, 30 phút bên em gửi giá.
 >

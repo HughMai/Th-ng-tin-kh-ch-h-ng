@@ -139,12 +139,12 @@ eyebrow  PHỤC VỤ CẦN THƠ TỪ 2005 — 500+ CÔNG TRÌNH
 h1       Cửa Cuốn, Nhôm Kính, Cửa Kéo Cần Thơ
             ("Cần Thơ" in an amber gradient)
 body     Khảo sát và báo giá miễn phí trong ngày. Lắp đúng hẹn, lắp xong mới thanh toán
-         — bồi thường 200% nếu dùng sai vật liệu cam kết.
+         — bồi thường 100% nếu dùng sai vật liệu cam kết.
 label    Để lại số — thợ gọi lại trong ít phút:
 form     [Họ và tên] [Số điện thoại] [Nhận báo giá]      ← amber submit
 note     Hoặc gọi thẳng 0945 042 345 — miễn phí tư vấn, không ép chốt.
 buttons  [Gọi 0945 042 345] (white)   [Nhắn Zalo] (outline)
-chips    ✓ Bồi thường 200% nếu sai vật liệu · ✓ 500+ công trình từ 2005
+chips    ✓ Bồi thường 100% nếu sai vật liệu · ✓ 500+ công trình từ 2005
          · ✓ Lắp xong mới thanh toán
 right    Two arch-framed real photos, the second offset 40px lower
 bottom   Quick category pills: Cửa cuốn · Cửa nhôm kính · Cửa kéo · Lan can kính
@@ -166,8 +166,8 @@ tiết kiệm thời gian. Năm 2022 chuyển về showroom hiện tại 235–2
 21 năm sau, 500+ công trình từ nhà phố đến nhà xưởng công nghiệp, cam kết đó vẫn còn nguyên.*
 
 Three promises, each icon + heading + body:
-1. **Đúng vật liệu cam kết — bồi thường 200% nếu sai** — Mỗi bộ cửa đều có CO/CQ chứng nhận
-   xuất xứ. Sai một chi tiết nhỏ — bồi thường gấp đôi giá trị hợp đồng. Không có ngoại lệ.
+1. **Đúng vật liệu cam kết — bồi thường 100% nếu sai** — Mỗi bộ cửa đều có CO/CQ chứng nhận
+   xuất xứ. Sai một chi tiết nhỏ — bồi thường 100% giá trị hợp đồng. Không có ngoại lệ.
 2. **Có mặt trong ngày khảo sát — lắp đúng ngày hẹn** — Đội kỹ thuật thường trực tại Cần Thơ,
    không tính phí đi lại nội thành. Có mặt trong ngày để khảo sát — lắp đúng ngày hẹn đã cam kết.
 3. **Lắp xong mới trả tiền — không lo bị ép** — Chúng tôi không nhận trước toàn bộ. Chạy thử,
@@ -235,7 +235,7 @@ enter with a small stagger.
 
 ### 6 — Quy trình (`#quy-trinh`) · navy
 
-h2 **4 bước đơn giản — từ tư vấn đến bàn giao.** Note: *Bồi thường 200% tổng giá trị hợp
+h2 **4 bước đơn giản — từ tư vấn đến bàn giao.** Note: *Bồi thường 100% tổng giá trị hợp
 đồng nếu sử dụng không đúng chủng loại, thương hiệu đã cam kết.*
 
 1. **Tư Vấn** — Gọi hoặc nhắn tin — kỹ thuật viên tư vấn sơ bộ ngay, đặt lịch khảo sát miễn
@@ -245,7 +245,7 @@ h2 **4 bước đơn giản — từ tư vấn đến bàn giao.** Note: *Bồi 
 3. **Thi Công Lắp Đặt** — Thợ lắp đúng ngày hẹn, bảo vệ sàn và tường, dọn dẹp gọn gàng. Hầu
    hết công trình nhà phố tiêu chuẩn hoàn thành trong 1 ngày làm việc.
 4. **Nghiệm Thu — Rồi Mới Thanh Toán** — Chạy thử toàn hệ thống trước mặt bạn, ký nghiệm thu,
-   rồi mới thanh toán. Bồi thường 200% nếu sai vật liệu cam kết.
+   rồi mới thanh toán. Bồi thường 100% nếu sai vật liệu cam kết.
 
 *Motion intent:* a connecting line draws between the four steps as they scroll into view.
 

@@ -8,13 +8,13 @@
 ## Chuyến 1 — Cần Thơ gần nhà (Bình Thủy / Ninh Kiều / Cái Răng)
 
 **1. Nhôm Kính Trần Sách** (0932 607 971 / 0986 374 532) — *hỏi ba/mẹ trước, có thể quen*
-> Chào anh/chị, em là [TÊN] bên Hưng Thành Phát Door — xưởng cửa cuốn, cửa kéo trên đường Võ Văn Kiệt, Bình Thủy, làm nghề từ 2005. Tiệm Trần Sách chắc cũng hay có khách hỏi cửa cuốn — bên em đang mở thêm đại lý: anh/chị nhắn kích thước qua Zalo, 30 phút có giá đại lý, giao đúng hẹn, sai vật tư đền 200%. Em gửi anh/chị bảng giá ĐL tham khảo thử nha?
+> Chào anh/chị, em là [TÊN] bên Hưng Thành Phát Door — xưởng cửa cuốn, cửa kéo trên đường Võ Văn Kiệt, Bình Thủy, làm nghề từ 2005. Tiệm Trần Sách chắc cũng hay có khách hỏi cửa cuốn — bên em đang mở thêm đại lý: anh/chị nhắn kích thước qua Zalo, 30 phút có giá đại lý, giao đúng hẹn, bồi thường 100% nếu sai vật tư. Em gửi anh/chị bảng giá ĐL tham khảo thử nha?
 
 **2. Tuấn Tài Lộc, Cái Răng** (0907 075 128)
 > Chào anh/chị, em [TÊN] bên Hưng Thành Phát Door — xưởng cửa cuốn cửa kéo ở Bình Thủy, 21 năm nghề. Bên Tuấn Tài Lộc làm nhôm kính đẹp có tiếng khu Phú An — khách hỏi cửa cuốn thì anh/chị đang gửi ai làm ạ? Bên em nhận đơn đại lý: báo giá 30 phút qua Zalo, giao đúng hẹn để anh/chị không mất mặt với chủ nhà. Làm thử một đơn là biết. Em gửi bảng giá nha?
 
 **3. Nhôm Kính Toàn Hưng, Cái Răng** (0911 601 702) — *2 điểm bán, ưu tiên cao*
-> Chào anh/chị, em [TÊN] bên Hưng Thành Phát Door (Võ Văn Kiệt, Bình Thủy — xưởng cửa cuốn từ 2005). Toàn Hưng có tới hai điểm bán, chắc đơn cửa cuốn khách hỏi không ít — bên em đang tìm đại lý khu Cái Răng: giá sỉ riêng, nhắn kích thước là 30 phút có giá, sai vật tư bên em đền gấp đôi. Anh/chị cho em xin gửi bảng giá ĐL tham khảo nha?
+> Chào anh/chị, em [TÊN] bên Hưng Thành Phát Door (Võ Văn Kiệt, Bình Thủy — xưởng cửa cuốn từ 2005). Toàn Hưng có tới hai điểm bán, chắc đơn cửa cuốn khách hỏi không ít — bên em đang tìm đại lý khu Cái Răng: giá sỉ riêng, nhắn kích thước là 30 phút có giá, sai vật tư bên em bồi thường 100%. Anh/chị cho em xin gửi bảng giá ĐL tham khảo nha?
 
 **4. Dinh Cảnh Glass, Bình Thủy** — *chưa có SĐT — ghé trực tiếp (93/27 Lê Văn Sô)*
 > (Nói tại tiệm) "Ba em làm cửa ở Cần Thơ 21 năm — Hưng Thành Phát bên Võ Văn Kiệt đó anh/chị. Khách hỏi cửa cuốn thì tiệm mình đang gửi ai làm? … Đơn nào anh/chị cứ nhắn kích thước qua Zalo — 30 phút có giá. Làm thử một đơn, không cần cam kết gì hết."
@@ -38,7 +38,7 @@
 ## Chuyến 2 — Vĩnh Long (1 ngày, 5 điểm)
 
 **11. Nhôm Kính Nguyễn Thống, Long Hồ** (0352 289 077)
-> Chào anh Thống, em [TÊN] bên Hưng Thành Phát Door — xưởng cửa cuốn ở Cần Thơ, làm nghề 21 năm. Bên em đang mở đại lý hướng Vĩnh Long — khách anh hỏi cửa cuốn, anh nhắn kích thước qua Zalo là 30 phút bên em gửi giá sỉ, hàng giao tận nơi đúng hẹn, sai vật tư đền 200%. Anh cho em gửi bảng giá đại lý tham khảo nha?
+> Chào anh Thống, em [TÊN] bên Hưng Thành Phát Door — xưởng cửa cuốn ở Cần Thơ, làm nghề 21 năm. Bên em đang mở đại lý hướng Vĩnh Long — khách anh hỏi cửa cuốn, anh nhắn kích thước qua Zalo là 30 phút bên em gửi giá sỉ, hàng giao tận nơi đúng hẹn, bồi thường 100% nếu sai vật tư. Anh cho em gửi bảng giá đại lý tham khảo nha?
 
 **12. Nhôm Kính Minh Bảo, TP Vĩnh Long** — *cùng đường Phó Cơ Điều với Ngân Tới — ghé cùng buổi*
 > Chào anh/chị, em [TÊN] bên Hưng Thành Phát Door — xưởng sản xuất cửa cuốn, cửa kéo tại Cần Thơ từ 2005. Bên em đang tìm đại lý tại TP Vĩnh Long: giá sỉ riêng, báo giá 30 phút qua Zalo, giao tận nơi đúng hẹn. Khi nào có khách hỏi cửa cuốn, anh/chị nhắn thử một đơn là biết bên em làm ăn sao. Em gửi bảng giá tham khảo nha?

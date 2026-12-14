@@ -11,7 +11,8 @@ Companions: [`../bang-gia/`](../bang-gia) (bảng giá KH + ĐL) ·
 | `generate.py` | Sinh file HTML. **Sửa nội dung ở đây**, không sửa file HTML |
 | `to-roi-khach-le.pdf` · `.html` | **Bản giá khách lẻ.** 2 trang, 297×210mm |
 | `to-roi-dai-ly.pdf` · `.html` | **Bản giá đại lý.** Giống hệt bản trên, chỉ khác con số |
-| `qr-zalo.svg` / `qr-zalo-print.png` | QR → `https://zalo.me/0913574077` — the main CTA |
+| `qr-zalo-khach.svg` / `qr-zalo-khach-print.png` | QR → `https://zalo.me/0974387181` — tờ khách lẻ, `to-roi-cua-a5`, `to-dan-cua-a4` (13/12/2026) |
+| `qr-zalo.svg` / `qr-zalo-print.png` | QR → `https://zalo.me/0913574077` — chỉ tờ đại lý (đường dây đại lý) |
 | `qr-web.svg` / `qr-web-print.png` | QR → `hungthanhphat.vn/?utm_source=toroi` — xem công trình thật |
 
 ## Bản mới (05/11/2026): `to_roi_cua.py` — kiểu tờ rơi ngành cửa VN, dùng ở khu nào cũng được
@@ -36,12 +37,12 @@ chép những gì thị trường đang chạy và còn trả tiền chạy:
 | Lấy từ | Đưa vào tờ |
 |---|---|
 | Austdoor (~58 quảng cáo FB đang chạy), Á Châu Door | Đầu tờ navy có logo + **hotline ngay trên cùng**; dải vàng ghi rõ bán gì; chữ in hoa đậm; xanh–vàng |
-| Austdoor *"HƠN 4000 BỘ CỬA CUỐN"* | Dải số liệu lớn: **21 năm · 500+ công trình · 200%** (số kiểm được thay cho "uy tín số 1") |
+| Austdoor *"HƠN 4000 BỘ CỬA CUỐN"* | Dải số liệu lớn: **21 năm · 500+ công trình · 100%** (số kiểm được thay cho "uy tín số 1") |
 | 18/24 web đối thủ in giá; 27/340 quảng cáo mở bằng "chỉ từ" | Ô sản phẩm ảnh thật + nhãn **"Giá từ"** — giá thấp nhất có thật, bảng đủ ở mặt sau |
 | Austdoor *"Hè rực rỡ — 20.6–20.9"*; hướng dẫn tờ rơi phát tận nhà | **Ưu đãi có hạn** — lý do gọi ngay |
 | 208/340 quảng cáo để số điện thoại trong thân bài | Số điện thoại in **3 lần** (đầu, dải gọi, dải xé) + QR Zalo |
 | Bảng giá Á Châu Door | Mặt sau: đầu bảng màu, dòng nhóm tô vàng, điều kiện chữ đỏ, dải liên hệ cuối |
-| `../competitor-copy-teardown.md` | Tiêu đề là điều **0/24 đối thủ dám hứa**: *lắp xong, nghiệm thu mới trả tiền* |
+| `../competitor-copy-teardown.md` | Tiêu đề là điều **0/24 đối thủ dám hứa**: *Chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại* |
 
 Ảnh đều là công trình thật của HTP (`../cong-trinh/projects/` p38, p62, p23, nk38 — không ảnh mạng,
 không ảnh AI). Đánh giá Google ở mặt sau là thật (`.agents/product-marketing.md`).
@@ -116,8 +117,8 @@ xấu là quét không ra.
 
 Ba câu chốt trên tờ rơi là ba thứ **không đối thủ nào ở Cần Thơ dám in ra giấy**:
 
-1. **Bồi thường 200% nếu sai vật liệu** — cam kết công khai duy nhất trên thị trường này.
-2. **Lắp xong, nghiệm thu rồi mới thanh toán** — khách giữ tiền tới phút cuối.
+1. **Bồi thường 100% nếu sai vật tư** — cam kết công khai duy nhất trên thị trường này.
+2. **Chỉ cọc 30%, lắp xong chạy thử mới trả phần còn lại** — khách giữ 70% tới phút cuối.
 3. **Báo giá trước, không phát sinh** — đánh thẳng vào vết thương "báo giá rẻ rồi đội giá".
 
 Những thứ **cố tình không đưa lên tờ rơi**, và lý do:

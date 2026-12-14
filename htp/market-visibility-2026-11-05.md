@@ -123,7 +123,7 @@ Quốc Hải = cuacuoncantho.vn. cuacuoncantho.com.vn is a different site whose 
 | Facebook | 1 page, 160+ followers (+ a dormant old page) | 3 pages: 2K+, 350+, 160+ |
 | Paid search | none | none |
 | Geographic reach shown | Cần Thơ | Cần Thơ + Bạc Liêu branch + An Giang projects |
-| Positioning | Retail trust offer: pay after install, đền 200%, 21 years, real price table | B2B chains and institutions, association memberships, German-tech brands |
+| Positioning | Retail trust offer: pay after install, bồi thường 100%, 21 years, real price table | B2B chains and institutions, association memberships, German-tech brands |
 
 **HTP problems found today:**
 - 🔴 **`site:hungthanhphat.vn/cua-nhom` returns a page Google indexed as "Application error: a client-side exception has occurred".** `/cua-nhom-kinh-can-tho` is the only live URL under that path and it renders fine now, so Google most likely stored a crashed render of the **nhôm kính money page**. Confirm with GSC URL Inspection. This would also explain HTP's absence on "cửa nhôm kính cần thơ".

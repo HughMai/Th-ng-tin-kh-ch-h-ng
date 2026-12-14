@@ -1,4 +1,4 @@
-"""HTP hồ sơ thanh toán: biên bản nghiệm thu + phiếu thu (Mẫu 01-TT, TT133).
+"""HTP hồ sơ thanh toán: biên bản nghiệm thu + phiếu thu (Mẫu 01-TT) / phiếu chi (Mẫu 02-TT), TT133.
 
     python htp/ho-so-thanh-toan/make_ho_so.py --blank            -> mau/ (blank forms)
     python htp/ho-so-thanh-toan/make_ho_so.py jobs/<job>/job.json -> files next to job.json
@@ -300,13 +300,21 @@ def build_bien_ban(path, job):
     doc.save(path)
 
 
-# ---------------------------------------------------------------- phiếu thu (A5 ngang)
-def build_phieu_thu(path, job):
+# ---------------------------------------------------------------- phiếu thu / phiếu chi (A5 ngang)
+PHIEU = {  # kind -> mẫu số, tên phiếu, người, lý do ..., cột ký thứ 3
+    "thu": ("01", "PHIẾU THU", "người nộp tiền", "nộp", "NGƯỜI NỘP TIỀN"),
+    "chi": ("02", "PHIẾU CHI", "người nhận tiền", "chi", "NGƯỜI NHẬN TIỀN"),
+}
+
+
+def build_phieu(path, job, kind="thu"):
+    mau, ten_phieu, nguoi, ly_do_lab, ky = PHIEU[kind]
     W = 18.6  # 21 - 2 * 1.2
     doc = new_doc(21, 14.8, (0.8, 1.2, 0.6, 1.2), 12)
-    k = job.get("khach", {})
-    pt = job.get("phieu_thu", {})
+    k = job.get("khach" if kind == "thu" else "nguoi_nhan", {})
+    pt = job.get("phieu_" + kind, {})
     hd = job.get("hoa_don")
+    ck = job.get("chuyen_khoan")  # phiếu chi only: {"tk_nhan", "ngay", "ma_gd"}
 
     # Header: company (left) / form number (right)
     t = layout_table(doc, [11.6, 7.0])
@@ -316,7 +324,7 @@ def build_phieu_thu(path, job):
     for lab, val, after in [("Mã số thuế: ", CO["mst"], 1), ("Địa chỉ: ", CO["dia_chi"], 1),
                             ("Điện thoại: ", CO["dien_thoai"], 0)]:
         p = para(lc, after=after); add(p, lab, 10.5, bold=True); add(p, val, 10.5)
-    p = first(rc); p.alignment = C; add(p, "Mẫu số 01 - TT", 11, bold=True)
+    p = first(rc); p.alignment = C; add(p, f"Mẫu số {mau} - TT", 11, bold=True)
     p = para(rc, C, after=0)
     add(p, "(Ban hành theo Thông tư số 133/2016/TT-BTC\nngày 26/8/2016 của Bộ Tài chính)", 9.5, italic=True)
 
@@ -326,7 +334,7 @@ def build_phieu_thu(path, job):
     t = layout_table(doc, [12.6, 6.0])
     lc, rc = t.rows[0].cells
     p = first(lc); p.alignment = C; p.paragraph_format.space_before = Pt(8)
-    add(p, "PHIẾU THU", 17, bold=True)
+    add(p, ten_phieu, 17, bold=True)
     p = para(lc, C, after=0); add(p, ngay, 12, italic=True)
     p = first(rc); p.paragraph_format.space_before = Pt(8)
     for i, (lab, val) in enumerate([("Quyển số: ", pt.get("quyen")), ("Số: ", pt.get("so")),
@@ -341,19 +349,29 @@ def build_phieu_thu(path, job):
     para(doc, after=2)
 
     # Body
-    nguoi_nop = k.get("ten", "")
-    if nguoi_nop and k.get("mst"):
-        nguoi_nop += f" (MST {k['mst']})"
+    ten = k.get("ten", "")
+    if ten and k.get("mst"):
+        ten += f" (MST {k['mst']})"
     ly_do = job.get("noi_dung", "")
     if ly_do and hd:
         ly_do += " – " + hoa_don_text(hd)
-    for lab, val in [("Họ và tên người nộp tiền:", nguoi_nop), ("Địa chỉ:", k.get("dia_chi")),
-                     ("Lý do nộp:", ly_do)]:
+    rows = [[(f"Họ và tên {nguoi}:", ten, W)], [("Địa chỉ:", k.get("dia_chi"), W)],
+            [(f"Lý do {ly_do_lab}:", ly_do, W)]]
+    if kind == "chi":
+        if ck is None:  # blank form: tick by hand
+            rows.append([("Hình thức:  ☐ Tiền mặt    ☐ Chuyển khoản    vào TK:", "", W)])
+        else:
+            rows.append([("Hình thức:", "Chuyển khoản", 0), ("    Vào TK:", ck.get("tk_nhan"), W)])
+        c = ck or {}
+        rows.append([("Ngày chuyển:", c.get("ngay"), 6.8), ("Mã giao dịch / số UNC:", c.get("ma_gd"), W)])
+    for row in rows:  # each segment: label, bold value, dots up to stop (0 = none)
         p = para(doc, after=3)
-        add(p, lab)
-        if val:
-            add(p, " " + val, bold=True)
-        dots_to(p, W, right=True)
+        for lab, val, stop in row:
+            add(p, lab)
+            if val:
+                add(p, " " + val, bold=True)
+            if stop:
+                dots_to(p, stop, right=stop == W)
 
     p = para(doc, after=3)
     add(p, "Số tiền:")
@@ -368,7 +386,9 @@ def build_phieu_thu(path, job):
     p = para(doc, after=3)
     add(p, "Kèm theo:")
     if hd:
-        add(p, " 01 chứng từ gốc: " + hoa_don_text(hd, short=True), bold=True)
+        kem = (f"02 chứng từ gốc: HĐ GTGT số {hd['so']} + chứng từ chuyển khoản" if ck is not None
+               else "01 chứng từ gốc: " + hoa_don_text(hd, short=True))
+        add(p, " " + kem, bold=True)
     dots_to(p, W, right=True)
 
     # Date + signatures
@@ -376,10 +396,10 @@ def build_phieu_thu(path, job):
     t = layout_table(doc, [W / 3] * 3)
     for ce, (title, note) in zip(t.rows[0].cells, [("GIÁM ĐỐC", "(Ký, họ tên, đóng dấu)"),
                                                   ("NGƯỜI LẬP PHIẾU", "(Ký, họ tên)"),
-                                                  ("NGƯỜI NỘP TIỀN", "(Ký, họ tên)")]):
+                                                  (ky, "(Ký, họ tên)")]):
         p = first(ce); p.alignment = C; add(p, title, 11.5, bold=True)
         p = para(ce, C, after=0); add(p, note, 10.5, italic=True)
-    para(doc, after=0, before=46)
+    para(doc, after=0, before=46 if kind == "thu" else 30)
     p = para(doc, after=0)
     add(p, "Đã nhận đủ số tiền (viết bằng chữ):")
     dots_to(p, W, right=True)
@@ -417,15 +437,21 @@ def main():
     if len(sys.argv) == 2 and sys.argv[1] == "--blank":
         out = here / "mau"
         out.mkdir(exist_ok=True)
-        files = [out / "bien-ban-nghiem-thu-mau.docx", out / "phieu-thu-mau-01TT.docx"]
+        files = [out / "bien-ban-nghiem-thu-mau.docx", out / "phieu-thu-mau-01TT.docx",
+                 out / "phieu-chi-mau-02TT.docx"]
         build_bien_ban(files[0], {})
-        build_phieu_thu(files[1], {})
+        build_phieu(files[1], {})
+        build_phieu(files[2], {}, "chi")
     elif len(sys.argv) == 2:
         jp = Path(sys.argv[1]).resolve()
         job = json.loads(jp.read_text(encoding="utf-8"))
-        files = [jp.parent / "bien-ban-nghiem-thu.docx", jp.parent / "phieu-thu.docx"]
-        build_bien_ban(files[0], job)
-        build_phieu_thu(files[1], job)
+        if "phieu_chi" in job:  # paying a supplier: phiếu chi only
+            files = [jp.parent / "phieu-chi.docx"]
+            build_phieu(files[0], job, "chi")
+        else:
+            files = [jp.parent / "bien-ban-nghiem-thu.docx", jp.parent / "phieu-thu.docx"]
+            build_bien_ban(files[0], job)
+            build_phieu(files[1], job)
     else:
         sys.exit(__doc__)
     for f in files:

@@ -14,7 +14,7 @@
 2. **Motor is an upsell weapon.** HTP motors 3,3–4,5tr vs Austdoor-dealer YH motors 6,4–8,1tr niêm yết. Frame it on the quote: "moto nhập tương đương, rẻ hơn giá hãng niêm yết ~40%."
 3. **Warranty is the one place HTP is beaten on paper.** Á Châu (HCM) publishes "đổi mới 12 tháng nếu lỗi, bảo hành đến 5 năm, bảo hành tận công trình 24/24." HTP's 2–3 năm is unwritten. Cheap fix: write tiers down, put them on every báo giá.
 4. **Someone already gifts maintenance.** Vua Cửa Cuốn (HCM) dangles "tặng gói bảo trì độc quyền" as a closing bonus — validates the bảo trì định kỳ continuity play. Nobody in Cần Thơ does it. Move before they copy it south.
-5. **Local rivals still publish nothing.** Quốc Hải (cuacuoncantho.vn): no prices, no named warranty, no speed promise — just "cam kết chất lượng uy tín." The open lanes from competitor-analysis (named 24h/30-phút speed promise, đền 200%, pay-after-install) remain **unclaimed** as of today.
+5. **Local rivals still publish nothing.** Quốc Hải (cuacuoncantho.vn): no prices, no named warranty, no speed promise — just "cam kết chất lượng uy tín." The open lanes from competitor-analysis (named 24h/30-phút speed promise, bồi thường 100%, pay-after-install) remain **unclaimed** as of today.
 
 ---
 
@@ -72,7 +72,7 @@ Market reference = Xingfa profiles (the standard customers google): cửa đi ~*
 |---|---|---|
 | Khảo sát + báo giá miễn phí | ✅ (not named/promised publicly) | Table stakes — Adoor, Vua, Á Châu all shout it |
 | Speed promise | 30-phút Zalo quote (internal habit, unpublished) | **Nobody publishes one** — lane still open |
-| Written guarantee | đền 200% sai vật tư (dealer kit only) | Á Châu: đổi mới 12 tháng nếu lỗi |
+| Written guarantee | bồi thường 100% nếu sai vật tư (dealer kit only) | Á Châu: đổi mới 12 tháng nếu lỗi |
 | Warranty | 2–3 năm, on-call, unwritten | Á Châu: đến 5 năm, "tận công trình 24/24"; Austdoor motor 3–5 năm |
 | Trọn gói transparency | Quote itemizes cửa + phụ kiện + VAT | Adoor: "giá đã gồm motor, phụ kiện, vận chuyển, lắp đặt — cam kết không phát sinh" |
 | Maintenance | bảo trì định kỳ planned (reactivation campaign) | Vua Cửa Cuốn: "tặng gói bảo trì độc quyền" as closing bonus (HCM) |
@@ -83,7 +83,7 @@ Market reference = Xingfa profiles (the standard customers google): cửa đi ~*
 
 ## Actions this unlocks (in order)
 
-1. **Quote-footer upgrade (this week, free):** print on every Báo Giá — warranty in writing (per line, năm), đền 200% sai vật tư, "lắp xong mới thanh toán", 30-phút/24h speed promise. Every gap in table 7 closes with ink, not money.
+1. **Quote-footer upgrade (this week, free):** print on every Báo Giá — warranty in writing (per line, năm), bồi thường 100% nếu sai vật tư, "lắp xong mới thanh toán", 30-phút/24h speed promise. Every gap in table 7 closes with ink, not money.
 2. **VAT optics:** show "giá đã gồm VAT" total prominently, or quote như competitors quote — decide one, stop losing the 10% eyeball comparison.
 3. **Upsell menu pricing proof:** motor/battery lines quote "giá hãng niêm yết: 6,4tr — giá HTP: 3,3tr" style anchors.
 4. **Mystery shop (still open, competitor-analysis #6):** call Quốc Hải + MTDoor for a 3×2,2m Đài Loan 8zem + moto quote; log their number, response time, and follow-up behavior in this file.

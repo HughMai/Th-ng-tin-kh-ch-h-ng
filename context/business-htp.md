@@ -23,6 +23,11 @@ Future AI agents: consult this document when modifying quoting logic, customer w
 Detailed formula and catalog logic is coded in `product/htp-crm/pricing.py` and documented in `product/htp-crm/BAOGIA-PRICING-LOGIC.md`.
 
 ### 2.1 Cửa Cuốn (Roller Shutters)
+
+HTP distributes and installs German- and Australian-technology roller shutters. In public
+copy, describe HTP's work on these jobs as “phân phối” or “lắp đặt”. Reserve “sản xuất tại
+xưởng HTP” for products the workshop actually makes. [Company introduction](../htp/copy-rubric.md)
+
 1. **Cửa cuốn công nghệ Đức (German Technology):**
    - Premium aluminum alloy slats, electrostatic powder coating, sound-dampening rubber strips.
    - Genuine Models: `KV 380`, `KV 422 R`, `KV 432 R`, `KV 468 R`, `CT 5222 R`, `MT 5222 R` (plus newly verified models).

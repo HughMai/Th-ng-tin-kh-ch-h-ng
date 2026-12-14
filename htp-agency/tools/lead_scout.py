@@ -21,7 +21,7 @@ Every 6 hours (the `bot` loop):
 Run:  python htp-agency/tools/lead_scout.py bot                       # the loop; keep it running
        python htp-agency/tools/lead_scout.py scan [--no-post] [--google] [--no-fb]  # one scan now
 Setup: HTP_LEAD_PHONE in htp-agency/.env; fb_browser.py login on the PC. Only ONE machine may run `bot`.
-Cost:  Firecrawl ~720 credits/month (Google once a day; free tier is 1,000) + Claude ~$0.02-0.10 per scan with new posts.
+Cost:  Firecrawl ~720 credits/month (Google once a day; free tier is 1,000) + Claude Sonnet via OpenRouter (CRM's key) per scan with new posts.
 """
 import hashlib
 import json
@@ -34,8 +34,6 @@ import urllib.request
 from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
-
-import anthropic
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -232,19 +230,26 @@ def classify(results: list[dict]) -> tuple[list[dict], list[dict]]:
     lines = [f"[{i}] {'(google) ' if r.get('src') == 'google' and not r.get('verified') else ''}"
              f"{r.get('title', '')} | {r['url']} | {(r.get('description') or '')[:700]}"
              for i, r in enumerate(results)]
-    client = anthropic.Anthropic(api_key=env("ANTHROPIC_API_KEY", ".env"))
-    resp = client.beta.messages.create(
-        model="claude-opus-5-5",
-        max_tokens=16000,
-        betas=["server-side-fallback-2026-07-01"],
-        extra_body={"fallbacks": "default"},
-        output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
-        system=SYSTEM,
-        messages=[{"role": "user", "content": f"Today is {date.today():%A %d %B %Y}.\n\n" + "\n".join(lines)}],
-    )
-    if resp.stop_reason != "end_turn":
-        raise RuntimeError(f"Claude stopped early ({resp.stop_reason}); nothing marked seen")
-    out = json.loads(next(b.text for b in resp.content if b.type == "text"))
+    # Sonnet through OpenRouter, on the CRM's key (Hughie, 13/12: the Anthropic API credits ran out under Opus).
+    body = json.dumps({
+        "model": "anthropic/claude-sonnet-5.5",
+        "max_tokens": 16000,
+        "reasoning": {"effort": "high"},
+        "response_format": {"type": "json_schema", "json_schema": {"name": "leads", "strict": True, "schema": SCHEMA}},
+        "messages": [{"role": "system", "content": SYSTEM},
+                     {"role": "user", "content": f"Today is {date.today():%A %d %B %Y}.\n\n" + "\n".join(lines)}],
+    }).encode()
+    req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", body, {
+        "Authorization": f"Bearer {env('OPENROUTER_API_KEY', '.env', 'product/htp-crm/.env')}",
+        "Content-Type": "application/json"})
+    try:
+        resp = json.load(urllib.request.urlopen(req, timeout=600))
+    except urllib.error.HTTPError as e:  # the body says why (402 = out of OpenRouter credits)
+        raise RuntimeError(f"OpenRouter {e.code}: {e.read().decode(errors='replace')[:300]}") from None
+    choice = (resp.get("choices") or [{}])[0]
+    if choice.get("finish_reason") != "stop":
+        raise RuntimeError(f"Claude stopped early ({choice.get('finish_reason')} {resp.get('error', '')}); nothing marked seen")
+    out = json.loads(choice["message"]["content"])
     leads = [{**lead, "url": results[lead["id"]]["url"], "src": results[lead["id"]].get("src", ""),
               "fp": same_post(results[lead["id"]])}
              for lead in out["leads"] if 0 <= lead["id"] < len(results)]

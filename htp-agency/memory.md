@@ -24,6 +24,7 @@ No customer names or phone numbers in this file, ever.
 - **Templates:** CRM message templates (`templates_vi.py`) receive only `{ten}`, `{san_pham}` (+ `{link}`). Any other placeholder crashes. `{ten}` is the raw stored name, so the sender types "anh/chị/cô/chú + tên".
 - **Review gating:** the live `review_request` template says "Nếu anh/chị hài lòng". That is review gating, banned by Google. Replacement is pending (CRM fix list, 2026-10-21 audit).
 - **VAT:** 82/95 orders carry VAT. Any new price in a message must match the VAT setting of the báo giá it refers to.
+- **Vietnamese text search (2026-12-10):** SQLite `lower()` only folds ASCII, so `lower(x) LIKE '%tích điện%'` misses "bình tích Điện" (3 of the 6 battery lines). Fold case in Python (`str.casefold()`). Order #111's battery line is 2.600đ, another typed-without-"000" value.
 
 ## 3. Business numbers
 **CRM, 17 Jul → 20 Oct 2026** (re-run `crm_stats.py` for current values):
@@ -68,6 +69,7 @@ No customer names or phone numbers in this file, ever.
 | `repair-offer.md` | Sửa chữa & bảo trì offer + pricing |
 | `growth-plan.md` | Master Hormozi-grounded growth plan (2026-07-11); other docs cite its § numbers |
 | `bang-gia/`, `flyers/`, `review-qr/`, `page-qr/` | Price tables (KH/ĐL), flyers, review and Page QR cards |
+| `hormozi-skills-2026-12-10/` | All 17 `hormozi-skills` plugin skills run on the 08/12 snapshot (proposals, 2026-12-10). Start at `SUMMARY.md` (Dad's ⚠️ list). Trade account offer "Gói Thầu Đúng Hẹn" with pitch and page copy; Đức +10% and three-configuration báo giá; 30 hooks; Zalo-ready objection replies |
 
 ## 6. Process lessons
 - **State the denominator and the definition** of every number (all orders vs active vs installed). The 61-vs-95 confusion came from this.

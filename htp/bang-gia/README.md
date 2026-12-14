@@ -99,7 +99,7 @@ Toàn bộ định vị của HTP là **"không cạnh tranh bằng giá"** — 
 so từng dòng** với mấy chỗ báo giá mồi kiểu "từ 100K".
 
 Vì vậy bảng giá này đặt **cam kết ngay cạnh con số** — mỗi trang đều có "lắp xong mới thanh
-toán", "bồi thường 200%", "báo giá trước không phát sinh". Người ta so giá thì cũng phải đọc
+toán", "bồi thường 100%", "báo giá trước không phát sinh". Người ta so giá thì cũng phải đọc
 luôn thứ mà chỗ khác không dám in.
 
 Cách dùng an toàn nhất: **tờ rơi phát rộng, bảng giá chỉ đưa người thật sự hỏi.** Tờ rơi đã

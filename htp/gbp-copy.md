@@ -70,7 +70,7 @@ Cúp điện vẫn mở đóng được nếu cửa có bình lưu điện. Bên
 
 **Lắp đặt cửa cuốn**
 ```
-Khảo sát trong ngày, nội thành không tính phí đi lại. Đo xong báo giá chi tiết theo kích thước và loại lá. Sai vật tư so với hợp đồng bên em đền 200%, mỗi bộ có CO/CQ. Lắp xong chạy thử, ký nghiệm thu rồi khách mới trả tiền.
+Khảo sát trong ngày, nội thành không tính phí đi lại. Đo xong báo giá chi tiết theo kích thước và loại lá. Sai vật tư so với hợp đồng bên em bồi thường 100%, mỗi bộ có CO/CQ. Khách chỉ cọc 30%, lắp xong chạy thử, ký nghiệm thu rồi mới trả phần còn lại.
 ```
 
 **Sản xuất cửa cuốn tại xưởng**
@@ -90,7 +90,7 @@ Không motor, không remote, cúp điện vẫn kéo được, hợp mặt tiề
 
 **Lắp đặt kính cường lực**
 ```
-Kính cường lực có tem cho cửa đi, vách, lan can, mặt dựng cửa hàng. Bên em đo tại chỗ, đặt kính theo số đo thật chứ không theo khổ có sẵn. Bàn giao kèm giấy tờ vật tư, sai so với hợp đồng bên em đền 200%.
+Kính cường lực có tem cho cửa đi, vách, lan can, mặt dựng cửa hàng. Bên em đo tại chỗ, đặt kính theo số đo thật chứ không theo khổ có sẵn. Bàn giao kèm giấy tờ vật tư, sai so với hợp đồng bên em bồi thường 100%.
 ```
 
 **Khảo sát và báo giá miễn phí**
@@ -168,9 +168,9 @@ Nhắn địa chỉ, bên em xếp lịch trong tuần. 0945 042 345.
 ```
 Anh chị giữ tiền cho tới khi cửa chạy thử xong trước mặt mình.
 
-Bên em làm cửa ở Cần Thơ từ 2005 và cách thanh toán vẫn vậy: lắp xong, chạy lên chạy xuống, anh chị coi rồi ký nghiệm thu, xong mới trả phần còn lại.
+Bên em làm cửa ở Cần Thơ từ 2005 và cách thanh toán vẫn vậy: chỉ cọc 30%, lắp xong, chạy lên chạy xuống, anh chị coi rồi ký nghiệm thu, xong mới trả phần còn lại.
 
-Chuyện anh chị sợ nhất khi làm cửa là ký hợp đồng một đằng, hàng về một nẻo. Nên bộ vật tư nào bên em ghi trong hợp đồng thì giao đúng bộ đó, mỗi bộ cửa có CO/CQ đi kèm để đối chiếu. Sai so với hợp đồng, bên em đền 200%.
+Chuyện anh chị sợ nhất khi làm cửa là ký hợp đồng một đằng, hàng về một nẻo. Nên bộ vật tư nào bên em ghi trong hợp đồng thì giao đúng bộ đó, mỗi bộ cửa có CO/CQ đi kèm để đối chiếu. Sai so với hợp đồng, bên em bồi thường 100%.
 
 21 năm, hơn 500 công trình, chưa có nhà nào gọi lại vì bên em giao sai vật tư.
 
@@ -204,7 +204,7 @@ Tiệm mặt tiền, ngày mở tối đóng, cúp điện vẫn phải kéo đ�
 
 Chỗ quyết định cửa kéo êm hay rít không nằm ở lá cửa mà nằm ở bộ bánh xe và cái ray. Đó cũng là chỗ dễ bớt tiền mà khách khó thấy: lắp xong cửa nào nhìn cũng như nhau, một năm sau mới biết cửa nào còn kéo nhẹ tay.
 
-Nên bên em ghi rõ loại ray, loại bánh xe trong hợp đồng để anh chị đối chiếu. Sai so với hợp đồng thì đền 200%.
+Nên bên em ghi rõ loại ray, loại bánh xe trong hợp đồng để anh chị đối chiếu. Sai so với hợp đồng thì bồi thường 100%.
 
 Lắp xong kéo thử trước mặt anh chị, êm rồi mới tính tiền.
 
@@ -238,7 +238,7 @@ Năm 2005, ba em nhận bộ cửa cuốn đầu tiên, làm ở căn nhà nhỏ
 
 21 năm sau: xưởng dời về Võ Văn Kiệt, hơn 500 công trình khắp Cần Thơ và các tỉnh miền Tây, sáu bảy anh em thợ đi lắp mỗi ngày. Ba vẫn ra xưởng, vẫn tự coi từng bộ cửa trước khi lên xe.
 
-Suốt 21 năm bên em không chạy quảng cáo. Khách tới hầu hết là do khách cũ chỉ qua. Giữ được cái đó bằng đúng một cách: giao đúng thứ đã ghi trong hợp đồng, và lắp xong chạy thử rồi mới nhận tiền.
+Suốt 21 năm bên em không chạy quảng cáo. Khách tới hầu hết là do khách cũ chỉ qua. Giữ được cái đó bằng đúng một cách: giao đúng thứ đã ghi trong hợp đồng, và chỉ lấy cọc 30%, lắp xong chạy thử rồi mới nhận phần còn lại.
 
 Cảm ơn bà con Cần Thơ đã tin một cái xưởng gia đình suốt chừng đó năm.
 ```
@@ -265,7 +265,7 @@ upvote it.
 > A: Dạ bên em sản xuất tại xưởng 235-237 Võ Văn Kiệt, Bình Thủy ạ. Cắt, ráp, hoàn thiện tại chỗ rồi chính thợ bên em đi lắp, không nhận đơn rồi giao lại cho đơn vị khác. Anh chị ghé xưởng coi trực tiếp cũng được ạ, 8:00 đến 17:30 thứ Hai đến thứ Bảy.
 
 **Q: Trả tiền như thế nào, có phải đặt cọc trước không?**
-> A: Dạ có cọc khi chốt đơn ạ. Phần còn lại thì lắp xong, chạy thử, anh chị coi và ký nghiệm thu rồi mới thanh toán. Vật tư ghi trong hợp đồng thế nào bên em giao đúng thế đó, mỗi bộ cửa có CO/CQ để anh chị đối chiếu, sai so với hợp đồng bên em đền 200% ạ.
+> A: Dạ có, cọc 30% khi chốt đơn ạ. Phần còn lại thì lắp xong, chạy thử, anh chị coi và ký nghiệm thu rồi mới thanh toán. Vật tư ghi trong hợp đồng thế nào bên em giao đúng thế đó, mỗi bộ cửa có CO/CQ để anh chị đối chiếu, sai so với hợp đồng bên em bồi thường 100% ạ.
 
 **Q: Bên mình có làm cửa nhôm kính và kính cường lực không?**
 > A: Dạ có ạ. Bên em làm cửa nhôm kính, vách kính, lan can kính và kính cường lực cho nhà phố, cửa hàng, nhà xưởng ở Cần Thơ và các tỉnh miền Tây. Nhôm bên em cắt ráp tại xưởng nên đổi hệ, đổi màu, đổi kích thước linh động. Anh chị gửi bản vẽ hoặc chụp khoảng chờ qua Zalo 0945 042 345 ạ.
@@ -309,7 +309,7 @@ statements that only the family can confirm. **Do not publish the line until the
   before publishing. Not in any post here.
 - **Số năm bảo hành.** Market standard is 5 năm (11 of 12 competitors stating terms); HTP's is
   2–3. Naming a below-market number publicly is a decision, not a copy choice — so no post
-  above leads with warranty. The 200% + nghiệm thu stack carries the trust weight instead.
+  above leads with warranty. The 100% + nghiệm thu stack carries the trust weight instead.
 - **Giá.** No prices anywhere — giá theo kích thước, kéo về Zalo/gọi.
 
 ---

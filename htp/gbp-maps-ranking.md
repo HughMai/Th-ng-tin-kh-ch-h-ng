@@ -67,20 +67,20 @@ Three search viewpoints, because Maps ranks by distance from the person searchin
 Before the rename (07-2026 audit): HTP was **not returned for any category query**. The top 8 for "cửa cuốn"
 included a spring-roll shop and a dried-shrimp stall, and HTP wasn't among them.
 
-| Query | 11-14 BT | 11-14 NK | 11-14 CR | 11-16 BT/NK/CR | 11-21 BT/NK/CR | 11-28 | 12-12 |
-|---|---|---|---|---|---|---|---|
-| cửa cuốn cần thơ | 19 | 18 | – | 25/26/– | | | |
-| cửa kéo cần thơ | 17 | 17 | 27 | 20/19/32 | | | |
-| cửa nhôm kính cần thơ | 13 | 14 | 25 | 13/14/23 | | | |
-| nhôm kính cần thơ | 17 | 17 | – | 16/17/– | | | |
-| sửa cửa cuốn cần thơ | 17 | 15 | – | 15/15/– | | | |
-| lắp đặt cửa cuốn cần thơ | **7** | **7** | 13 | **8/8**/14 | | | |
-| cửa cuốn đài loan cần thơ | – | – | – | –/–/– | | | |
-| cửa kéo đài loan cần thơ | – | – | – | –/–/– | | | |
-| cửa cuốn | **8** | **8** | 21 | **9/8**/23 | | | |
-| cửa kéo | **8** | **8** | 20 | **9/8**/19 | | | |
-| nhôm kính | **5** | **5** | 11 | **5/5**/10 | | | |
-| cửa cuốn bình thủy | **5** | **5** | **5** | **5/5/6** | | | |
+| Query | 11-14 BT | 11-14 NK | 11-14 CR | 11-16 BT/NK/CR | 11-21 BT/NK/CR | 11-28 BT/NK/CR | 12-07 BT/NK/CR | 12-12 |
+|---|---|---|---|---|---|---|---|---|
+| cửa cuốn cần thơ | 19 | 18 | – | 25/26/– | | 12/12/20 || 13/14/20 | |
+| cửa kéo cần thơ | 17 | 17 | 27 | 20/19/32 | | **8/8**/13 || **8/7**/14 | |
+| cửa nhôm kính cần thơ | 13 | 14 | 25 | 13/14/23 | | **5/5**/12 || **5/5**/11 | |
+| nhôm kính cần thơ | 17 | 17 | – | 16/17/– | | **6/7**/– || **7/8**/– | |
+| sửa cửa cuốn cần thơ | 17 | 15 | – | 15/15/– | | **7/7**/– || **6/6**/14 | |
+| lắp đặt cửa cuốn cần thơ | **7** | **7** | 13 | **8/8**/14 | | **5/5/8** || **5/5/8** | |
+| cửa cuốn đài loan cần thơ | – | – | – | –/–/– | | –/–/– || –/–/– | |
+| cửa kéo đài loan cần thơ | – | – | – | –/–/– | | –/–/– || –/–/– | |
+| cửa cuốn | **8** | **8** | 21 | **9/8**/23 | | **6/6**/12 || **6/6**/14 | |
+| cửa kéo | **8** | **8** | 20 | **9/8**/19 | | **4/4/7** || **4/4/8** | |
+| nhôm kính | **5** | **5** | 11 | **5/5**/10 | | **4/4/9** || **4/4/9** | |
+| cửa cuốn bình thủy | **5** | **5** | **5** | **5/5/6** | | **4/4/4** || **4/4/4** | |
 
 **Who's on top (BT, 11-14):**
 
@@ -97,14 +97,14 @@ included a spring-roll shop and a dried-shrimp stall, and HTP wasn't among them.
 
 Most searchers never open Maps; they see these 3. Source: `research/serp-2026-11-14.txt`.
 
-| Query | 11-14: HTP in pack? | Pack (11-14) | 11-16 | 11-21 | 11-28 | 12-12 |
-|---|---|---|---|---|---|---|
-| cửa cuốn cần thơ | ❌ | Cửa cuốn, cửa kéo Cần Thơ · Cửa cuốn Miền Tây · Cửa kéo đài loan cần thơ | ❌ (Cửa cuốn, cửa kéo Cần Thơ · MTDoor · Cửa cuốn Miền Tây) | | | |
-| cửa kéo cần thơ | ❌ | Cửa cuốn, cửa kéo Cần Thơ · Cửa kéo đài loan cần thơ · Phát Thành Đạt 4,9★(81) | ❌ (same 3) | | | |
-| sửa cửa cuốn cần thơ | ❌ | MTDoor · Cửa cuốn, cửa kéo Cần Thơ · Huy Thành Phát 5,0★(7) | ❌ (same 3) | | | |
-| lắp đặt cửa cuốn cần thơ | ❌ | Cửa cuốn, cửa kéo Cần Thơ · Nhôm Kính Cường Lực - Cửa Cuốn · MTDoor | ❌ (MTDoor · Cửa cuốn, cửa kéo Cần Thơ · Cửa cuốn Miền Tây) | | | |
-| cửa nhôm kính cần thơ | ❌ | Thái Thịnh 5,0★(29) · Nhôm Kiếng Thiện · Minh Ngọc | ❌ (Thái Thịnh · Nhôm Kiếng Thiện · CTCP Vật Liệu Cửa Nhôm Cần Thơ 4,8★(6)) | | | |
-| cửa cuốn / cửa kéo đài loan cần thơ | (no pack) | | (no pack) | | | |
+| Query | 11-14: HTP in pack? | Pack (11-14) | 11-16 | 11-21 | 11-28 | 12-07 | 12-12 |
+|---|---|---|---|---|---|---|---|
+| cửa cuốn cần thơ | ❌ | Cửa cuốn, cửa kéo Cần Thơ · Cửa cuốn Miền Tây · Cửa kéo đài loan cần thơ | ❌ (Cửa cuốn, cửa kéo Cần Thơ · MTDoor · Cửa cuốn Miền Tây) | | ✅ **#3** (Cửa cuốn, cửa kéo Cần Thơ · Cửa cuốn Miền Tây · **HTP**) || ✅ #3 (same 3) | |
+| cửa kéo cần thơ | ❌ | Cửa cuốn, cửa kéo Cần Thơ · Cửa kéo đài loan cần thơ · Phát Thành Đạt 4,9★(81) | ❌ (same 3) | | ❌ (same 3) || ❌ (same 3) | |
+| sửa cửa cuốn cần thơ | ❌ | MTDoor · Cửa cuốn, cửa kéo Cần Thơ · Huy Thành Phát 5,0★(7) | ❌ (same 3) | | ❌ (same 3) || ❌ (Cửa cuốn, cửa kéo Cần Thơ · MTDoor · Huy Thành Phát) | |
+| lắp đặt cửa cuốn cần thơ | ❌ | Cửa cuốn, cửa kéo Cần Thơ · Nhôm Kính Cường Lực - Cửa Cuốn · MTDoor | ❌ (MTDoor · Cửa cuốn, cửa kéo Cần Thơ · Cửa cuốn Miền Tây) | | ❌ (Austdoor Miền Tây · Cửa cuốn, cửa kéo Cần Thơ · MTDoor) || ✅ **#2** (Cửa cuốn, cửa kéo Cần Thơ · **HTP** · MTDoor) | |
+| cửa nhôm kính cần thơ | ❌ | Thái Thịnh 5,0★(29) · Nhôm Kiếng Thiện · Minh Ngọc | ❌ (Thái Thịnh · Nhôm Kiếng Thiện · CTCP Vật Liệu Cửa Nhôm Cần Thơ 4,8★(6)) | | ❌ (Thái Thịnh · Nhôm Kiếng Thiện · Minh Ngọc) || ❌ (Nhôm Kiếng Thiện · Thái Thịnh 5,0★(50) · CTCP Vật Liệu Cửa Nhôm Cần Thơ) | |
+| cửa cuốn / cửa kéo đài loan cần thơ | (no pack) | | (no pack) | | (no pack) || (no pack) | |
 
 Website, organic (same day): hungthanhphat.vn **#8** for "cửa kéo cần thơ" (bảng giá cửa kéo), **#9** for
 "lắp đặt cửa cuốn cần thơ" (báo giá cửa cuốn), #1 for "hưng thành phát cửa cuốn".
@@ -178,3 +178,20 @@ on Google Search).
   Austdoor). Organic: #9 "cửa kéo cần thơ" (was #8), out of the top 10 for "lắp đặt cửa cuốn cần thơ" (was #9). Business
   Profile Manager lists the name as "Hưng Thành Phát Door - Cửa cuốn, cửa kéo, nhôm kính", which isn't the Maps name: check
   Edit profile → Business name. The "Mai Hugh" test review is still up.
+- **2026-11-28:** full check; the 11-21 check didn't run. Raw: `research/maps-rank-2026-11-28.txt`, `research/serp-2026-11-28.txt`,
+  no captcha. **Maps up on every query HTP appears in, from all 3 points**; Maps top 10 from BT on 9 of 12 queries (11-16: 5).
+  "cửa cuốn cần thơ" 25→12 (BT), 26→12 (NK), and #20 from CR (was absent). The top 10s hold the same names as 11-16
+  (checked "cửa nhôm kính cần thơ" and "cửa kéo cần thơ"): HTP passed them, nobody dropped out. Reviews still 5,0★/23;
+  Thái Thịnh went 29→47 in 12 days. **First Search map pack: #3 for "cửa cuốn cần thơ"**, so the first half of the
+  12-12 bar (§6) is met; the second ("cửa cuốn cần thơ" in the Maps top 10 from BT) is at #12. Search ads are back
+  (none on 11-16): cuanhomxingfacantho.com on all 7 money queries, plus cuacuonthienan.com, cuacuonmientay.com,
+  congxepinoxvingate.com, congxeptannhatphat.com. No HTP ad on any of the 9 searches, but Hughie confirmed the ads are
+  running. That's expected: nhôm kính and sửa chữa are paused, and the live groups had 36–56% impression share on 25/11.
+  Organic: hungthanhphat.vn #10 "cửa kéo cần thơ" (was #9);
+  brand search "hưng thành phát cửa cuốn" #4 (was #1), behind hungthanhphatdoor.com at #1. That domain is renewed to
+  2027-11-24 (Verisign RDAP) but serves a page titled "Suspend hungthanhphatdoor.com" (Session 62: DNS to Vercel + 301 map).
+- **2026-12-07:** extra check with the Google Ads review ([`ads/ads-review-2026-12-07.md`](ads/ads-review-2026-12-07.md)). Raw: `research/maps-rank-2026-12-07.txt`,
+  `research/serp-2026-12-07.txt`, no captcha. Maps flat vs 11-28 (within ±2 everywhere; "sửa cửa cuốn cần thơ" back in from CR at #14). Reviews
+  still 5,0★/23; Thái Thịnh 47→50. Search map pack: held #3 "cửa cuốn cần thơ", **new #2 "lắp đặt cửa cuốn cần thơ"**. Organic: #8
+  "cửa kéo cần thơ" (11-28 #10), #7 "sửa cửa cuốn cần thơ" (new). Brand search #1 is `hungthanhphatdoor.com`, which serves a hosting
+  "Suspend" page (domain renewed to 2027-11-24).

@@ -26,6 +26,7 @@ TOPICS = {  # role -> (topic name, icon colour)
     "analyst": ("📈 Analyst", 0xFB6F5F),
     "leads": ("🎯 Leads", 0xFFD67E),
     "ads": ("📣 Google Ads", 0x6FB9F0),
+    "fbads": ("📘 Facebook Ads", 0x6FB9F0),  # htp/ads/agent/meta_daily.py
 }
 
 
