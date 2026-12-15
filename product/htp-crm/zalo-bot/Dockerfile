@@ -1,4 +1,5 @@
-FROM node:20-slim
+# 24: zca-js syncMessages ("dong bo") needs zstd in node:zlib (Node >= 22.15)
+FROM node:24-slim
 
 ENV TZ=Asia/Ho_Chi_Minh
 WORKDIR /app

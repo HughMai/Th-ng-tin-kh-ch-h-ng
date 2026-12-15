@@ -2836,3 +2836,11 @@ Tags: content, video, editor, before-after, reels, cong-trinh
 - **Done:** the burner (`BOT_ROLE=dm`) now has `selfListen` on and appends every 1:1 message to `data-bot/dm-log.jsonl` (customer DMs, its own catalog/Gửi Zalo sends, replies typed on the bot phone). `sao luu` exports the last 30 days from that log, with no phone. `dong bo` (`đồng bộ`, `dongbo`) is the phone sync for logout gaps, and the offline notice now points to it. `tests_backup.mjs` covers the log (write, read per chat, 30-day window, torn last line).
 - **Deployed:** bot.js, `bot-dm` only; logged in with the saved session.
 - **Not verified live:** no DM has hit the log yet. The log starts at 09:31 UTC, so earlier chats only come back through `dong bo` with the phone. The log has no rotation (plain text, small).
+
+## Session 168: 2026-12-15 | `dong bo` failed to decompress zstd: bot image moved to Node 24
+
+- **Tags:** `#htp-crm` `#zalo-bot` `deploy`
+- **Trigger:** Hughie: "check the dongbo loi, cannot decompress zstd data".
+- **Cause:** at 09:59 and 10:03 UTC the phone approved the sync and sent its data, but zca-js 2.4.0 unpacks it with `zlib.zstdDecompressSync`, which needs Node ≥ 22.15, and the image was `node:20-slim` (`fzstd` is the other option). Node 20 had also been end-of-life since April 2026.
+- **Done:** `zalo-bot/Dockerfile` `FROM node:24-slim`. Deployed, `bot-dm` only: container on v24.24.0, a zstd round trip in it passes, logged in with the saved session. The group bot stays on Node 20 until its next build.
+- **Not verified live:** a full `dong bo` (needs Hughie to approve on the phone). `dm-log.jsonl` still doesn't exist: no 1:1 message has reached the burner since 09:31 UTC.
