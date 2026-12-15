@@ -20,6 +20,8 @@ const DATA_DIR = process.env.DATA_DIR || "/app/data";
 const CREDS_PATH = path.join(DATA_DIR, "creds.json");
 const QR_PATH = path.join(DATA_DIR, "qr.png");
 const DIGEST_PATH = path.join(DATA_DIR, "last-digest.txt");
+// Every 1:1 message of the dm account, in and out, one JSON line each: what "sao luu" exports.
+const DM_LOG_PATH = path.join(DATA_DIR, "dm-log.jsonl");
 // Retail catalog sent by /send-catalog (htp/catalog/catalog-htp.pdf, KH prices
 // only — never the đại lý list). Lives on the data volume so a new catalog is a
 // file copy, not an image rebuild.
@@ -240,13 +242,52 @@ async function onDirectMessage(message) {
 // "sao luu" typed in Khách hàng qua web → this account's 1:1 chats of the last 30 days to a .txt
 // file, kept in DATA_DIR/backups and sent to Hughie's Telegram (Hughie, 15/12/2026): a new phone
 // login on this account doesn't bring its chats along. Telegram, not the group, so prices stay in
-// it (no VND in group messages). Zalo keeps chats on the phone, not its servers (listener
-// requestOldMessages came back empty), so this is Zalo Web's "đồng bộ tin nhắn": the phone logged
-// in to this account must be online and may ask to confirm. It also brings back what customers
-// sent while this process was logged out.
-const BACKUP_CMDS = new Set(["sao luu", "sao lưu", "saoluu", "backup"]);
+// it (no VND in group messages).
+// "sao luu" reads dm-log.jsonl, written as the messages arrive, so it needs no phone (Hughie
+// rarely has the bot phone). It misses what came in while this process was logged out.
+// "dong bo" fills that gap from the phone, Zalo Web's "đồng bộ tin nhắn" (zca-js syncMessages):
+// Zalo keeps chats on the phone, not its servers. The phone must be online and may ask to
+// confirm on its screen; nothing on this side can confirm for it.
+const BACKUP_CMDS = new Map([["sao luu", false], ["sao lưu", false], ["saoluu", false], ["backup", false],
+    ["dong bo", true], ["đồng bộ", true], ["dongbo", true]]); // → from the phone?
 const BACKUP_DAYS = 30;
 let backingUp = false;
+
+function logDM(message) {
+    const c = message.data.content;
+    const entry = { threadId: message.threadId, ts: Number(message.data.ts) || Date.now(),
+        uidFrom: message.data.uidFrom, content: typeof c === "string" ? c : JSON.stringify(c ?? "") };
+    try {
+        fs.appendFileSync(DM_LOG_PATH, `${JSON.stringify(entry)}\n`);
+    } catch (e) {
+        log("dm log write failed:", e.message);
+    }
+}
+
+// dm-log.jsonl → the same shape as syncMessages() conversations.
+function loggedChats(since) {
+    let lines = [];
+    try {
+        lines = fs.readFileSync(DM_LOG_PATH, "utf-8").split("\n");
+    } catch {
+        // no log yet
+    }
+    const chats = new Map();
+    for (const line of lines) {
+        let m;
+        try {
+            m = JSON.parse(line);
+        } catch {
+            continue; // blank or torn last line
+        }
+        if (m.ts < since) continue;
+        if (!chats.has(m.threadId)) chats.set(m.threadId, { threadId: m.threadId, type: ThreadType.User, lastTs: 0, messages: [] });
+        const chat = chats.get(m.threadId);
+        chat.messages.push(m);
+        chat.lastTs = Math.max(chat.lastTs, m.ts);
+    }
+    return [...chats.values()];
+}
 
 // Synced content is the text, or a JSON string for a photo, file or sticker.
 function say(content) {
@@ -272,21 +313,22 @@ function backupText(conversations, names, ownId, now) {
     return { count, text: [head, ...blocks].join("\n") };
 }
 
-async function onBackupCommand(threadId) {
+async function onBackupCommand(threadId, fromPhone) {
     if (backingUp) return;
     backingUp = true;
     try {
         const now = Date.now();
-        const synced = await api.syncMessages({
-            from: now - BACKUP_DAYS * 86_400_000,
+        const since = now - BACKUP_DAYS * 86_400_000;
+        const synced = !fromPhone ? loggedChats(since) : (await api.syncMessages({
+            from: since,
             onProgress: (p) => {
                 if (p.type === "device_status" && p.status === SyncDeviceStatus.WaitingConfirm) {
                     sendGroup("📱 Mở Zalo số bot trên điện thoại, bấm đồng ý đồng bộ tin nhắn (trong 2 phút).", threadId)
                         .catch(() => {});
                 }
             },
-        });
-        const conversations = synced.conversations
+        })).conversations;
+        const conversations = synced
             .filter((c) => c.type === ThreadType.User && c.messages.length)
             .sort((a, b) => b.lastTs - a.lastTs);
         const uids = conversations.map((c) => c.threadId).filter(Boolean);
@@ -314,12 +356,12 @@ async function onBackupCommand(threadId) {
                 { method: "POST", body: form, signal: AbortSignal.timeout(30_000) }).catch(() => null);
             where = res?.ok ? "đã gửi file qua Telegram" : `Telegram lỗi (${res?.status || "mạng"}), file vẫn lưu trên máy chủ`;
         }
-        await sendGroup(`📦 Sao lưu xong: ${count} tin nhắn, ${conversations.length} cuộc trò chuyện `
-            + `(${BACKUP_DAYS} ngày) — ${where}.`, threadId);
+        await sendGroup(`📦 Sao lưu xong${fromPhone ? " (từ điện thoại)" : ""}: ${count} tin nhắn, `
+            + `${conversations.length} cuộc trò chuyện (${BACKUP_DAYS} ngày) — ${where}.`, threadId);
     } catch (e) {
         log("backup failed:", e.message);
-        await sendGroup(`⚠️ Sao lưu lỗi (${String(e.message).slice(0, 120)}). Điện thoại số bot phải có mạng `
-            + "và bấm đồng ý đồng bộ.", threadId).catch(() => {});
+        const hint = fromPhone ? " Điện thoại số bot phải có mạng và bấm đồng ý đồng bộ." : "";
+        await sendGroup(`⚠️ Sao lưu lỗi (${String(e.message).slice(0, 120)}).${hint}`, threadId).catch(() => {});
     } finally {
         backingUp = false;
     }
@@ -327,10 +369,14 @@ async function onBackupCommand(threadId) {
 
 async function onMessage(message) {
     // On the group role these are Hughie's own DMs: never forwarded anywhere.
-    if (message.type === ThreadType.User) return DOES_DM ? onDirectMessage(message) : undefined;
+    if (message.type === ThreadType.User) {
+        if (!DOES_DM) return;
+        logDM(message);
+        return onDirectMessage(message);
+    }
     if (message.type === ThreadType.Group && DOES_DM && WEB_GROUP_THREAD_ID && message.threadId === WEB_GROUP_THREAD_ID
         && typeof message.data.content === "string" && BACKUP_CMDS.has(message.data.content.trim().toLowerCase())) {
-        return onBackupCommand(message.threadId);
+        return onBackupCommand(message.threadId, BACKUP_CMDS.get(message.data.content.trim().toLowerCase()));
     }
     if (message.type !== ThreadType.Group || !DOES_GROUP) return;
     if (message.isSelf && ownPosts.has(message.data.content)) return;
@@ -459,7 +505,8 @@ function loginQR(zalo) {
 
 async function connect() {
     const zalo = new Zalo({
-        selfListen: ROLE === "group",
+        // dm: its own sends and replies typed on the bot phone arrive too, for dm-log.jsonl.
+        selfListen: ROLE !== "",
         // zca-js needs photo dimensions to send one; /send's caller supplies them, so no image library here.
         imageMetadataGetter: (p) => ({ ...imageDims.get(p), size: fs.statSync(p).size }),
     });
@@ -509,7 +556,7 @@ async function connect() {
         const since = offlineSince
             ? ` (mất kết nối từ ${new Date(offlineSince).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })})` : "";
         sendGroup(`⚠️ Zalo bot vừa đăng nhập lại${since}. Tin khách nhắn vào bot lúc đó chưa vào nhóm: `
-            + "gõ sao luu để lấy lại.", groupId("web")).catch((e) => log("offline notice failed:", e.message));
+            + "khi có điện thoại bot, gõ dong bo để lấy lại.", groupId("web")).catch((e) => log("offline notice failed:", e.message));
     }
     offlineSince = null;
 

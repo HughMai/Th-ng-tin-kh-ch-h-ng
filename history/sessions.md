@@ -2827,3 +2827,12 @@ Tags: content, video, editor, before-after, reels, cong-trinh
 - **Done:** `sao luu` now uses zca-js 2.4.0 `api.syncMessages` (Zalo Web's phone sync, last 30 days of 1:1 chats). The bot posts "bấm đồng ý" in the group when the phone shows the confirm prompt, and posts the error if the phone is offline or rejects it. When the burner logs back in by QR, or after more than 90 s offline, it posts a notice in the web group saying it was offline and pointing to `sao luu`. `package.json` zca-js ^2.4.0. `tests_backup.mjs` rewritten for the sync output.
 - **Deployed:** bot.js + package.json, `bot-dm` only (zca-js 2.4.0 in the container). It logged in with the saved session. The group bot is still on 2.1.2; every API it uses exists in 2.4.0.
 - **Not verified live:** a DM forward after the fix (needs a new "test" from Hughie), and `sao luu` through to a file (needs the bot phone online to confirm).
+
+## Session 167: 2026-12-15 | `sao luu` no longer needs the bot phone
+
+- **Tags:** `#htp-crm` `#zalo-bot` `deploy`
+- **Trigger:** Hughie: "could you self approve sync as … i often dont have access to the bot phone."
+- **Finding:** the sync can't be approved from the bot. The phone holds the chats and shows the confirm prompt; zca-js only reports its status (`WaitingConfirm`, `Confirmed`, `BypassConfirmed` when the phone skips the prompt itself).
+- **Done:** the burner (`BOT_ROLE=dm`) now has `selfListen` on and appends every 1:1 message to `data-bot/dm-log.jsonl` (customer DMs, its own catalog/Gửi Zalo sends, replies typed on the bot phone). `sao luu` exports the last 30 days from that log, with no phone. `dong bo` (`đồng bộ`, `dongbo`) is the phone sync for logout gaps, and the offline notice now points to it. `tests_backup.mjs` covers the log (write, read per chat, 30-day window, torn last line).
+- **Deployed:** bot.js, `bot-dm` only; logged in with the saved session.
+- **Not verified live:** no DM has hit the log yet. The log starts at 09:31 UTC, so earlier chats only come back through `dong bo` with the phone. The log has no rotation (plain text, small).
