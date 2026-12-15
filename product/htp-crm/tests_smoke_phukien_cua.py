@@ -46,7 +46,22 @@ assert pricing.phu_kien_nhanh("KH") == {
     "motor_uc": ["Motor + remote Úc", 5_500_000],
     "binh": ["Bình tích điện", 2_200_000],
     "catalog": {"Khóa ngang (tole)": 350_000, "Khóa ngang (Úc)": 450_000,
-                "Bình tích điện YH": None, "Bình tích điện SH": None}}, pricing.phu_kien_nhanh("KH")
+                "Bình tích điện YH": None, "Bình tích điện SH": None},
+    "nk": pricing.NK_PHU_KIEN}, pricing.phu_kien_nhanh("KH")
+# nhôm kính quick-adds (15/12/2026): kính trong + Candy đã bao gồm; kính mờ and
+# khung bảo vệ × the cửa's m² (the wizard's pkPick does the ×, as for the motor tier)
+assert pricing.NK_PHU_KIEN["Phụ kiện Candy"] == (0, False)
+assert pricing.NK_PHU_KIEN["Lưới chống muỗi"] == (650_000, False)
+assert pricing.NK_PHU_KIEN["Khung bảo vệ (850.000đ/m²)"] == (850_000, True)
+assert json.loads(json.dumps(pricing.phu_kien_nhanh("DL")))["nk"]["Kính mờ cường lực 8 ly (+70.000đ/m²)"] \
+    == [70_000, True], "the JS reads [giá, per_m2]"
+# kính cường lực tấm lẻ: a nhôm kính kiểu on the bảng giá, × m², no small-size surcharge
+assert pricing.get_price("nhom_kinh", "Kính cường lực", "8 ly", "KH") == 450
+assert pricing.get_price("nhom_kinh", "Kính cường lực", "10 ly", "DL") == 500
+_kinh_ban = {"product": "nhom_kinh", "cong_nghe": "Kính cường lực", "mau": "8 ly",
+             "ngang_mm": 900, "cao_mm": 443, "so_luong": 1, "is_manual_price": 0}
+assert baogia._door_line(_kinh_ban, "KH")["thanh_tien"] == 179_415, "as on BG-2026-0203"
+assert baogia._describe(_kinh_ban) == "Kính cường lực · 8 ly"
 assert pricing.phu_kien_nhanh("DL")["motor"][0][2] == 3_100_000
 assert pricing.phu_kien_nhanh("DL")["binh"][1] == 2_000_000
 assert pricing.gia_nhanh("DL")["Khóa ngang (Úc)"] == 400_000
@@ -125,6 +140,8 @@ for needle in ('value="Motor + remote 300kg"', 'value="3.300.000"', 'data-form="
     assert needle in edit, f"item form missing {needle!r}"
 wiz = client.get("/khach/tiep-nhan").text
 assert "pkBox(type)" in wiz and "const PK_NHANH" in wiz and "const PK_CATALOG" in wiz
+assert "const PK_NK" in wiz and "+ Phụ kiện nhôm kính" in wiz and "Lưới chống muỗi" in wiz
+assert 'data-for="nhom_kinh"' in edit and 'data-for="cua_cuon"' in edit, "item form: both lists, one shown"
 assert "Chi phí khác & đặt cọc" in wiz and "acc-chk" not in wiz
 print("3. báo giá page, item form and wizard show phụ kiện under each cửa OK")
 

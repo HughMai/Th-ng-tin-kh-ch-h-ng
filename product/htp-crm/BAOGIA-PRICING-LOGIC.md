@@ -284,6 +284,16 @@ Các nút chọn nhanh điền sẵn tên và giá, sửa lại được:
 | + Phụ kiện cửa cuốn | Khóa ngang (tole) | 350.000 | 300.000 |
 | | Khóa ngang (Úc) | 450.000 | 400.000 |
 | | Bình tích điện YH / SH | Nhập tay | Nhập tay |
+| + Phụ kiện nhôm kính (15/12/2026) | Kính trong cường lực 8 ly | 0 (đã bao gồm) | 0 |
+| | Kính mờ cường lực 8 ly (+70.000đ/m²) | 70.000 × m² cửa đó | như KH |
+| | Phụ kiện Candy | 0 (đã bao gồm) | 0 |
+| | Lưới chống muỗi | 650.000 / bộ | như KH |
+| | Khung bảo vệ (850.000đ/m²) | 850.000 × m² cửa đó | như KH |
+
+Kính cường lực **tấm lẻ** (kính bàn, ốp bếp…) không phải phụ kiện: chọn Cửa
+Nhôm Kính → Kiểu cửa **"Kính cường lực"** → mẫu **8 ly (450k/m²)** / **10 ly
+(500k/m²)**, tính theo m² như mọi dòng bảng giá. Phòng / số cửa ghi ở **Ghi
+chú** của cửa: báo giá in nó thành dòng thứ hai ngay dưới tên cửa.
 
 Nút **"+ Phụ kiện khác"** thêm 1 dòng trống để gõ tay. SL điền sẵn = số
 lượng của cửa. Dòng chọn nhanh **chưa ai sửa** sẽ tự đổi theo cửa (đổi kích

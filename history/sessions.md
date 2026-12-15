@@ -2788,3 +2788,15 @@ Tags: content, video, editor, before-after, reels, cong-trinh
 - **Deployed (same day, Hughie: "push to live, log, commit"):** `htp-danh-thiep` commit `8192483` pushed to `main`; GitHub Pages live ~80 s later. Live check: `/`, `/trung/`, `/hieu/`, `/hai/`, `/duong/` 200 and identical to the build (after CRLF→LF); 4 `.vcf` `text/x-vcard` byte-identical; webp, png, woff2 byte-identical; `/hieu` redirects to `/hieu/`.
 - **Left / open:** print `print/a4-nfc.pdf` at 100 % and check the 50 mm bar; tap-test one card on an iPhone and an Android before locking chips. Print-shop cards (`print/<slug>.pdf`) keep the old brown/gold design. Dimension figures are illustrative. The decision page logged a "Cloud quarry" click 48 s before Hughie chose Khung tên in chat; the chat answer was used.
 - **Learning:** ask Gemini to redraw a render as line art "with the same framing" and it keeps registration within a few px, so one crop fits both and a wipe between them doesn't jump. Pin `document.getAnimations()` `currentTime` for settled headless screenshots.
+
+## Session 162: 2026-12-15 | CRM: nhôm kính phụ kiện quick-adds + kính cường lực tấm lẻ
+
+- **Tags:** `#htp-crm` `pricing` `feature`
+- **Trigger:** Hughie sent BG-2026-0203 (C. Thắm) and asked how to enter a whole nhôm kính bộ in the CRM: phòng / số cửa, lưới chống muỗi, phụ kiện, kính mờ +70k/m², khung bảo vệ 850k/m², kính cường lực 8 ly 450k/m², 10 ly 500k/m².
+- **Done:**
+  - `pricing.py`: `NK_PHU_KIEN` quick-adds (kính trong 8 ly 0, kính mờ 70k × m², Phụ kiện Candy 0, lưới chống muỗi 650k, khung bảo vệ 850k × m²) ride in `phu_kien_nhanh()["nk"]`. New nhôm kính kiểu "Kính cường lực", mẫu 8 ly / 10 ly = 450 / 500 (ĐL = KH for now).
+  - `views.py`: "+ Phụ kiện nhôm kính" select under each nhôm kính cửa (wizard + item form). `pkPick` prices the × m² ones off that cửa's area, and they re-price with its size until typed in. Both catalog selects carry `data-for`, and the item form shows the one for its product. Wizard Ghi chú hint for nhôm kính: "VD: Phòng ngủ 1 · cửa số 2".
+  - `doc_draw.py`: a "Kính cường lực" line draws as one plain pane. `BAOGIA-PRICING-LOGIC.md` §6 updated.
+- **Verification:** 60/61 smoke tests pass. `tests_smoke_xoa_bao_gia.py` fails before this change too (it expects B7 unpriced; committed pricing has B7 = 1700). Wizard and item-form scripts pass `node --check`. `pkPick` gives khung bảo vệ 1000×1195 = 1.015.750, kính mờ 875×1985 = 121.581, and kính bàn 900×443 8 ly = 179.415, all matching the sheet.
+- **Deployed 15/12 (Hughie: "push to live, commit"):** live `views.py` + only these edits, `pricing.py` and `doc_draw.py` scp'd, `docker compose up -d --build`. The local `INSTALL_REMINDER` work from an earlier session (views/app) was left off: it isn't live yet. DB snapshot sent to Telegram first. Before/after copies are in `product/htp-crm/backups/nk-phukien-deploy-20261215145924/`. Live check: /health 200, prices and form markup checked in the container, file hashes match. Committed with only this change's lines staged.
+- **Left / open:** no ĐL prices for the new items. Unknown whether 10 ly kính inside a cửa costs extra. Not clicked through on a phone.

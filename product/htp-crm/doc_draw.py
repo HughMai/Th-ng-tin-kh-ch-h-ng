@@ -70,6 +70,8 @@ def spec_for(item: dict) -> dict | None:
     if "bản lề sàn" in what:  # 1–2 cánh swing; any width past them is vách bên
         return {"kind": "san", "w": w, "h": h, "n": min(n, 2) if n else 1 if w <= 1100 else 2}
     head = cong_nghe if kieu else mau  # 'cửa đi …' / 'cửa sổ …' / 'vách …'
+    if kieu and head.startswith("kính"):  # a tấm kính cường lực: one plain pane
+        return {"kind": "vach", "w": w, "h": h, "n": 1}
     if head.startswith("vách") or (not head and "vách" in notes):
         return {"kind": "vach", "w": w, "h": h, "n": n or max(1, math.ceil(w / 1200))}
     if head.startswith("cửa sổ") or (not head and "cửa sổ" in notes):

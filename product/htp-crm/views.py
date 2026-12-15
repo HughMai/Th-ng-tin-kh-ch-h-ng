@@ -181,6 +181,10 @@ function pkPick(kind, c){
     : t.motor.filter(function(x){ return x[0] === null || c.area < x[0]; })[0].slice(1);
   if (kind === 'binh') return t.binh;
   if (Object.prototype.hasOwnProperty.call(t.catalog, kind)) return [kind, t.catalog[kind]];
+  if (Object.prototype.hasOwnProperty.call(t.nk, kind)){  // nhôm kính: [giá, × m² of the cửa?]
+    var nk = t.nk[kind];
+    return [kind, nk[1] ? Math.round(nk[0] * c.area) : nk[0]];
+  }
   return ['', ''];
 }
 function pkAdd(box, kind){
@@ -262,9 +266,14 @@ _PK_QUICK = (
     '<button type="button" class="btn done pk-add" data-pk="binh">+ Bình tích điện</button>'
     '<button type="button" class="btn done pk-add" data-pk="khac">+ Phụ kiện khác</button></div>')
 _PK_CATALOG = (
-    '<select class="pk-catalog" aria-label="Thêm phụ kiện cửa cuốn">'
+    '<select class="pk-catalog" data-for="cua_cuon" aria-label="Thêm phụ kiện cửa cuốn">'
     '<option value="">+ Phụ kiện cửa cuốn</option>'
     + ''.join(f'<option value="{esc(name)}">{esc(name)}</option>' for name in _PK_NHANH["KH"]["catalog"])
+    + '</select>')
+_PK_NK = (
+    '<select class="pk-catalog" data-for="nhom_kinh" aria-label="Thêm phụ kiện nhôm kính">'
+    '<option value="">+ Phụ kiện nhôm kính</option>'
+    + ''.join(f'<option value="{esc(name)}">{esc(name)}</option>' for name in pricing.NK_PHU_KIEN)
     + '</select>')
 
 
@@ -289,7 +298,7 @@ def _pk_box(lines: list = None) -> str:
     summary = f"Cộng phụ kiện: {fmt_vnd(total)}" if lines else ""
     return ('<div class="pk-box" data-form="1"><div class="pk-head">Phụ kiện của cửa này</div>'
             f'<div class="pk-hint">{_PK_HINT}</div>'
-            f'<div class="pk-list">{"".join(rows)}</div>{_PK_QUICK}{_PK_CATALOG}'
+            f'<div class="pk-list">{"".join(rows)}</div>{_PK_QUICK}{_PK_CATALOG}{_PK_NK}'
             f'<div class="pk-sum"{"" if lines else " hidden"}>{summary}</div></div>')
 
 # The phone's bottom bar: five, so each label gets room at 14px. Báo cáo is a
@@ -1257,7 +1266,7 @@ function pkBox(type){
   return '<div class="pk-box"><div class="pk-head">Phụ kiện của cửa này</div>'
     + '<div class="pk-hint">' + PK_HINT + '</div>'
     + '<div class="pk-list"></div>'
-    + PK_QUICK + (type==='cua_cuon' ? PK_CATALOG : '')
+    + PK_QUICK + (type==='cua_cuon' ? PK_CATALOG : type==='nhom_kinh' ? PK_NK : '')
     + '<div class="pk-sum" hidden></div></div>';
 }
 function phoneOk(){ return /^[0-9]{10}$/.test(document.getElementById('c_phone').value.trim()); }
@@ -1449,7 +1458,9 @@ function buildUnit(type){
     + '<label class="u-manual-toggle"><input type="checkbox" class="u-manual-on"> Giá đặc biệt (nhập tay)</label>'
     + '<div class="u-manual-wrap" style="display:none"><label>Đơn giá tay (đ/m²)</label><input class="u-manual" inputmode="numeric" placeholder="VD: 1.300.000">'
     +   '<label>Hoặc thành tiền 1 bộ (sửa tay)</label><input class="u-tay" inputmode="numeric" placeholder="VD: 2.100.000"></div>'
-    + '<div class="fld"><label>Ghi chú</label><textarea data-key="ghi_chu" rows="2" placeholder="VD: khách yêu cầu ray nhôm, lắp mặt trong..."></textarea></div>'
+    + '<div class="fld"><label>Ghi chú</label><textarea data-key="ghi_chu" rows="2" placeholder="'
+    +   (type==='nhom_kinh' ? 'VD: Phòng ngủ 1 · cửa số 2' : 'VD: khách yêu cầu ray nhôm, lắp mặt trong...')
+    + '"></textarea></div>'
     + pkBox(type);
   return div;
 }
@@ -1687,6 +1698,7 @@ def intake_wizard_page(today: str) -> str:
         "const PK_HINT = " + json.dumps(_PK_HINT, ensure_ascii=False) + ";\n"
         "const PK_QUICK = " + json.dumps(_PK_QUICK, ensure_ascii=False) + ";\n"
         "const PK_CATALOG = " + json.dumps(_PK_CATALOG, ensure_ascii=False) + ";\n"
+        "const PK_NK = " + json.dumps(_PK_NK, ensure_ascii=False) + ";\n"
         f"const MAX_SL = {pricing.MAX_SO_LUONG};\n"
     )
     script = "<script>\n" + consts + _WIZARD_JS + "</script>"
@@ -2673,7 +2685,7 @@ function pkCtx(box) {{
 }}
 
 function selectProduct(product) {{
-  document.querySelector('.pk-catalog').hidden = product !== 'cua_cuon';
+  document.querySelectorAll('.pk-catalog').forEach(function(s) {{ s.hidden = s.dataset.for !== product; }});
   document.querySelectorAll('.product-fields').forEach(function(div) {{
     var active = div.dataset.product === product;
     div.style.display = active ? 'block' : 'none';

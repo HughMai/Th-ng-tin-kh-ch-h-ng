@@ -39,6 +39,7 @@ NK_KIEU = {  # kiểu cửa -> its bảng giá group in _NK_MAU
     "Cửa kính bản lề sàn 1 cánh": "san", "Cửa kính bản lề sàn 2 cánh": "san",
     "Lan can kính cầu thang": "lan_can", "Lan can kính ban công": "lan_can",
     "Cửa đi composite": "composite",
+    "Kính cường lực": "kinh",  # a tấm kính on its own: kính bàn, ốp bếp (15/12/2026)
 }
 _MAXPRO = {f"Nhôm Maxpro hệ {he}": f"Nhôm Maxpro|Hệ {he}" for he in (55, 65, 83)}
 _NK_MAU = {  # group -> {"Chọn mẫu" option: the bảng giá row it reads}
@@ -54,6 +55,7 @@ _NK_MAU = {  # group -> {"Chọn mẫu" option: the bảng giá row it reads}
     "lan_can": {m: f"Lan can cầu thang|{m}" for m in (
         "Tay gỗ", "Tay nhôm 3D 2*2", "Tay nhôm 3D 3*3", "Tay nhôm 3D 4*4", "Máng cover")},
     "composite": {},  # no bảng giá yet: nhập giá tay (Hughie, 01/12/2026)
+    "kinh": {m: f"Kính cường lực|{m}" for m in ("8 ly", "10 ly")},
 }
 # The old Phân loại -> mẫu lists, read off the same rows: an old line's edit form
 # still lists its mẫu, and htp/catalog prints its nhôm kính price rows by them.
@@ -159,6 +161,8 @@ _PRICES_KH = {
     "Lan can cầu thang|Tay gỗ": 1950, "Lan can cầu thang|Tay nhôm 3D 2*2": 2050,
     "Lan can cầu thang|Tay nhôm 3D 3*3": 2300, "Lan can cầu thang|Tay nhôm 3D 4*4": 2600,
     "Lan can cầu thang|Máng cover": 5800,
+    # Kính cường lực tấm lẻ (Hughie, 15/12/2026)
+    "Kính cường lực|8 ly": 450, "Kính cường lực|10 ly": 500,
 }
 _PRICES_DL = {
     "Cửa Kéo|Có lá - 6zem": 560, "Cửa Kéo|Có lá - 8zem": 620, "Cửa Kéo|Có lá - 1ly": 680,
@@ -187,6 +191,8 @@ _PRICES_DL = {
     "Lan can cầu thang|Tay gỗ": 1750, "Lan can cầu thang|Tay nhôm 3D 2*2": 1850,
     "Lan can cầu thang|Tay nhôm 3D 3*3": 2100, "Lan can cầu thang|Tay nhôm 3D 4*4": 2400,
     "Lan can cầu thang|Máng cover": 5600,
+    # shortcut: ĐL pays the KH price for kính lẻ until Hughie gives a ĐL one
+    "Kính cường lực|8 ly": 450, "Kính cường lực|10 ly": 500,
 }
 # Each kiểu cửa × its "Chọn mẫu" reads the row above it names, so a kiểu adds no
 # price of its own: "Cửa sổ mở hất 2 cánh|Nhôm Việt 1.4ly" = "Nhôm Việt|Cửa sổ 1.4ly".
@@ -454,6 +460,18 @@ def phukien_line_items(accessories_str: str, items: list, customer_type: str) ->
 # the lines become order_items rows pointing at their cửa (parent_id).
 PK_TEN_MAX = 120  # same cap as a Khác hạng mục's name
 
+# Nhôm kính quick-adds (Hughie, 15/12/2026): tên -> (giá, × m² of its cửa?).
+# The cửa's bảng giá already includes kính trong 8 ly and its phụ kiện, so
+# those print "Đã bao gồm"; kính mờ and khung bảo vệ go by the cửa's m².
+# shortcut: one price for KH and ĐL; split it like the motors if ĐL gets its own.
+NK_PHU_KIEN = {
+    "Kính trong cường lực 8 ly": (0, False),
+    "Kính mờ cường lực 8 ly (+70.000đ/m²)": (70_000, True),
+    "Phụ kiện Candy": (0, False),
+    "Lưới chống muỗi": (650_000, False),
+    "Khung bảo vệ (850.000đ/m²)": (850_000, True),
+}
+
 
 def phu_kien_nhanh(customer_type: str) -> dict:
     """Quick-add defaults the item forms' JS reads (bảng giá ĐL or KH):
@@ -465,6 +483,7 @@ def phu_kien_nhanh(customer_type: str) -> dict:
         "binh": ["Bình tích điện", accessory_cost("Bình Tích Điện", customer_type)],
         "catalog": {**{name: accessory_cost(name, customer_type) for name in CUON_LOCKS},
                     **{f"Bình tích điện {model}": None for model in CUON_BATTERY_MODELS}},
+        "nk": NK_PHU_KIEN,
     }
 
 
