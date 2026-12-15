@@ -2818,3 +2818,12 @@ Tags: content, video, editor, before-after, reels, cong-trinh
 - **Incident:** at 09:02 UTC Zalo closed the burner's session and refused the saved login 3 times. The bot went to QR at 09:05 (Telegram alert sent). This looks like the account was signed in on a phone. The burner is offline until the QR at crm.hungthanhphat.vn/zalo is scanned.
 - **Deployed:** bot.js scp'd, `bot-dm` rebuilt, now waiting for the QR.
 - **Not verified live:** couldn't run without a session. Unknown how far back Zalo's server copy goes. After the QR scan, type `sao luu` in the group and check the count against the bot phone.
+
+## Session 166: 2026-12-15 | Hughie's "test" DM never reached the group: the burner was logged out; `sao luu` moved to phone sync
+
+- **Tags:** `#htp-crm` `#zalo-bot` `deploy`
+- **Trigger:** Hughie: "i send test to the bot zalo but did not see anything in the group chat. fix that then push live".
+- **Cause:** the burner's session died at 09:02 UTC and it waited on a QR until 09:17:26. The test arrived in that window, so the listener never saw it (`lastEventAt` stayed null, and no forward or failure appeared in the log). The forward code was fine. Zalo can't hand those messages over later: the first live `sao luu` (09:18, triggered through the group bot's `/send`) ran, but `listener.requestOldMessages` returned 0 messages. Zalo keeps chats on the phone.
+- **Done:** `sao luu` now uses zca-js 2.4.0 `api.syncMessages` (Zalo Web's phone sync, last 30 days of 1:1 chats). The bot posts "bấm đồng ý" in the group when the phone shows the confirm prompt, and posts the error if the phone is offline or rejects it. When the burner logs back in by QR, or after more than 90 s offline, it posts a notice in the web group saying it was offline and pointing to `sao luu`. `package.json` zca-js ^2.4.0. `tests_backup.mjs` rewritten for the sync output.
+- **Deployed:** bot.js + package.json, `bot-dm` only (zca-js 2.4.0 in the container). It logged in with the saved session. The group bot is still on 2.1.2; every API it uses exists in 2.4.0.
+- **Not verified live:** a DM forward after the fix (needs a new "test" from Hughie), and `sao luu` through to a file (needs the bot phone online to confirm).

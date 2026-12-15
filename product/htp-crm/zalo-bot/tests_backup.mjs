@@ -1,36 +1,26 @@
-// Offline check of the "sao luu" backup: paging against a fake Zalo, then the text file. Run: node tests_backup.mjs
+// Offline check of the "sao luu" backup file built from syncMessages() output. Run: node tests_backup.mjs
 import fs from "node:fs";
-import { EventEmitter } from "node:events";
 import assert from "node:assert";
 const src = fs.readFileSync(new URL("./bot.js", import.meta.url), "utf-8");
-const body = src.slice(src.indexOf("function zaloHistory()"), src.indexOf("async function onBackupCommand"));
-const ThreadType = { User: 0, Group: 1 };
-// fake Zalo: 7 messages, served newest-first in pages of 3, lastId = "give me older than this"
-const all = Array.from({ length: 7 }, (_, i) => ({ threadId: i % 2 ? "u1" : "u2", isSelf: i % 3 === 0,
-    data: { msgId: String(1000 + i), ts: String(Date.UTC(2026, 11, 15, 1, i)), dName: i % 2 ? "Anh Tùng" : "Chị Lan",
-        content: i === 4 ? { title: "catalog.pdf", href: "https://x/y" } : `tin ${i}` } }));
-const listener = new EventEmitter();
-let requests = 0;
-listener.requestOldMessages = (type, lastId = null) => {
-    requests++;
-    const older = all.filter((m) => lastId === null || BigInt(m.data.msgId) < BigInt(lastId)).slice(-3);
-    setTimeout(() => listener.emit("old_messages", older, type), 5);
-};
-const api = { listener };
-const { zaloHistory, backupText } = new Function("api", "ThreadType", `${body}; return { zaloHistory, backupText };`)(api, ThreadType);
-const msgs = await zaloHistory();
-assert.equal(msgs.length, 7, "all pages collected");
-assert.equal(listener.listenerCount("old_messages"), 0, "handler removed");
-const { threads, text } = backupText(msgs, { u1: "Tùng Nguyễn" }, Date.UTC(2026, 11, 15, 2));
-assert.equal(threads, 2);
-assert.match(text, /=== Tùng Nguyễn ===/);
-assert.match(text, /=== u2 ===/);
-assert.match(text, /Chị Lan: catalog\.pdf https:\/\/x\/y/);
-assert.match(text, /Bot: tin 0/);
-assert.ok(text.indexOf("tin 1") < text.indexOf("tin 3"), "oldest first");
-// Zalo ignoring lastId (same page back every time) must still stop
-const stuck = new EventEmitter();
-stuck.requestOldMessages = (type) => setTimeout(() => stuck.emit("old_messages", all.slice(0, 3), type), 5);
-const h2 = new Function("api", "ThreadType", `${body}; return zaloHistory;`)({ listener: stuck }, ThreadType);
-assert.equal((await h2()).length, 3);
-console.log(`OK: ${requests} requests, ${msgs.length} msgs`);
+const body = src.slice(src.indexOf("function say(content)"), src.indexOf("async function onBackupCommand"));
+const { say, backupText } = new Function(`${body}; return { say, backupText };`)();
+
+assert.equal(say("Cho xin báo giá"), "Cho xin báo giá");
+assert.equal(say('{"title":"catalog.pdf","href":"https://x/y"}'), "catalog.pdf https://x/y");
+assert.equal(say('{"id":7}'), "[ảnh/tệp]"); // sticker: nothing readable
+assert.equal(say("{không phải json"), "{không phải json");
+
+const t = (min) => Date.UTC(2026, 11, 15, 1, min);
+const conversations = [
+    { threadId: "u1", lastTs: t(5), messages: [
+        { uidFrom: "u1", ts: t(5), content: "anh lấy cửa 12 triệu được không" },
+        { uidFrom: "bot", ts: t(1), content: '{"title":"catalog-htp.pdf","href":"https://x/c"}' },
+    ] },
+    { threadId: null, lastTs: t(0), messages: [{ uidFrom: null, ts: t(0), content: "alo" }] },
+];
+const { count, text } = backupText(conversations, { u1: "Tùng Nguyễn" }, "bot", t(60));
+assert.equal(count, 3);
+assert.match(text, /3 tin, 2 cuộc trò chuyện/);
+assert.match(text, /=== Tùng Nguyễn ===\n\[08:01:00 15\/12\/2026\] Bot: catalog-htp\.pdf https:\/\/x\/c\n\[08:05:00 15\/12\/2026\] Khách: anh lấy cửa 12 triệu/);
+assert.match(text, /=== \? ===\n.*Khách: alo/); // Zalo couldn't resolve the id
+console.log("OK: sao luu backup text");

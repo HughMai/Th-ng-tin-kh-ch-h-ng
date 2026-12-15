@@ -9,6 +9,6 @@
     "start": "node bot.js"
   },
   "dependencies": {
-    "zca-js": "^2.0.0"
+    "zca-js": "^2.4.0"
   }
 }
