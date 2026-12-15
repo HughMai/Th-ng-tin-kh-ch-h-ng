@@ -2809,3 +2809,12 @@ Tags: content, video, editor, before-after, reels, cong-trinh
 - **Deployed:** bot.js + docker-compose.yml scp'd, only `bot-dm` rebuilt (Hughie's group-bot session untouched). Burner logged in, listener connected, its `/groups` lists "Khách Hàng qua web" (2 members).
 - **Not verified:** no real customer DM went through after the deploy. Test: text the burner from any Zalo, check the web group gets the post from the burner and the phone rings. A failure logs `forward DM from this account failed` in `htp-crm-bot-dm` and the group bot posts it instead.
 - **Left / open:** website-lead and catalog-status pings still go out from Hughie's own Zalo (CRM → group bot), so they don't ring either. The burner's own chat history still lives only on the burner phone: back it up there (Zalo › Cài đặt › Sao lưu và khôi phục) before logging into it elsewhere.
+
+## Session 165: 2026-12-15 | "sao luu" command backs up the burner Zalo's chats to Telegram
+
+- **Tags:** `#htp-crm` `#zalo-bot` `deploy`
+- **Trigger:** Hughie: "could you back up the message on bot account on command?"
+- **Done:** typing `sao luu` (or `sao lưu`, `saoluu`, `backup`) in Khách hàng qua web makes the dm bot pull its 1:1 chats from Zalo (`listener.requestOldMessages`, the batch Zalo web loads at login, paged back by oldest msgId until a page adds nothing, max 50 pages). It writes them oldest first, grouped per customer, to `data-bot/backups/tin-nhan-<date>-<ms>.txt` and sends that file to Hughie's Telegram. Telegram, not the group, so prices customers mention stay in the file (no VND in group messages). The group gets one line with the counts and where the file went. Test: `node product/htp-crm/zalo-bot/tests_backup.mjs` (paging against a fake Zalo, stops when Zalo ignores lastId, file format).
+- **Incident:** at 09:02 UTC Zalo closed the burner's session and refused the saved login 3 times. The bot went to QR at 09:05 (Telegram alert sent). This looks like the account was signed in on a phone. The burner is offline until the QR at crm.hungthanhphat.vn/zalo is scanned.
+- **Deployed:** bot.js scp'd, `bot-dm` rebuilt, now waiting for the QR.
+- **Not verified live:** couldn't run without a session. Unknown how far back Zalo's server copy goes. After the QR scan, type `sao luu` in the group and check the count against the bot phone.

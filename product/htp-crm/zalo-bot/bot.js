@@ -235,9 +235,101 @@ async function onDirectMessage(message) {
     await telegramAlert;
 }
 
+// "sao luu" typed in Khách hàng qua web → this account's 1:1 chats to a .txt file, kept in
+// DATA_DIR/backups and sent to Hughie's Telegram (Hughie, 15/12/2026): a new phone login on
+// this account doesn't bring its chats along. Telegram, not the group, so prices stay in it
+// (no VND in group messages). The chats come from Zalo's own copy, the batch Zalo web loads at
+// login, paged back by oldest msgId until a page adds nothing; so replies typed on the bot
+// phone and messages sent while this process was logged out are in it too.
+const BACKUP_CMDS = new Set(["sao luu", "sao lưu", "saoluu", "backup"]);
+let backingUp = false;
+
+function zaloHistory() {
+    return new Promise((resolve) => {
+        const msgs = new Map();
+        let pages = 0;
+        let timer = null;
+        const finish = () => {
+            clearTimeout(timer);
+            api.listener.off("old_messages", onOld);
+            resolve([...msgs.values()]);
+        };
+        const onOld = (batch, type) => {
+            if (type !== ThreadType.User) return;
+            const before = msgs.size;
+            batch.forEach((m) => msgs.set(m.data.msgId, m));
+            clearTimeout(timer);
+            if (msgs.size === before || ++pages >= 50) return finish();
+            const oldest = batch.reduce((a, m) => (BigInt(m.data.msgId) < BigInt(a) ? m.data.msgId : a), batch[0].data.msgId);
+            timer = setTimeout(finish, 10_000);
+            api.listener.requestOldMessages(ThreadType.User, oldest);
+        };
+        api.listener.on("old_messages", onOld);
+        timer = setTimeout(finish, 15_000);
+        api.listener.requestOldMessages(ThreadType.User);
+    });
+}
+
+function backupText(msgs, names, now) {
+    const when = (ts) => new Date(Number(ts)).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+    const say = (c) => (typeof c === "string" ? c
+        : [c?.title, c?.description, c?.href].filter((s) => typeof s === "string" && s).join(" ") || "[ảnh/tệp]");
+    const threads = new Map();
+    for (const m of [...msgs].sort((a, b) => Number(a.data.ts) - Number(b.data.ts))) {
+        if (!threads.has(m.threadId)) threads.set(m.threadId, []);
+        threads.get(m.threadId).push(`[${when(m.data.ts)}] ${m.isSelf ? "Bot" : m.data.dName || "Khách"}: ${say(m.data.content)}`);
+    }
+    const head = `Sao lưu tin nhắn Zalo bot — ${when(now)} — ${msgs.length} tin, ${threads.size} cuộc trò chuyện`;
+    return { threads: threads.size, text: [head, ...[...threads].map(([uid, lines]) => `\n=== ${names[uid] || uid} ===\n${lines.join("\n")}`)].join("\n") };
+}
+
+async function onBackupCommand(threadId) {
+    if (backingUp) return;
+    backingUp = true;
+    try {
+        const msgs = await zaloHistory();
+        const uids = [...new Set(msgs.map((m) => m.threadId))];
+        const names = {};
+        try {
+            const profiles = uids.length ? (await api.getUserInfo(uids)).changed_profiles || {} : {};
+            for (const uid of uids) {
+                const p = profiles[uid] || profiles[`${uid}_0`];
+                if (p) names[uid] = p.displayName || p.zaloName;
+            }
+        } catch {
+            log("backup: name lookup failed, using uids");
+        }
+        const now = Date.now();
+        const { threads, text } = backupText(msgs, names, now);
+        const file = path.join(DATA_DIR, "backups", `tin-nhan-${localDateStr(new Date(now))}-${now}.txt`);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, text, "utf-8");
+        let where = "chỉ lưu trên máy chủ (chưa cài Telegram)";
+        if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
+            const form = new FormData();
+            form.append("chat_id", TELEGRAM_CHAT_ID);
+            form.append("caption", `Sao lưu Zalo bot: ${msgs.length} tin, ${threads} cuộc trò chuyện`);
+            form.append("document", new Blob([text]), path.basename(file));
+            const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument`,
+                { method: "POST", body: form, signal: AbortSignal.timeout(30_000) }).catch(() => null);
+            where = res?.ok ? "đã gửi file qua Telegram" : `Telegram lỗi (${res?.status || "mạng"}), file vẫn lưu trên máy chủ`;
+        }
+        await sendGroup(`📦 Sao lưu xong: ${msgs.length} tin nhắn, ${threads} cuộc trò chuyện — ${where}.`, threadId);
+    } catch (e) {
+        log("backup failed:", e.message);
+        await sendGroup("⚠️ Sao lưu tin nhắn lỗi, xem log htp-crm-bot-dm.", threadId).catch(() => {});
+    } finally {
+        backingUp = false;
+    }
+}
+
 async function onMessage(message) {
     // On the group role these are Hughie's own DMs: never forwarded anywhere.
     if (message.type === ThreadType.User) return DOES_DM ? onDirectMessage(message) : undefined;
+    if (message.type === ThreadType.Group && DOES_DM && WEB_GROUP_THREAD_ID && message.threadId === WEB_GROUP_THREAD_ID
+        && typeof message.data.content === "string" && BACKUP_CMDS.has(message.data.content.trim().toLowerCase())) {
+        return onBackupCommand(message.threadId);
+    }
     if (message.type !== ThreadType.Group || !DOES_GROUP) return;
     if (message.isSelf && ownPosts.has(message.data.content)) return;
     if (typeof message.data.content !== "string") return;
