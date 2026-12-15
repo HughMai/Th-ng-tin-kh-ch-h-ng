@@ -3507,3 +3507,11 @@ The lead filter in `htp-agency/tools/lead_scout.py` now calls `anthropic/claude-
 **Trade-off:** the renders are illustrations, not HTP jobs; the footer says so and PRODUCT.md bans presenting them as real work or using staff portraits. The dimension numbers are illustrative. Gemini web makes the images (no API), so a new person needs a manual generation run (`art/gen.sh`). Print cards keep the old brown/gold design for now.
 **Rejected:** a link-in-bio button stack (the category default); the LED ticker and 7-segment price totem directions; looping video (heavy on a phone opened by an NFC tap).
 **Owner:** Hughie
+
+## 2026-12-15 — The burner Zalo posts customer-DM forwards into Khách hàng qua web
+
+**Context:** Since 30/11 only Hughie's own Zalo (group bot) posted to the groups. A customer DM to the burner was forwarded by Hughie's Zalo, so it showed as his own message and never notified his personal phone, which is the one he carries.
+**Decision:** the dm bot (burner) posts the forward into the web group itself and falls back to the group bot if it can't. It also gets its own id for the web group, since Zalo's group ids are per account. Forwards carry the full text (max 2000 chars), so the group stands in for the burner's chat history.
+**Trade-off:** the burner now writes to a group as well as to strangers. A ban on it stops those posts, but the fallback still delivers them through the group bot, and the groups themselves belong to Hughie's account.
+**What would change it:** Zalo flags the burner for group posting, or Hughie wants lead pings to ring too (that means moving CRM → group pings onto the burner).
+**Owner:** Hughie

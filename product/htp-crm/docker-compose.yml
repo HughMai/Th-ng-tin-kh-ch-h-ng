@@ -57,6 +57,9 @@ services:
     env_file: .env
     environment:
       BOT_ROLE: dm
+      # It posts customer DMs into Khách hàng qua web itself, so Hughie's phone rings.
+      # Zalo gives each account its own id for a group: this is the burner's (GET /groups).
+      WEB_GROUP_THREAD_ID: "530109545171581456"
     volumes:
       - ./data-bot:/app/data
     expose:

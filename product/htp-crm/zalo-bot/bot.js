@@ -42,7 +42,7 @@ const GROUP_THREAD_ID = process.env.GROUP_THREAD_ID || "";
 const WEB_GROUP_THREAD_ID = process.env.WEB_GROUP_THREAD_ID || "";
 const groupId = (group) => (group === "web" && WEB_GROUP_THREAD_ID ? WEB_GROUP_THREAD_ID : GROUP_THREAD_ID);
 // Two Zalo accounts, one image (Hughie, 30/11/2026). BOT_ROLE=group is Hughie's own
-// Zalo: it alone posts to and reads the two groups, and never messages a stranger.
+// Zalo: it alone reads the two groups and posts everything but DM forwards, and never messages a stranger.
 // BOT_ROLE=dm is the burner SIM: it alone messages strangers (catalog, Gửi Zalo), so a
 // ban for that can't take Hughie's Zalo or the groups with it. Unset = one account
 // doing both, the old setup. A typo must not quietly mean "both" on Hughie's Zalo.
@@ -181,9 +181,12 @@ async function alertStranger(threadId, who, text) {
 }
 
 // Customers message this account, which no one reads.
-// Forward the gist to the Khách hàng qua web group so a person answers from the
+// Forward the message to the Khách hàng qua web group so a person answers from the
 // shop's own Zalo. A photo goes as its link: zca-js attachments are local file
 // paths, so a URL there would sink the whole forward.
+// This account posts it itself (Hughie, 15/12/2026): a post from the group bot is a
+// post from Hughie's own Zalo, which never rings his phone. The text goes in whole,
+// so the group keeps the conversation that a fresh login on this account doesn't.
 // No VND in group messages (locked decision): amounts are masked.
 async function onDirectMessage(message) {
     if (message.isSelf || !api) return;
@@ -208,22 +211,26 @@ async function onDirectMessage(message) {
 
     const masked = text
         .replace(/\d[\d.,]*\s*(?:triệu|tr|nghìn|ngàn|k|vnđ|vnd|đ|₫)(?!\p{L})/giu, "[số tiền]")
-        .slice(0, 300);
+        .slice(0, 2000);
+    const photo = photoUrl ? `\n📷 ${photoUrl}` : "";
+    const forward = `💬 Khách nhắn vào Zalo của bot: ${who}\n"${masked}"${photo}\n→ Trả lời khách bằng Zalo của cửa hàng hoặc gọi lại.`;
     try {
-        const photo = photoUrl ? `\n📷 ${photoUrl}` : "";
-        const forward = `💬 Khách nhắn vào Zalo của bot: ${who}\n"${masked}"${photo}\n→ Trả lời khách bằng Zalo của cửa hàng hoặc gọi lại.`;
-        if (DOES_GROUP) {
-            await sendGroup(forward, groupId("web"));
-        } else {
-            const res = await fetch(`${BOT_URL}/send`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-Bot-Token": BOT_TOKEN },
-                body: JSON.stringify({ text: forward, group: "web" }),
-            });
-            if (!res.ok) throw new Error(`group bot /send -> ${res.status}`);
-        }
+        await sendGroup(forward, groupId("web"));
     } catch (e) {
-        log("forward DM failed:", e.message);
+        // This account not in the web group (or Zalo refused): the group bot posts it instead.
+        log("forward DM from this account failed:", e.message);
+        if (!DOES_GROUP && BOT_URL) {
+            try {
+                const res = await fetch(`${BOT_URL}/send`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-Bot-Token": BOT_TOKEN },
+                    body: JSON.stringify({ text: forward, group: "web" }),
+                });
+                if (!res.ok) throw new Error(`group bot /send -> ${res.status}`);
+            } catch (e2) {
+                log("forward DM via group bot failed:", e2.message);
+            }
+        }
     }
     await telegramAlert;
 }
@@ -459,7 +466,7 @@ const server = http.createServer((req, res) => {
     // people are in it. Needed when pointing the bot at a new group: onMessage
     // drops every thread except GROUP_THREAD_ID, so a group the bot was just
     // added to stays invisible until someone already knows its id.
-    if (url.pathname === "/groups" && req.method === "GET" && DOES_GROUP) {
+    if (url.pathname === "/groups" && req.method === "GET") {  // both roles: shows whether the dm account is in the web group
         const token = req.headers["x-bot-token"] || "";
         if (!BOT_TOKEN || token !== BOT_TOKEN) {
             res.writeHead(403);
